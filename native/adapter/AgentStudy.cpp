@@ -28,7 +28,7 @@ namespace
         std::string chartId;
         bool registered = false;
         bool duplicateReported = false;
-        bool portMismatchReported = false;
+        std::string reportedPortConflict; // last port-conflict message logged, to log each change once
     };
 
     std::string FormatDateTime(const SCDateTime& dateTime)
@@ -155,11 +155,14 @@ namespace
             return;
         }
 
-        if (bridge.Port() != 0 && bridge.Port() != settings.port && !state->portMismatchReported)
+        const std::string conflict = bridge.PortConflictMessage(info.id, settings.port);
+        if (conflict != state->reportedPortConflict)
         {
-            sc.AddMessageToLog(("acsil-mcp: the server already listens on port " + std::to_string(bridge.Port()) +
-                                "; this agent's Port input is ignored.").c_str(), 0);
-            state->portMismatchReported = true;
+            if (!conflict.empty())
+            {
+                sc.AddMessageToLog(conflict.c_str(), 0);
+            }
+            state->reportedPortConflict = conflict;
         }
 
         bridge.Registry().Drain(info.id, [&sc](const Json& request) { return HandleChartRequest(sc, request); });

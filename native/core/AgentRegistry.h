@@ -13,6 +13,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -67,6 +68,9 @@ namespace acsilmcp
         Json Call(const std::string& id, const Json& request, std::chrono::milliseconds timeout);
 
         std::size_t Count() const;
+
+        // Chart ids of every registered agent, sorted.
+        std::vector<std::string> Ids() const;
 
     private:
         struct Pending;

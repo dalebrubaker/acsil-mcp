@@ -43,6 +43,11 @@ namespace acsilmcp
         // The port actually listened on, or 0 when the server is not running.
         std::uint16_t Port() const { return server_.Port(); }
 
+        // Empty when the server is not running or listens on `requestedPort`. Otherwise a message
+        // for the Sierra Chart log naming the port in use, the chart whose agent started the
+        // server, and the other agents that keep it open, with what to do to change the port.
+        std::string PortConflictMessage(const std::string& chartId, std::uint16_t requestedPort);
+
     private:
         void Log(const std::string& message);
 
@@ -50,6 +55,7 @@ namespace acsilmcp
         SocketServer server_;
         std::mutex lifecycleMutex_;
         std::string instanceId_;
+        std::string starterChartId_;
         BridgeSettings settings_;
         bool startFailed_ = false;
         std::mutex logMutex_;

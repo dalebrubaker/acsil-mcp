@@ -153,4 +153,16 @@ namespace acsilmcp
         std::lock_guard lock(mutex_);
         return agents_.size();
     }
+
+    std::vector<std::string> AgentRegistry::Ids() const
+    {
+        std::lock_guard lock(mutex_);
+        std::vector<std::string> ids;
+        ids.reserve(agents_.size());
+        for (const auto& [id, agent] : agents_)
+        {
+            ids.push_back(id);
+        }
+        return ids;
+    }
 }

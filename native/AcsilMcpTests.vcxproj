@@ -13,6 +13,7 @@
     <!-- Tests cover core/ only, which never includes sierrachart.h. -->
     <ItemGroup>
         <ClCompile Include="tests\AgentRegistryTests.cpp"/>
+        <ClCompile Include="tests\BridgeTests.cpp"/>
         <ClCompile Include="tests\DispatcherTests.cpp"/>
         <ClCompile Include="tests\FramingTests.cpp"/>
         <ClCompile Include="tests\SocketServerTests.cpp"/>

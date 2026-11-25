@@ -34,7 +34,7 @@ Requirements: Visual Studio 2022 (Desktop development with C++, v143, vcpkg), .N
    Sierra Chart installations. Each build then asks them to release study DLLs, copies
    `AcsilMcp.dll` into their `Data` folder, and lets them load it again (needs the Sierra Chart UDP
    port enabled under Global Settings >> Sierra Chart Server Settings).
-3. Open `AcsilMcp.sln` and build `Debug|x64` or `Release|x64`, or:
+3. Open `AcsilMcp.sln` in Visual Studio or Rider and build `Debug|x64` or `Release|x64`, or:
 
 ```powershell
 msbuild AcsilMcp.sln -restore -p:Configuration=Release -p:Platform=x64

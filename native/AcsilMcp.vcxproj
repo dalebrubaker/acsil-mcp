@@ -124,9 +124,13 @@
          (see AcsilMcp.user.props.example); CI and fresh clones skip it.
          Pre-build: ask each running SC instance to release its study DLLs so the file is unlocked.
          Post-build: copy the DLL and PDB into each instance's Data folder, then allow DLL loading again.
-         ScUdpCommand never fails the build when SC is not running. -->
+         ScUdpCommand never fails the build when SC is not running.
+         In a solution build, AcsilMcp.sln builds ScUdpCommand first (a project dependency), so the
+         tool is built here only when this project is built on its own and the exe is missing.
+         Building it here unconditionally raced the solution's own build of it in parallel
+         (Rider, msbuild -m): two compilers writing the same obj\...\ScUdpCommand.dll. -->
     <Target Name="ReleaseSierraChartDlls" BeforeTargets="PreBuildEvent" Condition="'@(SierraChartInstance)' != '' And '$(SkipSierraChartDeploy)' != 'true'">
-        <Exec Command="dotnet build &quot;$(ScUdpCommandProject)&quot; -c $(Configuration) -nologo -v q"/>
+        <Exec Condition="!Exists('$(ScUdpCommandExe)')" Command="dotnet build &quot;$(ScUdpCommandProject)&quot; -c $(Configuration) -nologo -v q"/>
         <Exec Command="&quot;$(ScUdpCommandExe)&quot; RELEASE_ALL_DLLS %(SierraChartInstance.UdpPort) 500"/>
     </Target>
     <Target Name="DeployToSierraChart" AfterTargets="PostBuildEvent" Condition="'@(SierraChartInstance)' != '' And '$(SkipSierraChartDeploy)' != 'true'">

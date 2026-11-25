@@ -4,6 +4,9 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 VisualStudioVersion = 17.2.32602.215
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AcsilMcp", "native\AcsilMcp.vcxproj", "{0851A43F-45A7-464C-903A-4D88E466CFAD}"
+	ProjectSection(ProjectDependencies) = postProject
+		{C29DB48F-BD17-4760-97C6-C2298BD2AA89} = {C29DB48F-BD17-4760-97C6-C2298BD2AA89}
+	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AcsilMcpTests", "native\AcsilMcpTests.vcxproj", "{094DBA9D-A1B4-4A42-8C95-B82F416C5E49}"
 EndProject

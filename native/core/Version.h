@@ -7,5 +7,6 @@
 
 namespace acsilmcp
 {
-    inline constexpr int kProtocolVersion = 1;
+    // 2: GET_SUMMARY, GET_BARS, GET_STUDIES (CP2).
+    inline constexpr int kProtocolVersion = 2;
 }

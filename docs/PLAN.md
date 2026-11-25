@@ -1,6 +1,7 @@
 # acsil-mcp — Implementation Plan
 
-Status: CP0 done (CI green 2026-09-28). CP1 implemented and tested off-line; awaiting the live check in Sierra Chart.
+Status: CP0 done (CI green 2026-09-28). CP1 live in Sierra Chart 2883 (2026-11-25); three live checks
+remain. CP2 done and checked live (2026-11-25), except study inputs (deferred). Next: CP3.
 
 ## Objective
 
@@ -72,7 +73,9 @@ sierrachart.com ACSIL docs.
 | Enumerate charts | `GetHighestChartNumberUsedInChartBook()`, `GetChartName`, `GetChartSymbol`, `ChartbookName()`, `GetChartTimeZone` | Caller's chartbook only; covered by decision 2 |
 | Bars | `GetChartBaseData(chartNum, SCGraphData&)` | |
 | Visible range | `IndexOfFirstVisibleBar` / `IndexOfLastVisibleBar` | Read-only, own chart; needs `UpdateAlways = 1` to track scrolling |
-| Studies | `GetStudyCount`, `GetStudyIDByIndex`, `GetChartStudyShortName`, `GetStudyNameFromChart`, `GetStudySubgraphNameFromChart`, `GetStudyArraysFromChartUsingID`, `GetStudyDataStartIndexFromChartUsingID` | Any chart number in the caller's chartbook |
+| Studies | `GetStudyCount`, `GetStudyIDByIndex`, `GetChartStudyShortName`, `GetStudyNameFromChart`, `GetStudySubgraphNameFromChart`, `GetStudyArraysFromChartUsingID`, `GetStudyDataStartIndexFromChartUsingID` | Any chart number in the caller's chartbook. `GetStudyIDByIndex` is one-based (0 = main price graph). `GetStudyArraysFromChartUsingID` makes the caller's chart recalculate when the referenced chart reloads; CP2 only references its own chart. Unused subgraphs have empty arrays (rechecked 2026-11-25, `SC_DLL_VERSION` 2882) |
+| Study hidden | `GetStudyVisibilityState(StudyID)` | Caller's own chart; 1 visible, 0 hidden (2026-11-25, 2882) |
+| Bar times | `SCDateTime::GetDateTimeYMDHMS_MS` | Milliseconds for tick and trade charts (2026-11-25, 2882) |
 | Study inputs | `GetChartStudyInputType` / `Int` / `Float` / `String` | |
 | Cursor bar | `ActiveToolIndex` | Only kept current when `ReceivePointerEvents` is set and the Pointer, Chart Values, or Hand tool is selected |
 | Scroll | `ScrollToDateTime` (read/write `SCDateTime` member) | Own chart; applied after the study function returns, then cleared. Screen placement of the date is undocumented |
@@ -181,6 +184,27 @@ Remaining live check: the acceptance items above, run by the maintainer with a d
 - Server: `get_chart_summary`, `get_chart_bars`, `get_chart_studies`; LTTB; null rules.
 - Live: visible range matches the screen after scrolling; study values match the Chart Values
   window at three bars.
+
+Result (2026-11-25, off-line): `core/ChartCommands` answers the three commands behind a
+`ChartSource` interface; the adapter's `ScChartSource` reads `sc`. Protocol version 2. Native tests
+(33 cases) and server tests (33) pass; the no-trading guard is clean. Changes from the plan above:
+
+- **Downsampling merges buckets instead of LTTB.** Bars beyond `maxBars` are merged (open of the
+  first, highest high, lowest low, close of the last, summed volumes); study values are taken at
+  each bucket's last bar. Merging never drops a high or low and keeps bars and studies on the same
+  buckets; LTTB picks different points per series.
+- **Ranges** are `visibleOnly` (default), `fromIndex`/`toIndex`, or `lastBars`. Time-based ranges
+  are left for CP4, which needs date lookup for `move_chart_to_time` anyway.
+- **Study inputs are not in CP2.** `GetChartStudyInputType` gives no input count, so reading inputs
+  needs its own check against the docs and a live chart.
+- The cursor block of `get_chart_summary` stays in CP3.
+
+Live result (2026-11-25, Sierra Chart 2883, MESZ26 1-trade chart, ~10.5 M bars): the visible range
+matched the screen at the live edge and after scrolling to bar 0 (times confirmed by the
+maintainer). A 10-bar Moving Average - Simple matched the SMA recomputed from `get_chart_bars` closes
+at four bars, and was null before its `dataStartIndex` (9). Millisecond bar times, bar merging, and
+volume detail came through as designed. Not yet seen live: hidden studies and studies with short
+names.
 
 ### CP3 — Fills, snapshot, cursor
 

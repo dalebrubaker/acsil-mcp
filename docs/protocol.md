@@ -1,8 +1,8 @@
 # Wire Protocol
 
 AcsilMcp.dll listens on `127.0.0.1` (default port 22921, the agent study's Port input). The
-acsil-mcp server connects as a client. Protocol version: **1** (`native/core/Version.h`,
-`server/AcsilMcp.Server/ServerInfo.cs`).
+acsil-mcp server connects as a client. Protocol version: **2** (`native/core/Version.h`,
+`server/AcsilMcp.Server/ServerInfo.cs`). Version 2 added GET_SUMMARY, GET_BARS, and GET_STUDIES.
 
 ## Framing
 
@@ -62,5 +62,57 @@ Answered immediately from the agents' last reports.
   or Sierra Chart is busy.
 - `pendingRequests` counts requests waiting for that chart's agent.
 
-Chart commands (bars, studies, fills, snapshot, scroll) arrive in later checkpoints; see
-[PLAN.md](PLAN.md).
+- Times include `.fff` milliseconds when the time has them (tick and trade charts).
+
+## Chart commands
+
+These carry `"chart": "<id>"` and are answered by that chart's agent on Sierra Chart's thread
+(`native/core/ChartCommands.cpp`). Values are raw: floats as Sierra Chart stores them (shortest
+float form), non-finite values as `null`. The server applies downsampling and the null rules.
+
+### GET_SUMMARY
+
+```json
+{"barCount": 1440, "tickSize": 0.25,
+ "visible": {"first": 1300, "last": 1439, "firstTime": "2026-09-28T14:40:00", "lastTime": "2026-09-28T16:59:00"},
+ "lastBar": {"index": 1439, "time": "2026-09-28T16:59:00", "open": 7065.25, "high": 7066.0, "low": 7065.0, "close": 7065.5, "volume": 412.0},
+ "studies": [{"id": 4, "name": "Moving Average - Simple", "shortName": "SMA", "hidden": false, "dataStartIndex": 9,
+              "subgraphs": [{"index": 0, "name": "MA"}]}]}
+```
+
+- `visible` and `lastBar` are omitted when the chart has no bars.
+- `studies` lists every study on the chart except the agent, in Studies to Graph order. `id` is the
+  study's `StudyGraphInstanceID`. `shortName` is omitted when not set. Only subgraphs with a name
+  and data are listed.
+
+### Bar ranges (GET_BARS, GET_STUDIES)
+
+One of:
+
+- `"first"` and `"last"`: bar indexes (0 = oldest loaded bar), clamped to the loaded bars;
+- `"lastBars": n`: the most recent n bars;
+- neither: the visible range.
+
+A range longer than 50,000 bars keeps its most recent 50,000 and replies `"truncated": true`.
+Both replies carry `barCount`, `first`, `last`, `truncated`, and `time` (one entry per bar).
+
+### GET_BARS
+
+```json
+{"barCount": 1440, "first": 1438, "last": 1439, "truncated": false,
+ "time": ["2026-09-28T16:58:00", "2026-09-28T16:59:00"],
+ "open": [7065.0, 7065.25], "high": [...], "low": [...], "close": [...], "volume": [...],
+ "numTrades": [...], "bidVolume": [...], "askVolume": [...]}
+```
+
+### GET_STUDIES
+
+Optional `"studies": [4, 6]` limits the reply to those study ids; an unknown id is an error.
+
+```json
+{"barCount": 1440, "first": 1438, "last": 1439, "truncated": false, "time": [...],
+ "studies": [{"id": 4, "name": "Moving Average - Simple", "shortName": "SMA", "hidden": false, "dataStartIndex": 9,
+              "subgraphs": [{"index": 0, "name": "MA", "values": [7063.8, 7064.1]}]}]}
+```
+
+Fills, snapshot, cursor, and scroll arrive in later checkpoints; see [PLAN.md](PLAN.md).

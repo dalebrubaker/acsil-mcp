@@ -10,16 +10,22 @@
 #include "sierrachart.h"
 
 #include <chrono>
+#include <cmath>
 #include <cstdio>
+#include <map>
+#include <memory>
 #include <string>
 
 #include "core/Bridge.h"
+#include "core/ChartCommands.h"
 
 namespace
 {
+    using acsilmcp::BaseArray;
     using acsilmcp::Bridge;
     using acsilmcp::ChartInfo;
     using acsilmcp::Json;
+    using acsilmcp::StudyInfo;
 
     constexpr int kStateKey = 1;
 
@@ -31,14 +37,125 @@ namespace
         std::string reportedPortConflict; // last port-conflict message logged, to log each change once
     };
 
+    // Chart-local wall-clock time; milliseconds are added only when nonzero (tick and trade charts).
     std::string FormatDateTime(const SCDateTime& dateTime)
     {
-        int year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
-        dateTime.GetDateTimeYMDHMS(year, month, day, hour, minute, second);
-        char text[32];
-        snprintf(text, sizeof(text), "%04d-%02d-%02dT%02d:%02d:%02d", year, month, day, hour, minute, second);
+        int year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0, millisecond = 0;
+        dateTime.GetDateTimeYMDHMS_MS(year, month, day, hour, minute, second, millisecond);
+        char text[40];
+        if (millisecond != 0)
+        {
+            snprintf(text, sizeof(text), "%04d-%02d-%02dT%02d:%02d:%02d.%03d", year, month, day, hour, minute, second, millisecond);
+        }
+        else
+        {
+            snprintf(text, sizeof(text), "%04d-%02d-%02dT%02d:%02d:%02d", year, month, day, hour, minute, second);
+        }
         return text;
     }
+
+    // The agent's own chart, read through `sc`. Lives for one request on the Sierra Chart thread.
+    class ScChartSource final : public acsilmcp::ChartSource
+    {
+    public:
+        explicit ScChartSource(SCStudyInterfaceRef sc) : sc_(sc) {}
+
+        int BarCount() const override { return sc_.ArraySize; }
+        int FirstVisibleBar() const override { return sc_.IndexOfFirstVisibleBar; }
+        int LastVisibleBar() const override { return sc_.IndexOfLastVisibleBar; }
+        double TickSize() const override { return sc_.TickSize; }
+
+        std::string BarTime(int index) const override { return FormatDateTime(sc_.BaseDateTimeIn[index]); }
+
+        float BaseValue(BaseArray array, int index) const override
+        {
+            SCFloatArrayRef values = sc_.BaseData[ToScArray(array)];
+            return index >= 0 && index < values.GetArraySize() ? values[index] : NAN;
+        }
+
+        std::vector<StudyInfo> Studies() override
+        {
+            std::vector<StudyInfo> studies;
+            const int chart = sc_.ChartNumber;
+            const int count = sc_.GetStudyCount(chart);
+            for (int studyIndex = 1; studyIndex <= count; ++studyIndex)
+            {
+                const int id = sc_.GetStudyIDByIndex(chart, studyIndex);
+                if (id <= 0 || id == sc_.StudyGraphInstanceID)
+                {
+                    continue;
+                }
+
+                StudyInfo study;
+                study.id = id;
+                study.name = sc_.GetStudyNameFromChart(chart, id).GetChars();
+                SCString shortName;
+                sc_.GetChartStudyShortName(chart, id, shortName);
+                study.shortName = shortName.GetChars();
+                study.hidden = sc_.GetStudyVisibilityState(id) == 0;
+                study.dataStartIndex = sc_.GetStudyDataStartIndexFromChartUsingID(chart, static_cast<unsigned int>(id));
+
+                SCGraphData& data = GraphData(id);
+                for (int subgraph = 0; subgraph < SC_SUBGRAPHS_AVAILABLE; ++subgraph)
+                {
+                    if (data[subgraph].GetArraySize() == 0)
+                    {
+                        continue;
+                    }
+                    SCString name;
+                    sc_.GetStudySubgraphNameFromChart(chart, id, subgraph, name);
+                    if (name.GetLength() > 0)
+                    {
+                        study.subgraphs.push_back({subgraph, name.GetChars()});
+                    }
+                }
+                studies.push_back(std::move(study));
+            }
+            return studies;
+        }
+
+        float SubgraphValue(int studyId, int subgraphIndex, int barIndex) override
+        {
+            if (subgraphIndex < 0 || subgraphIndex >= SC_SUBGRAPHS_AVAILABLE)
+            {
+                return NAN;
+            }
+            SCFloatArrayRef values = GraphData(studyId)[subgraphIndex];
+            return barIndex >= 0 && barIndex < values.GetArraySize() ? values[barIndex] : NAN;
+        }
+
+    private:
+        static int ToScArray(BaseArray array)
+        {
+            switch (array)
+            {
+                case BaseArray::Open: return SC_OPEN;
+                case BaseArray::High: return SC_HIGH;
+                case BaseArray::Low: return SC_LOW;
+                case BaseArray::Close: return SC_LAST;
+                case BaseArray::Volume: return SC_VOLUME;
+                case BaseArray::NumTrades: return SC_NUM_TRADES;
+                case BaseArray::BidVolume: return SC_BIDVOL;
+                case BaseArray::AskVolume: return SC_ASKVOL;
+            }
+            return SC_LAST;
+        }
+
+        // All subgraph arrays of one study on this chart, fetched once per request.
+        SCGraphData& GraphData(int studyId)
+        {
+            auto& slot = graphData_[studyId];
+            if (!slot)
+            {
+                slot = std::make_unique<SCGraphData>();
+                sc_.GetStudyArraysFromChartUsingID(sc_.ChartNumber, studyId, *slot);
+            }
+            return *slot;
+        }
+
+        SCStudyInterfaceRef sc_;
+        std::map<int, std::unique_ptr<SCGraphData>> graphData_;
+    };
 
     ChartInfo ReadChartInfo(SCStudyInterfaceRef sc)
     {
@@ -65,10 +182,11 @@ namespace
         return info;
     }
 
-    // Answers one request routed to this chart. CP1 has no chart commands yet; CP2 adds bars and studies.
-    Json HandleChartRequest(SCStudyInterfaceRef, const Json& request)
+    // Answers one request routed to this chart (GET_SUMMARY, GET_BARS, GET_STUDIES).
+    Json HandleChartRequest(SCStudyInterfaceRef sc, const Json& request)
     {
-        return acsilmcp::ErrorReply("unknown chart command " + request.value("cmd", std::string()));
+        ScChartSource source(sc);
+        return acsilmcp::HandleChartCommand(source, request);
     }
 
     void FlushLogs(SCStudyInterfaceRef sc)

@@ -1,0 +1,227 @@
+// ChartCommandsTests.cpp — Catch2 tests for core/ChartCommands.h against a fake chart.
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include <cmath>
+#include <string>
+#include <vector>
+
+#include "core/ChartCommands.h"
+
+using namespace acsilmcp;
+using Catch::Matchers::ContainsSubstring;
+
+namespace
+{
+    // Bar i has close 100 + i * 0.25 and time 2026-11-25T09:30:<i>. Study 4 has one subgraph
+    // whose value is the close minus 1, computed from bar 2 on.
+    class FakeChart final : public ChartSource
+    {
+    public:
+        int count = 10;
+        int firstVisible = 3;
+        int lastVisible = 7;
+
+        int BarCount() const override { return count; }
+        int FirstVisibleBar() const override { return firstVisible; }
+        int LastVisibleBar() const override { return lastVisible; }
+        double TickSize() const override { return 0.25; }
+
+        std::string BarTime(int index) const override
+        {
+            return "2026-11-25T09:30:" + std::string(index < 10 ? "0" : "") + std::to_string(index);
+        }
+
+        float BaseValue(BaseArray array, int index) const override
+        {
+            const float close = 100.0f + index * 0.25f;
+            switch (array)
+            {
+                case BaseArray::Open: return close - 0.25f;
+                case BaseArray::High: return close + 0.5f;
+                case BaseArray::Low: return close - 0.5f;
+                case BaseArray::Close: return close;
+                case BaseArray::Volume: return 10.0f + index;
+                default: return 0.0f;
+            }
+        }
+
+        std::vector<StudyInfo> Studies() override
+        {
+            StudyInfo ma;
+            ma.id = 4;
+            ma.name = "Moving Average - Simple";
+            ma.shortName = "SMA";
+            ma.dataStartIndex = 2;
+            ma.subgraphs = {{0, "MA"}};
+
+            StudyInfo volume;
+            volume.id = 6;
+            volume.name = "Volume";
+            volume.hidden = true;
+            volume.subgraphs = {{0, "Volume"}, {2, "Moving Average"}};
+            return {ma, volume};
+        }
+
+        float SubgraphValue(int studyId, int subgraphIndex, int barIndex) override
+        {
+            if (studyId == 4 && subgraphIndex == 0)
+            {
+                return barIndex < 2 ? 0.0f : BaseValue(BaseArray::Close, barIndex) - 1.0f;
+            }
+            return studyId == 6 && subgraphIndex == 2 ? NAN : 1.0f;
+        }
+    };
+
+    Json Run(ChartSource& chart, Json request)
+    {
+        return HandleChartCommand(chart, request);
+    }
+}
+
+TEST_CASE("FloatJson keeps only the float's digits and nulls non-finite values", "[chart]")
+{
+    CHECK(FloatJson(7065.5f).dump() == "7065.5");
+    CHECK(FloatJson(0.1f).dump() == "0.1");
+    CHECK(FloatJson(1234.567f).dump() == "1234.567");
+    CHECK(FloatJson(NAN).is_null());
+    CHECK(FloatJson(INFINITY).is_null());
+}
+
+TEST_CASE("GET_SUMMARY reports the visible range, the last bar, and the studies", "[chart]")
+{
+    FakeChart chart;
+    const Json reply = Run(chart, {{"cmd", "GET_SUMMARY"}});
+    REQUIRE(reply["ok"] == true);
+    const Json& result = reply["result"];
+
+    CHECK(result["barCount"] == 10);
+    CHECK(result["tickSize"] == 0.25);
+    CHECK(result["visible"]["first"] == 3);
+    CHECK(result["visible"]["last"] == 7);
+    CHECK(result["visible"]["firstTime"] == "2026-11-25T09:30:03");
+    CHECK(result["lastBar"]["index"] == 9);
+    CHECK(result["lastBar"]["close"] == 102.25);
+
+    REQUIRE(result["studies"].size() == 2);
+    CHECK(result["studies"][0]["id"] == 4);
+    CHECK(result["studies"][0]["shortName"] == "SMA");
+    CHECK(result["studies"][0]["subgraphs"][0]["name"] == "MA");
+    CHECK_FALSE(result["studies"][0]["subgraphs"][0].contains("values"));
+    CHECK(result["studies"][1]["hidden"] == true);
+    CHECK_FALSE(result["studies"][1].contains("shortName"));
+}
+
+TEST_CASE("GET_SUMMARY on an empty chart omits the visible range and last bar", "[chart]")
+{
+    FakeChart chart;
+    chart.count = 0;
+    const Json reply = Run(chart, {{"cmd", "GET_SUMMARY"}});
+    REQUIRE(reply["ok"] == true);
+    CHECK_FALSE(reply["result"].contains("visible"));
+    CHECK_FALSE(reply["result"].contains("lastBar"));
+}
+
+TEST_CASE("GET_BARS defaults to the visible range", "[chart]")
+{
+    FakeChart chart;
+    const Json reply = Run(chart, {{"cmd", "GET_BARS"}});
+    REQUIRE(reply["ok"] == true);
+    const Json& result = reply["result"];
+
+    CHECK(result["first"] == 3);
+    CHECK(result["last"] == 7);
+    CHECK(result["truncated"] == false);
+    REQUIRE(result["time"].size() == 5);
+    CHECK(result["time"][0] == "2026-11-25T09:30:03");
+    CHECK(result["close"][0] == 100.75);
+    CHECK(result["high"][0] == 101.25);
+    CHECK(result["volume"][4] == 17.0);
+    CHECK(result["askVolume"].size() == 5);
+}
+
+TEST_CASE("GET_BARS takes first/last or lastBars and clamps to the loaded bars", "[chart]")
+{
+    FakeChart chart;
+
+    Json reply = Run(chart, {{"cmd", "GET_BARS"}, {"first", -5}, {"last", 2}});
+    REQUIRE(reply["ok"] == true);
+    CHECK(reply["result"]["first"] == 0);
+    CHECK(reply["result"]["last"] == 2);
+
+    reply = Run(chart, {{"cmd", "GET_BARS"}, {"lastBars", 4}});
+    REQUIRE(reply["ok"] == true);
+    CHECK(reply["result"]["first"] == 6);
+    CHECK(reply["result"]["last"] == 9);
+
+    reply = Run(chart, {{"cmd", "GET_BARS"}, {"lastBars", 500}});
+    CHECK(reply["result"]["first"] == 0);
+}
+
+TEST_CASE("GET_BARS keeps the most recent bars beyond the per-request cap", "[chart]")
+{
+    FakeChart chart;
+    chart.count = kMaxBarsPerRequest + 100;
+    const Json reply = Run(chart, {{"cmd", "GET_BARS"}, {"first", 0}, {"last", chart.count - 1}});
+    REQUIRE(reply["ok"] == true);
+    CHECK(reply["result"]["truncated"] == true);
+    CHECK(reply["result"]["first"] == 100);
+    CHECK(reply["result"]["last"] == chart.count - 1);
+    CHECK(reply["result"]["close"].size() == static_cast<std::size_t>(kMaxBarsPerRequest));
+}
+
+TEST_CASE("GET_BARS rejects bad ranges", "[chart]")
+{
+    FakeChart chart;
+    CHECK_THAT(Run(chart, {{"cmd", "GET_BARS"}, {"first", 2}})["error"].get<std::string>(),
+               ContainsSubstring("both \"first\" and \"last\""));
+    CHECK_THAT(Run(chart, {{"cmd", "GET_BARS"}, {"first", 5}, {"last", 2}})["error"].get<std::string>(),
+               ContainsSubstring("must not be greater"));
+    CHECK_THAT(Run(chart, {{"cmd", "GET_BARS"}, {"lastBars", 0}})["error"].get<std::string>(),
+               ContainsSubstring("at least 1"));
+    CHECK_THAT(Run(chart, {{"cmd", "GET_BARS"}, {"first", "a"}, {"last", 2}})["error"].get<std::string>(),
+               ContainsSubstring("must be an integer"));
+
+    chart.count = 0;
+    CHECK_THAT(Run(chart, {{"cmd", "GET_BARS"}})["error"].get<std::string>(), ContainsSubstring("no bars"));
+}
+
+TEST_CASE("GET_STUDIES returns raw subgraph values with the data start index", "[chart]")
+{
+    FakeChart chart;
+    const Json reply = Run(chart, {{"cmd", "GET_STUDIES"}, {"first", 0}, {"last", 3}});
+    REQUIRE(reply["ok"] == true);
+    const Json& result = reply["result"];
+
+    CHECK(result["time"].size() == 4);
+    REQUIRE(result["studies"].size() == 2);
+    const Json& ma = result["studies"][0];
+    CHECK(ma["dataStartIndex"] == 2);
+    CHECK(ma["subgraphs"][0]["values"] == Json::array({0.0, 0.0, 99.5, 99.75}));
+
+    const Json& volume = result["studies"][1];
+    CHECK(volume["subgraphs"][1]["index"] == 2);
+    CHECK(volume["subgraphs"][1]["values"][0].is_null()); // NaN
+}
+
+TEST_CASE("GET_STUDIES filters by study id and rejects unknown ids", "[chart]")
+{
+    FakeChart chart;
+    Json reply = Run(chart, {{"cmd", "GET_STUDIES"}, {"studies", Json::array({6})}});
+    REQUIRE(reply["ok"] == true);
+    REQUIRE(reply["result"]["studies"].size() == 1);
+    CHECK(reply["result"]["studies"][0]["id"] == 6);
+
+    reply = Run(chart, {{"cmd", "GET_STUDIES"}, {"studies", Json::array({99})}});
+    CHECK_THAT(reply["error"].get<std::string>(), ContainsSubstring("no study with id 99"));
+
+    reply = Run(chart, {{"cmd", "GET_STUDIES"}, {"studies", "4"}});
+    CHECK_THAT(reply["error"].get<std::string>(), ContainsSubstring("array of study ids"));
+}
+
+TEST_CASE("Unknown chart commands are errors", "[chart]")
+{
+    FakeChart chart;
+    CHECK_THAT(Run(chart, {{"cmd", "SCROLL"}})["error"].get<std::string>(), ContainsSubstring("unknown chart command SCROLL"));
+}

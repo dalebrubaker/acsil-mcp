@@ -8,6 +8,6 @@ public class ServerInfoTests
     [Fact]
     public void ProtocolVersionMatchesNative()
     {
-        Assert.Equal(1, ServerInfo.ProtocolVersion);
+        Assert.Equal(2, ServerInfo.ProtocolVersion);
     }
 }

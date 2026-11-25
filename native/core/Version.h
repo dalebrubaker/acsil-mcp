@@ -8,5 +8,6 @@
 namespace acsilmcp
 {
     // 2: GET_SUMMARY, GET_BARS, GET_STUDIES (CP2). 3: GET_FILLS, SNAPSHOT, cursor in GET_SUMMARY (CP3).
-    inline constexpr int kProtocolVersion = 3;
+    // 4: SCROLL_TO (CP4).
+    inline constexpr int kProtocolVersion = 4;
 }

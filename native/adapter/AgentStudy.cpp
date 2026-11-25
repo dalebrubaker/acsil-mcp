@@ -203,6 +203,53 @@ namespace
             return path.string();
         }
 
+        acsilmcp::BarLookup FindBar(const acsilmcp::ChartTime& time) override
+        {
+            using Result = acsilmcp::BarLookup::Result;
+            acsilmcp::BarLookup lookup;
+            if (sc_.ArraySize <= 0)
+            {
+                lookup.result = Result::BeforeFirstBar;
+                return lookup;
+            }
+
+            SCDateTime target;
+            target.SetDateTimeYMDHMS_MS(time.year, time.month, time.day, time.hour, time.minute, time.second, time.millisecond);
+
+            if (!time.dateOnly)
+            {
+                if (target < sc_.BaseDateTimeIn[0])
+                {
+                    lookup.result = Result::BeforeFirstBar;
+                    return lookup;
+                }
+                lookup.index = sc_.GetContainingIndexForSCDateTime(sc_.ChartNumber, target);
+                return lookup;
+            }
+
+            // Date only: the last bar of that trading day, which ends where the next one starts.
+            const int tradingDate = target.GetDate();
+            const SCDateTime nextDayStart = sc_.GetStartDateTimeForTradingDate(SCDateTime(target.GetAsDouble() + 1.0));
+            const SCDateTime dayEnd(nextDayStart.GetAsDouble() - 1.0 / (24.0 * 60 * 60 * 1000));
+            if (dayEnd < sc_.BaseDateTimeIn[0])
+            {
+                lookup.result = Result::BeforeFirstBar;
+                return lookup;
+            }
+            lookup.index = sc_.GetContainingIndexForSCDateTime(sc_.ChartNumber, dayEnd);
+            if (sc_.GetTradingDayDate(sc_.BaseDateTimeIn[lookup.index]) != tradingDate)
+            {
+                lookup.result = Result::NoBarsThatDay;
+            }
+            return lookup;
+        }
+
+        // The only mutation (docs/safety.md "Allowed mutations"): Sierra Chart scrolls after the study returns.
+        void ScrollToBar(int index) override
+        {
+            sc_.ScrollToDateTime = sc_.BaseDateTimeIn[index];
+        }
+
     private:
         static int ToScArray(BaseArray array)
         {

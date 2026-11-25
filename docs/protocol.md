@@ -3,7 +3,7 @@
 AcsilMcp.dll listens on `127.0.0.1` (default port 22921, the agent study's Port input). The
 acsil-mcp server connects as a client. Protocol version: **2** (`native/core/Version.h`,
 `server/AcsilMcp.Server/ServerInfo.cs`). Version 2 added GET_SUMMARY, GET_BARS, and GET_STUDIES;
-version 3 added GET_FILLS, SNAPSHOT, and the cursor in GET_SUMMARY.
+version 3 added GET_FILLS, SNAPSHOT, and the cursor in GET_SUMMARY; version 4 added SCROLL_TO.
 
 ## Framing
 
@@ -150,4 +150,21 @@ Sierra Chart writes the file after the study function returns. The client waits 
 and stop growing, and deletes it after reading. If two SNAPSHOT requests reach one agent in the
 same study call, Sierra Chart keeps only the last; the acsil-mcp server sends one at a time.
 
-Scroll arrives in CP4; see [PLAN.md](PLAN.md).
+### SCROLL_TO
+
+The only command that changes anything: it scrolls the chart ([safety.md](safety.md)).
+`"time"` is chart-local `yyyy-MM-dd` or `yyyy-MM-ddTHH:mm[:ss[.f to .fff]]` (`T` or a space).
+
+- A time picks the bar that contains it (`GetContainingIndexForSCDateTime`); after the last bar,
+  the last bar.
+- A date alone picks the last loaded bar of that trading day, which ends where the next trading
+  day starts (`GetStartDateTimeForTradingDate`, from the chart's Session Times).
+- Errors: an invalid time, a time before the first loaded bar, a trading day with no loaded bars.
+
+The agent sets `sc.ScrollToDateTime` to the chosen bar's own time and replies at once; Sierra
+Chart scrolls after the study function returns. The client reads the visible range with later
+GET_SUMMARY requests to see the result.
+
+```json
+{"targetIndex": 10504112, "targetTime": "2026-11-25T09:30:00.183"}
+```

@@ -21,7 +21,7 @@ Add a row here, with review, before exposing a new one.
 
 | Tool | ACSIL | Effect |
 |---|---|---|
-| `move_chart_to_time` (planned, CP4) | `sc.ScrollToDateTime` on the chart's own agent | Scrolls the chart; changes nothing else |
+| `move_chart_to_time` (CP4) | `sc.ScrollToDateTime` on the chart's own agent, set to a loaded bar's own time | Scrolls the chart, as the user could with the scroll bar; changes no data, setting, study, drawing, or zoom. Times before the first loaded bar are refused |
 
 ## Allowed trade-data reads
 

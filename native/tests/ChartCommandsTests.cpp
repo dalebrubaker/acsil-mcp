@@ -117,6 +117,39 @@ namespace
 
         CursorInfo Cursor() const override { return cursor; }
 
+        // Bars are 2026-11-25 09:30:00 + i seconds; trading days other than the 25th have no bars.
+        int scrolledTo = -1;
+
+        BarLookup FindBar(const ChartTime& time) override
+        {
+            BarLookup lookup;
+            if (time.year != 2026 || time.month != 11 || time.day < 25)
+            {
+                lookup.result = time.day < 25 || time.month < 11 ? BarLookup::Result::BeforeFirstBar
+                                                                  : BarLookup::Result::NoBarsThatDay;
+                return lookup;
+            }
+            if (time.day > 25)
+            {
+                lookup.result = BarLookup::Result::NoBarsThatDay;
+                return lookup;
+            }
+            if (time.dateOnly)
+            {
+                lookup.index = count - 1;
+                return lookup;
+            }
+            if (time.hour < 9 || (time.hour == 9 && time.minute < 30))
+            {
+                lookup.result = BarLookup::Result::BeforeFirstBar;
+                return lookup;
+            }
+            lookup.index = time.hour == 9 && time.minute == 30 ? time.second : count + 100; // past the end
+            return lookup;
+        }
+
+        void ScrollToBar(int index) override { scrolledTo = index; }
+
         std::string RequestSnapshot() override
         {
             if (snapshotFails)
@@ -340,6 +373,71 @@ TEST_CASE("SnapshotFileName keeps only safe characters", "[chart]")
 {
     CHECK(SnapshotFileName("MyChartbook.Cht#1", 7) == "MyChartbook.Cht_1-7.png");
     CHECK(SnapshotFileName("..\\..\\x/y:z", 1) == ".._.._x_y_z-1.png");
+}
+
+TEST_CASE("ParseChartTime accepts dates and times down to milliseconds", "[chart]")
+{
+    auto t = ParseChartTime("2026-11-25");
+    REQUIRE(t);
+    CHECK(t->dateOnly);
+    CHECK(t->day == 25);
+
+    t = ParseChartTime("2026-11-25T09:30");
+    REQUIRE(t);
+    CHECK_FALSE(t->dateOnly);
+    CHECK(t->minute == 30);
+    CHECK(t->second == 0);
+
+    t = ParseChartTime("2026-11-25 09:30:05.5");
+    REQUIRE(t);
+    CHECK(t->second == 5);
+    CHECK(t->millisecond == 500);
+
+    t = ParseChartTime("2024-02-29T23:59:59.123");
+    REQUIRE(t);
+    CHECK(t->millisecond == 123);
+
+    for (const char* bad : {"", "2026-11-25T", "2026-13-01", "2026-02-29", "2026-11-31", "2026-11-25T24:00",
+                            "2026-11-25T09:60", "2026-11-25T09:30:05.1234", "25/11/2026", "2026-11-25Z"})
+    {
+        INFO(bad);
+        CHECK_FALSE(ParseChartTime(bad));
+    }
+}
+
+TEST_CASE("SCROLL_TO scrolls to the bar that contains the time", "[chart]")
+{
+    FakeChart chart;
+    Json reply = Run(chart, {{"cmd", "SCROLL_TO"}, {"time", "2026-11-25T09:30:04"}});
+    REQUIRE(reply["ok"] == true);
+    CHECK(reply["result"]["targetIndex"] == 4);
+    CHECK(reply["result"]["targetTime"] == "2026-11-25T09:30:04");
+    CHECK(chart.scrolledTo == 4);
+
+    // After the last bar: the last bar.
+    reply = Run(chart, {{"cmd", "SCROLL_TO"}, {"time", "2026-11-25T16:00"}});
+    CHECK(reply["result"]["targetIndex"] == 9);
+
+    // Date only: the trading day's last bar.
+    reply = Run(chart, {{"cmd", "SCROLL_TO"}, {"time", "2026-11-25"}});
+    CHECK(reply["result"]["targetIndex"] == 9);
+}
+
+TEST_CASE("SCROLL_TO refuses times it cannot place and does not scroll", "[chart]")
+{
+    FakeChart chart;
+    CHECK_THAT(Run(chart, {{"cmd", "SCROLL_TO"}, {"time", "2026-11-25T09:00"}})["error"].get<std::string>(),
+               ContainsSubstring("before the first loaded bar (2026-11-25T09:30:00)"));
+    CHECK_THAT(Run(chart, {{"cmd", "SCROLL_TO"}, {"time", "2026-11-26"}})["error"].get<std::string>(),
+               ContainsSubstring("no bars are loaded for trading day 2026-11-26"));
+    CHECK_THAT(Run(chart, {{"cmd", "SCROLL_TO"}, {"time", "yesterday"}})["error"].get<std::string>(),
+               ContainsSubstring("is not a valid time"));
+    CHECK_THAT(Run(chart, {{"cmd", "SCROLL_TO"}})["error"].get<std::string>(), ContainsSubstring("\"time\" must be"));
+    CHECK(chart.scrolledTo == -1);
+
+    chart.count = 0;
+    CHECK_THAT(Run(chart, {{"cmd", "SCROLL_TO"}, {"time", "2026-11-25"}})["error"].get<std::string>(),
+               ContainsSubstring("no bars"));
 }
 
 TEST_CASE("Unknown chart commands are errors", "[chart]")

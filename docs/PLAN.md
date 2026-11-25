@@ -2,7 +2,8 @@
 
 Status: CP0 done (CI green 2026-09-28). CP1 live in Sierra Chart 2883 (2026-11-25); three live checks
 remain. CP2 done and checked live (2026-11-25), except study inputs (deferred). CP3 done and checked live
-(2026-11-25). Next: CP4.
+(2026-11-25). CP4 `move_chart_to_time` checked live, `install.md` and `tools.md`
+written (2026-11-25); `release.yml`, packaging, and the v0.1.0 tag remain.
 
 ## Objective
 
@@ -79,12 +80,13 @@ sierrachart.com ACSIL docs.
 | Bar times | `SCDateTime::GetDateTimeYMDHMS_MS` | Milliseconds for tick and trade charts (2026-11-25, 2882) |
 | Study inputs | `GetChartStudyInputType` / `Int` / `Float` / `String` | |
 | Cursor bar | `ActiveToolIndex` | Only kept current when `ReceivePointerEvents` is set and the Pointer, Chart Values, or Hand tool is selected |
-| Scroll | `ScrollToDateTime` (read/write `SCDateTime` member) | Own chart; applied after the study function returns, then cleared. Screen placement of the date is undocumented |
+| Scroll | `ScrollToDateTime` (read/write `SCDateTime` member) | Own chart; applied after the study function returns, then cleared. Screen placement is undocumented; live, the bar lands at the right edge (2026-11-25, 2883) |
 | Snapshot | `SaveChartImageToFileExtended(chartNum, path, w, h, includeOverlays)` | Asynchronous (after return); last call wins; nonzero `w`/`h` resizes the user's chart, so always pass 0,0; hidden charts need `includeOverlays = 0` |
 | Fills / position | `GetOrderFillArraySize`, `GetOrderFillEntry`, `GetTradePosition` | Own chart's symbol and trade account only; fills load asynchronously after a reload. Docs: set `MaintainTradeStatisticsAndTradesData = 1` to keep fills maintained; `FillDateTime` is already in the chart time zone; Trade Simulation Mode decides simulated vs real (2026-11-25, 2882) |
 | Cursor y value | `ActiveToolYValue` | Price-scale value at the pointer in the region it is over; updated with pointer events (2026-11-25, 2882) |
 | Drawings | `GetUserDrawnChartDrawing(chartNum, type, s_UseTool&, index)` | |
 | Zoom | `ChartBarSpacing` (writable) | Out of scope for v1 |
+| Time to bar | `GetContainingIndexForSCDateTime`, `GetStartDateTimeForTradingDate`, `GetTradingDayDate` | Containing index clamps to 0 / last; trading dates follow the chart's Session Times, so an evening session belongs to the next date (2026-11-25, 2882) |
 
 Semantic gap: Sierra Chart subgraphs hold `0` where nothing is computed. Report `null` only before
 the study's data start index and at the still-forming last bar, and document that a `0` may mean
@@ -253,6 +255,22 @@ against the Trade Activity Log was skipped: switching that log to simulated cras
   Date-only input resolves to the end of that day's session.
 - `install.md` (DLL install, study setup, client config for Claude Code / Claude Desktop / Codex),
   `tools.md`, `release.yml`, tag `v0.1.0`.
+
+Result (2026-11-25, off-line): the `docs/safety.md` row was finalized first. `SCROLL_TO` (protocol 4)
+scrolls to a loaded bar's own time; the server's `move_chart_to_time` then reads the visible range
+(GET_SUMMARY, up to ten times, 100 ms apart) until the bar is on screen. That replaces the planned
+deferred reply on the agent's next call and needs no registry change. A date alone uses the chart's
+Session Times (`GetStartDateTimeForTradingDate`) to find the end of that trading day. Native tests
+(40 cases) and server tests (44) pass; the guard is clean. `install.md` and `tools.md` are written.
+
+Live result (2026-11-25, Sierra Chart 2883): `sc.ScrollToDateTime` puts the bar at the chart's right
+edge (the last visible bar; confirmed on screen by the maintainer). `2026-11-25T08:30` scrolled to the
+1-trade bar containing it (08:29:59.924); `2026-11-24` scrolled to that trading day's last bar
+(15:59:59.982, per the chart's Session Times); a time before the first loaded bar and an invalid
+time were refused.
+
+Remaining: `release.yml`, the self-contained `acsil-mcp.exe` and `dotnet tool` packaging, and the
+v0.1.0 tag.
 
 ### CP5 — Optional
 

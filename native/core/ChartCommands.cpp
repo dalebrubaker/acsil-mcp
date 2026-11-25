@@ -4,6 +4,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstdlib>
+#include <regex>
 #include <set>
 #include <stdexcept>
 
@@ -274,6 +275,41 @@ namespace acsilmcp
             return result;
         }
 
+        Json ScrollTo(ChartSource& source, const Json& request)
+        {
+            if (!request.contains("time") || !request["time"].is_string())
+            {
+                throw std::invalid_argument("\"time\" must be a chart-local time string");
+            }
+            const auto text = request["time"].get<std::string>();
+            const auto time = ParseChartTime(text);
+            if (!time)
+            {
+                throw std::invalid_argument("\"" + text + "\" is not a valid time; use yyyy-MM-dd or yyyy-MM-ddTHH:mm[:ss[.fff]]");
+            }
+
+            const int count = source.BarCount();
+            if (count <= 0)
+            {
+                throw std::invalid_argument("the chart has no bars loaded");
+            }
+
+            const BarLookup lookup = source.FindBar(*time);
+            switch (lookup.result)
+            {
+                case BarLookup::Result::BeforeFirstBar:
+                    throw std::invalid_argument(text + " is before the first loaded bar (" + source.BarTime(0) + ")");
+                case BarLookup::Result::NoBarsThatDay:
+                    throw std::invalid_argument("no bars are loaded for trading day " + text);
+                case BarLookup::Result::Found:
+                    break;
+            }
+
+            const int index = std::clamp(lookup.index, 0, count - 1);
+            source.ScrollToBar(index);
+            return Json{{"targetIndex", index}, {"targetTime", source.BarTime(index)}};
+        }
+
         Json Snapshot(ChartSource& source)
         {
             try
@@ -358,6 +394,48 @@ namespace acsilmcp
         }
     }
 
+    std::optional<ChartTime> ParseChartTime(const std::string& text)
+    {
+        static const std::regex pattern(
+            R"(^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$)");
+        std::smatch match;
+        if (!std::regex_match(text, match, pattern))
+        {
+            return std::nullopt;
+        }
+
+        ChartTime time;
+        time.year = std::stoi(match[1]);
+        time.month = std::stoi(match[2]);
+        time.day = std::stoi(match[3]);
+        time.dateOnly = !match[4].matched;
+        if (!time.dateOnly)
+        {
+            time.hour = std::stoi(match[4]);
+            time.minute = std::stoi(match[5]);
+            time.second = match[6].matched ? std::stoi(match[6]) : 0;
+            if (match[7].matched)
+            {
+                std::string fraction = match[7];
+                fraction.resize(3, '0'); // ".5" is 500 ms
+                time.millisecond = std::stoi(fraction);
+            }
+        }
+
+        static constexpr int kDaysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+        if (time.year < 1900 || time.month < 1 || time.month > 12)
+        {
+            return std::nullopt;
+        }
+        const bool leap = (time.year % 4 == 0 && time.year % 100 != 0) || time.year % 400 == 0;
+        const int days = kDaysInMonth[time.month - 1] + (time.month == 2 && leap ? 1 : 0);
+        if (time.day < 1 || time.day > days || time.hour > 23 || time.minute > 59 || time.second > 59)
+        {
+            return std::nullopt;
+        }
+        return time;
+    }
+
     std::string SnapshotFileName(const std::string& chartId, unsigned counter)
     {
         std::string name = chartId + "-" + std::to_string(counter);
@@ -411,6 +489,10 @@ namespace acsilmcp
             if (cmd == "SNAPSHOT")
             {
                 return OkReply(Snapshot(source));
+            }
+            if (cmd == "SCROLL_TO")
+            {
+                return OkReply(ScrollTo(source, request));
             }
         }
         catch (const std::invalid_argument& ex)

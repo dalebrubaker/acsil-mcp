@@ -1,5 +1,5 @@
 // ChartCommands.h — the chart-routed commands of docs/protocol.md: GET_SUMMARY, GET_BARS, GET_STUDIES,
-// GET_FILLS, SNAPSHOT.
+// GET_FILLS, SNAPSHOT, SCROLL_TO.
 //
 // The agent study answers these on the Sierra Chart thread. It wraps its `sc` in a ChartSource and
 // calls HandleChartCommand; everything else (range selection, the per-request cap, JSON shaping)
@@ -9,6 +9,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -85,6 +86,29 @@ namespace acsilmcp
         double yValue = 0;   // price-scale value at the pointer, in the region it is over
     };
 
+    // A chart-local time from a request: "yyyy-MM-dd", or with "THH:mm", ":ss", and ".f" to ".fff".
+    struct ChartTime
+    {
+        int year = 0, month = 0, day = 0;
+        int hour = 0, minute = 0, second = 0, millisecond = 0;
+        bool dateOnly = false;
+    };
+
+    // Empty when the text is not one of the accepted forms or names an impossible date or time.
+    std::optional<ChartTime> ParseChartTime(const std::string& text);
+
+    struct BarLookup
+    {
+        enum class Result
+        {
+            Found,
+            BeforeFirstBar,  // earlier than every loaded bar
+            NoBarsThatDay,   // date-only: the trading day has no loaded bars
+        };
+        Result result = Result::Found;
+        int index = 0;
+    };
+
     // Read access to the agent's own chart. Implemented by the adapter over `sc`, and by fakes in tests.
     class ChartSource
     {
@@ -118,6 +142,13 @@ namespace acsilmcp
         // Asks Sierra Chart to save a PNG of this chart after the study function returns, and
         // returns the file path. Throws std::runtime_error when it cannot.
         virtual std::string RequestSnapshot() = 0;
+
+        // The bar containing `time`; a time after the last bar gives the last bar. A date-only time
+        // gives the last loaded bar of that trading day (the chart's Session Times decide the day).
+        virtual BarLookup FindBar(const ChartTime& time) = 0;
+
+        // The only mutation (docs/safety.md): scroll the chart to bar `index` after the study returns.
+        virtual void ScrollToBar(int index) = 0;
     };
 
     // "<chartId>-<counter>.png" with every character but letters, digits, '-', '_', and '.' replaced by '_'.

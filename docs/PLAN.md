@@ -2,8 +2,8 @@
 
 Status: CP0 done (CI green 2026-09-28). CP1 live in Sierra Chart 2883 (2026-11-25); three live checks
 remain. CP2 done and checked live (2026-11-25), except study inputs (deferred). CP3 done and checked live
-(2026-11-25). CP4 `move_chart_to_time` checked live, `install.md` and `tools.md`
-written (2026-11-25); `release.yml`, packaging, and the v0.1.0 tag remain.
+(2026-11-25). CP4 `move_chart_to_time` checked live, `install.md`, `tools.md`,
+packaging, and `release.yml` done (2026-11-25); the v0.1.0 tag remains.
 
 ## Objective
 
@@ -269,8 +269,14 @@ edge (the last visible bar; confirmed on screen by the maintainer). `2026-11-25T
 (15:59:59.982, per the chart's Session Times); a time before the first loaded bar and an invalid
 time were refused.
 
-Remaining: `release.yml`, the self-contained `acsil-mcp.exe` and `dotnet tool` packaging, and the
-v0.1.0 tag.
+Packaging (2026-11-25): the server csproj packs as the `acsil-mcp` dotnet tool (version 0.1.0 in the
+csproj; `ServerInfo.Version` reads it). `release.yml` runs on `v*` tags: guard, native and server
+tests, the DLL, a compressed single-file `acsil-mcp.exe` (~38 MB), the tool package, a GitHub
+Release with all of them, and a NuGet push only when a `NUGET_API_KEY` secret exists. Locally, the
+published exe and the tool installed from the package both answered an MCP handshake listing the
+seven tools. Not yet run on GitHub.
+
+Remaining: push, then tag v0.1.0 (the maintainer's call), and check the release run.
 
 ### CP5 — Optional
 

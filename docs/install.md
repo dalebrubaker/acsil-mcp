@@ -4,9 +4,17 @@ acsil-mcp has two parts: `AcsilMcp.dll`, a Sierra Chart custom study DLL, and th
 server that your AI assistant (the MCP client) starts. They talk over loopback TCP on your machine
 only. Windows is required; Sierra Chart is Windows-only.
 
-## 1. Build
+## 1. Get the files
 
-Follow "Building" in the [README](../README.md). A `Release|x64` build of `AcsilMcp.sln` produces:
+**From a release.** Each [GitHub Release](https://github.com/dalebrubaker/acsil-mcp/releases) has
+`AcsilMcp.dll` (+ `.pdb`) and `acsil-mcp.exe`, a self-contained server that needs no .NET install.
+Copy `AcsilMcp.dll` into `<Sierra Chart>\Data` while Sierra Chart has released its DLLs (Analysis >>
+Build Custom Studies DLL >> Release All DLLs, then Allow Load). Register `acsil-mcp.exe` as the
+server command in step 3 instead of the launcher script. When the package is on NuGet,
+`dotnet tool install -g acsil-mcp` installs the server as the `acsil-mcp` command (needs the .NET 10
+runtime). Use a DLL and a server from the same release; they check each other's protocol version.
+
+**From source.** Follow "Building" in the [README](../README.md). A `Release|x64` build of `AcsilMcp.sln` produces:
 
 - `native\x64\Release\AcsilMcp.dll` (and `.pdb`), the study DLL;
 - `server\AcsilMcp.Server\bin\Release\net10.0\acsil-mcp.dll`, the server.
@@ -50,7 +58,10 @@ server. Sierra Chart's UDP Port (Server Settings) is only for the build's releas
 
 ## 3. Register the server with your MCP client
 
-Use `scripts\run-mcp-server.cmd`. It copies the Release build to a temp folder and runs it from
+With a release, the command is the path to `acsil-mcp.exe` (or `acsil-mcp` for the dotnet tool),
+with no arguments, for example `claude mcp add acsil-mcp -- C:\Tools\acsil-mcp.exe`.
+
+From source, use `scripts\run-mcp-server.cmd`. It copies the Release build to a temp folder and runs it from
 there, so you can rebuild while the client is connected; reconnecting picks up the new build.
 
 **Claude Code** (from the repository folder):

@@ -10,5 +10,5 @@ public static class ServerInfo
     /// Wire protocol version spoken with the AcsilMcp DLL. Must equal
     /// <c>acsilmcp::kProtocolVersion</c> in native/core/Version.h; bump both together.
     /// </summary>
-    public const int ProtocolVersion = 2;
+    public const int ProtocolVersion = 3;
 }

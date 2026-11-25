@@ -2,7 +2,8 @@
 
 AcsilMcp.dll listens on `127.0.0.1` (default port 22921, the agent study's Port input). The
 acsil-mcp server connects as a client. Protocol version: **2** (`native/core/Version.h`,
-`server/AcsilMcp.Server/ServerInfo.cs`). Version 2 added GET_SUMMARY, GET_BARS, and GET_STUDIES.
+`server/AcsilMcp.Server/ServerInfo.cs`). Version 2 added GET_SUMMARY, GET_BARS, and GET_STUDIES;
+version 3 added GET_FILLS, SNAPSHOT, and the cursor in GET_SUMMARY.
 
 ## Framing
 
@@ -81,6 +82,9 @@ float form), non-finite values as `null`. The server applies downsampling and th
 ```
 
 - `visible` and `lastBar` are omitted when the chart has no bars.
+- `cursor` (`index`, `yValue`, `beyondLastBar`, and `time` when the index is a loaded bar) is the
+  last pointer position over the chart. It is present only once a pointer event has arrived while
+  the agent's "Report Cursor Bar" input is on. The index can be past the last bar (the fill space).
 - `studies` lists every study on the chart except the agent, in Studies to Graph order. `id` is the
   study's `StudyGraphInstanceID`. `shortName` is omitted when not set. Only subgraphs with a name
   and data are listed.
@@ -115,4 +119,35 @@ Optional `"studies": [4, 6]` limits the reply to those study ids; an unknown id 
               "subgraphs": [{"index": 0, "name": "MA", "values": [7063.8, 7064.1]}]}]}
 ```
 
-Fills, snapshot, cursor, and scroll arrive in later checkpoints; see [PLAN.md](PLAN.md).
+### GET_FILLS
+
+Optional `"maxFills": n` (1–10,000, default 100) keeps the most recent n fills. Fills are for the
+chart's symbol and trade account, oldest first; `index` is the fill's index in Sierra Chart's list.
+`position` is `null` when Sierra Chart reports none. Read-only: see [safety.md](safety.md).
+
+```json
+{"fillCount": 7,
+ "fills": [{"index": 6, "time": "2026-11-25T09:31:02.415", "side": "sell", "quantity": 1.0, "price": 7066.5,
+            "positionQuantity": 0.0, "simulated": true, "internalOrderId": 1006, "source": "Chart DOM"}],
+ "position": {"symbol": "[Sim]MESZ26-CME", "tradeAccount": "Sim1", "quantity": 0.0, "averagePrice": 0.0,
+              "openProfitLoss": 0.0, "dailyProfitLoss": 6.25, "priceHighDuringPosition": 0.0,
+              "priceLowDuringPosition": 0.0, "lastFillTime": "2026-11-25T09:31:02", "workingOrdersExist": false}}
+```
+
+`side` is `"buy"`, `"sell"`, or `""`. `source` and `note` are omitted when empty; `lastFillTime`
+when there is none.
+
+### SNAPSHOT
+
+The agent asks Sierra Chart to save a PNG of its chart (`SaveChartImageToFileExtended`, width and
+height 0, no overlays) to a path it chooses under `%TEMP%\acsil-mcp`, and replies at once:
+
+```json
+{"path": "C:\\Users\\me\\AppData\\Local\\Temp\\acsil-mcp\\MyChartbook.Cht_1-3.png"}
+```
+
+Sierra Chart writes the file after the study function returns. The client waits for it to appear
+and stop growing, and deletes it after reading. If two SNAPSHOT requests reach one agent in the
+same study call, Sierra Chart keeps only the last; the acsil-mcp server sends one at a time.
+
+Scroll arrives in CP4; see [PLAN.md](PLAN.md).

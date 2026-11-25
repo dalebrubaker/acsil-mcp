@@ -1,7 +1,8 @@
 # acsil-mcp — Implementation Plan
 
 Status: CP0 done (CI green 2026-09-28). CP1 live in Sierra Chart 2883 (2026-11-25); three live checks
-remain. CP2 done and checked live (2026-11-25), except study inputs (deferred). Next: CP3.
+remain. CP2 done and checked live (2026-11-25), except study inputs (deferred). CP3 done and checked live
+(2026-11-25), except fills against the Trade Activity Log (no fills yet). Next: CP4.
 
 ## Objective
 
@@ -80,7 +81,8 @@ sierrachart.com ACSIL docs.
 | Cursor bar | `ActiveToolIndex` | Only kept current when `ReceivePointerEvents` is set and the Pointer, Chart Values, or Hand tool is selected |
 | Scroll | `ScrollToDateTime` (read/write `SCDateTime` member) | Own chart; applied after the study function returns, then cleared. Screen placement of the date is undocumented |
 | Snapshot | `SaveChartImageToFileExtended(chartNum, path, w, h, includeOverlays)` | Asynchronous (after return); last call wins; nonzero `w`/`h` resizes the user's chart, so always pass 0,0; hidden charts need `includeOverlays = 0` |
-| Fills / position | `GetOrderFillArraySize`, `GetOrderFillEntry`, `GetTradePosition` | Own chart's symbol and trade account only; fills load asynchronously after a reload |
+| Fills / position | `GetOrderFillArraySize`, `GetOrderFillEntry`, `GetTradePosition` | Own chart's symbol and trade account only; fills load asynchronously after a reload. Docs: set `MaintainTradeStatisticsAndTradesData = 1` to keep fills maintained; `FillDateTime` is already in the chart time zone; Trade Simulation Mode decides simulated vs real (2026-11-25, 2882) |
+| Cursor y value | `ActiveToolYValue` | Price-scale value at the pointer in the region it is over; updated with pointer events (2026-11-25, 2882) |
 | Drawings | `GetUserDrawnChartDrawing(chartNum, type, s_UseTool&, index)` | |
 | Zoom | `ChartBarSpacing` (writable) | Out of scope for v1 |
 
@@ -215,6 +217,30 @@ names.
 - Live: snapshot does not resize or flicker the chart; pointer events do not change mouse,
   drawing-tool, or chart-trading behaviour (if they do, drop the cursor feature); fills match the
   Trade Activity Log.
+
+Result (2026-11-25, off-line): `docs/safety.md` lists the trade-data reads and the pointer-event and
+snapshot settings first. Protocol version 3. Native tests (37 cases) and server tests (40) pass; the
+no-trading guard is clean. Changes from the plan above:
+
+- **One `GET_FILLS` command** returns fills and the position together (no separate `GET_POSITION`),
+  saving a round trip through the chart's agent.
+- **Cursor tracking is a study input** ("Report Cursor Bar", on by default), so it can be turned off
+  if pointer events change behaviour, without dropping the feature for everyone. The cursor is
+  reported only after a pointer event has arrived, since `ActiveToolIndex` starts at 0.
+- **The DLL picks the snapshot path** (`%TEMP%\acsil-mcp\<chart>-<n>.png`), so no client can make
+  Sierra Chart write elsewhere. Scaling uses System.Drawing (the server is Windows-only anyway).
+- `scripts/run-mcp-server.cmd` runs the server from a temp copy of the Release build, so a build can
+  replace `bin\Release` while an MCP client is connected.
+
+Live result (2026-11-25, Sierra Chart 2883): the snapshot returned the 1042×544 chart scaled to
+1000 px and the temp file was removed. Fills returned the flat Sim1 position (no MESZ26 fills that
+day); the position's high/low during the position are ±DBL_MAX when flat, now reported as null. The
+cursor did not report until `sc.ReceivePointerEvents` was set in `SetDefaults`, as Sierra Chart's
+samples do; setting it only on later calls delivered no pointer events. With that, the Chart Values
+tool gave the cursor bar, its OHLCV, the price at the pointer, and the MA value there.
+The maintainer confirmed the cursor matched the Chart Values window, snapshots did not flicker or
+resize the chart, and pointer events did not change pointer, drawing-tool, or chart-trading
+behaviour. Remaining: fills against the Trade Activity Log once a Sim fill exists.
 
 ### CP4 — `move_chart_to_time`, docs, v0.1.0
 

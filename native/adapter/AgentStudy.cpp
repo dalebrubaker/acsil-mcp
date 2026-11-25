@@ -9,11 +9,14 @@
 
 #include "sierrachart.h"
 
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 #include "core/Bridge.h"
@@ -35,7 +38,12 @@ namespace
         bool registered = false;
         bool duplicateReported = false;
         std::string reportedPortConflict; // last port-conflict message logged, to log each change once
+        bool cursorSeen = false;          // ActiveToolIndex has moved or a pointer event arrived
+        bool pointerEventLogged = false;  // first pointer event reported to the message log
     };
+
+    // Distinguishes snapshot files from every agent in this process.
+    std::atomic<unsigned> g_snapshotCounter{0};
 
     // Chart-local wall-clock time; milliseconds are added only when nonzero (tick and trade charts).
     std::string FormatDateTime(const SCDateTime& dateTime)
@@ -58,7 +66,10 @@ namespace
     class ScChartSource final : public acsilmcp::ChartSource
     {
     public:
-        explicit ScChartSource(SCStudyInterfaceRef sc) : sc_(sc) {}
+        ScChartSource(SCStudyInterfaceRef sc, std::string chartId, bool cursorSeen)
+            : sc_(sc), chartId_(std::move(chartId)), cursorSeen_(cursorSeen)
+        {
+        }
 
         int BarCount() const override { return sc_.ArraySize; }
         int FirstVisibleBar() const override { return sc_.IndexOfFirstVisibleBar; }
@@ -124,6 +135,74 @@ namespace
             return barIndex >= 0 && barIndex < values.GetArraySize() ? values[barIndex] : NAN;
         }
 
+        // Read-only trade data; see docs/safety.md "Allowed trade-data reads".
+        int FillCount() override { return sc_.GetOrderFillArraySize(); }
+
+        bool Fill(int index, acsilmcp::FillInfo& fill) override
+        {
+            s_SCOrderFillData data;
+            if (index < 0 || sc_.GetOrderFillEntry(static_cast<unsigned int>(index), data) == 0)
+            {
+                return false;
+            }
+            fill.time = FormatDateTime(data.FillDateTime);
+            fill.side = data.BuySell == BSE_BUY ? "buy" : data.BuySell == BSE_SELL ? "sell" : "";
+            fill.quantity = data.Quantity;
+            fill.price = data.FillPrice;
+            fill.positionQuantity = data.TradePositionQuantity;
+            fill.simulated = data.IsSimulated != 0;
+            fill.internalOrderId = data.InternalOrderID;
+            fill.source = data.OrderActionSource.GetChars();
+            fill.note = data.Note.GetChars();
+            return true;
+        }
+
+        bool Position(acsilmcp::PositionInfo& position) override
+        {
+            s_SCPositionData data;
+            if (sc_.GetTradePosition(data) != 1)
+            {
+                return false;
+            }
+            position.symbol = data.Symbol.GetChars();
+            position.tradeAccount = data.TradeAccount.GetChars();
+            position.quantity = data.PositionQuantity;
+            position.averagePrice = data.AveragePrice;
+            position.openProfitLoss = data.OpenProfitLoss;
+            position.dailyProfitLoss = data.DailyProfitLoss;
+            position.priceHighDuringPosition = data.PriceHighDuringPosition;
+            position.priceLowDuringPosition = data.PriceLowDuringPosition;
+            position.lastFillTime = data.LastFillDateTime.IsDateSet() ? FormatDateTime(data.LastFillDateTime) : "";
+            position.workingOrdersExist = data.WorkingOrdersExist != 0;
+            return true;
+        }
+
+        acsilmcp::CursorInfo Cursor() const override
+        {
+            acsilmcp::CursorInfo cursor;
+            cursor.known = cursorSeen_;
+            cursor.index = static_cast<int>(sc_.ActiveToolIndex);
+            cursor.yValue = sc_.ActiveToolYValue;
+            return cursor;
+        }
+
+        std::string RequestSnapshot() override
+        {
+            std::error_code error;
+            const auto folder = std::filesystem::temp_directory_path(error) / "acsil-mcp";
+            if (error || (!std::filesystem::create_directories(folder, error) && error))
+            {
+                throw std::runtime_error("no usable temp folder: " + error.message());
+            }
+
+            const auto path = folder / acsilmcp::SnapshotFileName(chartId_, ++g_snapshotCounter);
+            std::filesystem::remove(path, error);
+            SCString scPath(path.string().c_str());
+            // Width/height 0 never resize the user's chart; overlays 0 also works for hidden charts.
+            sc_.SaveChartImageToFileExtended(sc_.ChartNumber, scPath, 0, 0, 0);
+            return path.string();
+        }
+
     private:
         static int ToScArray(BaseArray array)
         {
@@ -154,6 +233,8 @@ namespace
         }
 
         SCStudyInterfaceRef sc_;
+        std::string chartId_;
+        bool cursorSeen_;
         std::map<int, std::unique_ptr<SCGraphData>> graphData_;
     };
 
@@ -182,10 +263,10 @@ namespace
         return info;
     }
 
-    // Answers one request routed to this chart (GET_SUMMARY, GET_BARS, GET_STUDIES).
-    Json HandleChartRequest(SCStudyInterfaceRef sc, const Json& request)
+    // Answers one request routed to this chart (docs/protocol.md, chart commands).
+    Json HandleChartRequest(SCStudyInterfaceRef sc, const AgentState& state, const Json& request)
     {
-        ScChartSource source(sc);
+        ScChartSource source(sc, state.chartId, state.cursorSeen);
         return acsilmcp::HandleChartCommand(source, request);
     }
 
@@ -201,6 +282,7 @@ namespace
     {
         SCInputRef portInput = sc.Input[0];
         SCInputRef timeoutInput = sc.Input[1];
+        SCInputRef cursorInput = sc.Input[2];
 
         if (sc.SetDefaults)
         {
@@ -209,6 +291,15 @@ namespace
             sc.AutoLoop = 0;
             sc.GraphRegion = 0;
             sc.UpdateAlways = 1;
+            // Keeps this chart's fills loaded for GET_FILLS; reads only (docs/safety.md).
+            sc.MaintainTradeStatisticsAndTradesData = 1;
+            // Keeps ActiveToolIndex current for the cursor bar. Set here, as Sierra Chart's own samples
+            // do: setting it only on later calls did not deliver pointer events (live check 2026-11-25).
+            sc.ReceivePointerEvents = ACS_RECEIVE_POINTER_EVENTS_ALWAYS;
+
+            cursorInput.Name = "Report Cursor Bar (pointer events)";
+            cursorInput.SetYesNo(1);
+            cursorInput.SetDescription("Receive pointer events so get_chart_summary can report the bar under the pointer. Turn off if pointer, drawing-tool, or chart-trading behaviour changes.");
 
             portInput.Name = "Port (127.0.0.1)";
             portInput.SetInt(22921);
@@ -283,7 +374,29 @@ namespace
             state->reportedPortConflict = conflict;
         }
 
-        bridge.Registry().Drain(info.id, [&sc](const Json& request) { return HandleChartRequest(sc, request); });
+        // Cursor: ActiveToolIndex is kept current only while pointer events are received.
+        const bool trackCursor = cursorInput.GetYesNo() != 0;
+        sc.ReceivePointerEvents = trackCursor ? ACS_RECEIVE_POINTER_EVENTS_ALWAYS : ACS_RECEIVE_NO_POINTER_EVENTS;
+        if (!trackCursor)
+        {
+            state->cursorSeen = false;
+        }
+        else
+        {
+            // ActiveToolIndex starts at 0 and also follows the Chart Values tool without pointer
+            // events, so a nonzero index is enough to know the pointer has been over the chart.
+            if (sc.PointerEventType != 0 || sc.ActiveToolIndex != 0)
+            {
+                state->cursorSeen = true;
+            }
+            if (sc.PointerEventType != 0 && !state->pointerEventLogged)
+            {
+                sc.AddMessageToLog("acsil-mcp: receiving pointer events (cursor bar tracking).", 0);
+                state->pointerEventLogged = true;
+            }
+        }
+
+        bridge.Registry().Drain(info.id, [&sc, state](const Json& request) { return HandleChartRequest(sc, *state, request); });
         FlushLogs(sc);
     }
 }

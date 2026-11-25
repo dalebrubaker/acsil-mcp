@@ -12,6 +12,16 @@ public sealed record LastBar(int Index, string Time, double? Open, double? High,
 
 public sealed record StudySummary(int Id, string Name, string? ShortName, bool Hidden, IReadOnlyList<string> Subgraphs);
 
+public sealed record CursorStudyValue(int StudyId, string Study, string Subgraph, double? Value);
+
+public sealed record CursorBar(
+    int Index,
+    string? Time,
+    double YValue,
+    bool BeyondLastBar,
+    BarRow? Bar = null,
+    IReadOnlyList<CursorStudyValue>? StudyValues = null);
+
 public sealed record ChartSummaryResult(
     string Id,
     string Name,
@@ -22,6 +32,7 @@ public sealed record ChartSummaryResult(
     int BarCount,
     VisibleRange? Visible,
     LastBar? LastBar,
+    CursorBar? Cursor,
     IReadOnlyList<StudySummary> Studies);
 
 public sealed record BarRow(
@@ -83,7 +94,9 @@ public sealed class ChartDataTools
         "Summarizes one chart: symbol, bar period, time zone, tick size, loaded bar count, the visible range " +
         "(bar indexes and times on screen now), the last bar's OHLCV, and the chart's studies with their ids and " +
         "subgraph names (use the ids with get_chart_studies). Times are chart-local wall-clock times in `timeZone`. " +
-        "The last bar may still be forming.")]
+        "The last bar may still be forming. `cursor` is the bar under the mouse pointer (last known position, with its OHLCV " +
+        "and every study's value there) once the pointer has moved over the chart with the Pointer, Chart Values, or Hand " +
+        "tool; `yValue` is the price-scale value at the pointer. It is omitted until then.")]
     public static async Task<string> GetChartSummary(
         AgentClient client,
         ILogger<ChartDataTools> logger,
@@ -99,7 +112,18 @@ public sealed class ChartDataTools
 
             var result = await client.SendAsync("GET_SUMMARY", new JsonObject { ["chart"] = chartId }, cancellationToken)
                 .ConfigureAwait(false);
-            return McpJson.Serialize(ToSummaryResult(chart, result));
+
+            // The cursor bar's OHLCV and study values come from the same commands as any other bar.
+            JsonElement? cursorBars = null;
+            JsonElement? cursorStudies = null;
+            if (result.TryGetProperty("cursor", out var cursor) && !cursor.GetProperty("beyondLastBar").GetBoolean())
+            {
+                var index = cursor.GetProperty("index").GetInt32();
+                var range = new JsonObject { ["chart"] = chartId, ["first"] = index, ["last"] = index };
+                cursorBars = await client.SendAsync("GET_BARS", range, cancellationToken).ConfigureAwait(false);
+                cursorStudies = await client.SendAsync("GET_STUDIES", range, cancellationToken).ConfigureAwait(false);
+            }
+            return McpJson.Serialize(ToSummaryResult(chart, result, cursorBars, cursorStudies));
         }
         catch (AgentException ex)
         {
@@ -220,8 +244,34 @@ public sealed class ChartDataTools
         return arguments;
     }
 
-    public static ChartSummaryResult ToSummaryResult(ChartSummary chart, JsonElement result)
+    public static ChartSummaryResult ToSummaryResult(
+        ChartSummary chart, JsonElement result, JsonElement? cursorBars = null, JsonElement? cursorStudies = null)
     {
+        CursorBar? cursor = null;
+        if (result.TryGetProperty("cursor", out var c))
+        {
+            cursor = new CursorBar(
+                c.GetProperty("index").GetInt32(),
+                c.TryGetProperty("time", out var time) ? time.GetString() : null,
+                c.GetProperty("yValue").GetDouble(),
+                c.GetProperty("beyondLastBar").GetBoolean());
+
+            if (cursorBars is { } bars)
+            {
+                cursor = cursor with { Bar = ToBarsResult(chart.Id, bars, 1, includeVolumeDetail: false).Bars.FirstOrDefault() };
+            }
+            if (cursorStudies is { } studyReply)
+            {
+                cursor = cursor with
+                {
+                    StudyValues = ToStudiesResult(chart.Id, studyReply, 1).Studies
+                        .SelectMany(study => study.Subgraphs.Select(subgraph =>
+                            new CursorStudyValue(study.Id, study.ShortName ?? study.Name, subgraph.Name, subgraph.Values.FirstOrDefault())))
+                        .ToList()
+                };
+            }
+        }
+
         VisibleRange? visible = null;
         if (result.TryGetProperty("visible", out var v))
         {
@@ -248,7 +298,7 @@ public sealed class ChartDataTools
             .ToList();
 
         return new ChartSummaryResult(chart.Id, chart.Name, chart.Symbol, chart.BarPeriod, chart.TimeZone,
-            result.GetProperty("tickSize").GetDouble(), result.GetProperty("barCount").GetInt32(), visible, lastBar, studies);
+            result.GetProperty("tickSize").GetDouble(), result.GetProperty("barCount").GetInt32(), visible, lastBar, cursor, studies);
     }
 
     public static BarsResult ToBarsResult(string chartId, JsonElement result, int maxBars, bool includeVolumeDetail)

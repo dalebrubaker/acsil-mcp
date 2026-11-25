@@ -8,5 +8,5 @@
 
 TEST_CASE("Protocol version matches the server", "[version]")
 {
-    STATIC_REQUIRE(acsilmcp::kProtocolVersion == 2);
+    STATIC_REQUIRE(acsilmcp::kProtocolVersion == 3);
 }

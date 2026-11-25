@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <set>
+#include <stdexcept>
 
 namespace acsilmcp
 {
@@ -161,6 +162,21 @@ namespace acsilmcp
                 };
             }
 
+            const CursorInfo cursor = source.Cursor();
+            if (cursor.known)
+            {
+                Json json{
+                    {"index", cursor.index},
+                    {"yValue", FloatJson(static_cast<float>(cursor.yValue))}, // ActiveToolYValue is a float
+                    {"beyondLastBar", cursor.index >= count},
+                };
+                if (cursor.index >= 0 && cursor.index < count)
+                {
+                    json["time"] = source.BarTime(cursor.index);
+                }
+                result["cursor"] = std::move(json);
+            }
+
             Json studies = Json::array();
             for (const auto& study : source.Studies())
             {
@@ -175,6 +191,99 @@ namespace acsilmcp
             }
             result["studies"] = std::move(studies);
             return result;
+        }
+
+        // Sierra Chart marks "no value" with ±DBL_MAX (for example the price range of a flat position).
+        Json DoubleOrNull(double value)
+        {
+            if (!std::isfinite(value) || std::fabs(value) >= 1e300)
+            {
+                return nullptr;
+            }
+            return value;
+        }
+
+        Json GetFills(ChartSource& source, const Json& request)
+        {
+            int maxFills = kDefaultFills;
+            if (request.contains("maxFills"))
+            {
+                maxFills = IntArgument(request, "maxFills");
+                if (maxFills < 1 || maxFills > kMaxFills)
+                {
+                    throw std::invalid_argument("\"maxFills\" must be between 1 and " + std::to_string(kMaxFills));
+                }
+            }
+
+            const int count = source.FillCount();
+            Json fills = Json::array();
+            for (int i = std::max(0, count - maxFills); i < count; ++i)
+            {
+                FillInfo fill;
+                if (!source.Fill(i, fill))
+                {
+                    continue;
+                }
+                Json json{
+                    {"index", i},
+                    {"time", fill.time},
+                    {"side", fill.side},
+                    {"quantity", fill.quantity},
+                    {"price", fill.price},
+                    {"positionQuantity", fill.positionQuantity},
+                    {"simulated", fill.simulated},
+                    {"internalOrderId", fill.internalOrderId},
+                };
+                if (!fill.source.empty())
+                {
+                    json["source"] = fill.source;
+                }
+                if (!fill.note.empty())
+                {
+                    json["note"] = fill.note;
+                }
+                fills.push_back(std::move(json));
+            }
+
+            Json result{{"fillCount", count}, {"fills", std::move(fills)}};
+
+            PositionInfo position;
+            if (source.Position(position))
+            {
+                Json json{
+                    {"symbol", position.symbol},
+                    {"tradeAccount", position.tradeAccount},
+                    {"quantity", position.quantity},
+                    {"averagePrice", position.averagePrice},
+                    {"openProfitLoss", position.openProfitLoss},
+                    {"dailyProfitLoss", position.dailyProfitLoss},
+                    {"priceHighDuringPosition", DoubleOrNull(position.priceHighDuringPosition)},
+                    {"priceLowDuringPosition", DoubleOrNull(position.priceLowDuringPosition)},
+                    {"workingOrdersExist", position.workingOrdersExist},
+                };
+                if (!position.lastFillTime.empty())
+                {
+                    json["lastFillTime"] = position.lastFillTime;
+                }
+                result["position"] = std::move(json);
+            }
+            else
+            {
+                result["position"] = nullptr;
+            }
+            return result;
+        }
+
+        Json Snapshot(ChartSource& source)
+        {
+            try
+            {
+                return Json{{"path", source.RequestSnapshot()}};
+            }
+            catch (const std::runtime_error& ex)
+            {
+                throw std::invalid_argument(std::string("cannot save a chart image: ") + ex.what());
+            }
         }
 
         Json GetBars(const ChartSource& source, const Json& request)
@@ -249,6 +358,21 @@ namespace acsilmcp
         }
     }
 
+    std::string SnapshotFileName(const std::string& chartId, unsigned counter)
+    {
+        std::string name = chartId + "-" + std::to_string(counter);
+        for (char& c : name)
+        {
+            const bool keep = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                              c == '-' || c == '_' || c == '.';
+            if (!keep)
+            {
+                c = '_';
+            }
+        }
+        return name + ".png";
+    }
+
     Json FloatJson(float value)
     {
         if (!std::isfinite(value))
@@ -279,6 +403,14 @@ namespace acsilmcp
             if (cmd == "GET_STUDIES")
             {
                 return OkReply(GetStudies(source, request));
+            }
+            if (cmd == "GET_FILLS")
+            {
+                return OkReply(GetFills(source, request));
+            }
+            if (cmd == "SNAPSHOT")
+            {
+                return OkReply(Snapshot(source));
             }
         }
         catch (const std::invalid_argument& ex)

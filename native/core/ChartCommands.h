@@ -1,4 +1,5 @@
-// ChartCommands.h — the chart-routed commands of docs/protocol.md: GET_SUMMARY, GET_BARS, GET_STUDIES.
+// ChartCommands.h — the chart-routed commands of docs/protocol.md: GET_SUMMARY, GET_BARS, GET_STUDIES,
+// GET_FILLS, SNAPSHOT.
 //
 // The agent study answers these on the Sierra Chart thread. It wraps its `sc` in a ChartSource and
 // calls HandleChartCommand; everything else (range selection, the per-request cap, JSON shaping)
@@ -7,6 +8,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -45,6 +47,44 @@ namespace acsilmcp
         std::vector<SubgraphInfo> subgraphs; // only subgraphs that have a name and data
     };
 
+    // Default and largest number of fills one GET_FILLS reply carries (the most recent ones).
+    inline constexpr int kDefaultFills = 100;
+    inline constexpr int kMaxFills = 10000;
+
+    struct FillInfo
+    {
+        std::string time;        // chart-local, like BarTime
+        std::string side;        // "buy", "sell", or "" when undefined
+        double quantity = 0;
+        double price = 0;
+        double positionQuantity = 0; // the trade position right after this fill
+        bool simulated = false;
+        std::uint32_t internalOrderId = 0;
+        std::string source;      // OrderActionSource
+        std::string note;
+    };
+
+    struct PositionInfo
+    {
+        std::string symbol;
+        std::string tradeAccount;
+        double quantity = 0;
+        double averagePrice = 0;
+        double openProfitLoss = 0;
+        double dailyProfitLoss = 0;
+        double priceHighDuringPosition = 0;
+        double priceLowDuringPosition = 0;
+        std::string lastFillTime; // empty when there is none
+        bool workingOrdersExist = false;
+    };
+
+    struct CursorInfo
+    {
+        bool known = false;  // false until the pointer has moved over the chart with cursor tracking on
+        int index = 0;       // may be past the last bar (the fill space on the right)
+        double yValue = 0;   // price-scale value at the pointer, in the region it is over
+    };
+
     // Read access to the agent's own chart. Implemented by the adapter over `sc`, and by fakes in tests.
     class ChartSource
     {
@@ -65,7 +105,23 @@ namespace acsilmcp
 
         // Value of one subgraph of a study from Studies(); NaN when the index is out of range.
         virtual float SubgraphValue(int studyId, int subgraphIndex, int barIndex) = 0;
+
+        // Fills for the chart's symbol and trade account, 0 = oldest. Fill() returns false when missing.
+        virtual int FillCount() = 0;
+        virtual bool Fill(int index, FillInfo& fill) = 0;
+
+        // The chart's trade position; false when Sierra Chart has none to report.
+        virtual bool Position(PositionInfo& position) = 0;
+
+        virtual CursorInfo Cursor() const = 0;
+
+        // Asks Sierra Chart to save a PNG of this chart after the study function returns, and
+        // returns the file path. Throws std::runtime_error when it cannot.
+        virtual std::string RequestSnapshot() = 0;
     };
+
+    // "<chartId>-<counter>.png" with every character but letters, digits, '-', '_', and '.' replaced by '_'.
+    std::string SnapshotFileName(const std::string& chartId, unsigned counter);
 
     // Answers one chart-routed request. Unknown commands and bad arguments become error replies.
     Json HandleChartCommand(ChartSource& source, const Json& request);

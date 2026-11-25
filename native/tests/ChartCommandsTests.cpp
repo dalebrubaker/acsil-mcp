@@ -4,6 +4,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <cmath>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -71,6 +72,58 @@ namespace
                 return barIndex < 2 ? 0.0f : BaseValue(BaseArray::Close, barIndex) - 1.0f;
             }
             return studyId == 6 && subgraphIndex == 2 ? NAN : 1.0f;
+        }
+
+        // Fill i: buy 1 at 100 + i on even i, sell on odd i.
+        int fillCount = 5;
+        bool hasPosition = true;
+        CursorInfo cursor;
+        std::string snapshotPath = "C:\\Temp\\acsil-mcp\\A.Cht_1-1.png";
+        bool snapshotFails = false;
+
+        int FillCount() override { return fillCount; }
+
+        bool Fill(int index, FillInfo& fill) override
+        {
+            if (index < 0 || index >= fillCount)
+            {
+                return false;
+            }
+            fill.time = BarTime(index);
+            fill.side = index % 2 == 0 ? "buy" : "sell";
+            fill.quantity = 1;
+            fill.price = 100 + index;
+            fill.positionQuantity = index % 2 == 0 ? 1 : 0;
+            fill.simulated = true;
+            fill.internalOrderId = 1000 + index;
+            fill.source = index == 0 ? "Chart DOM" : "";
+            return true;
+        }
+
+        bool Position(PositionInfo& position) override
+        {
+            if (!hasPosition)
+            {
+                return false;
+            }
+            position.symbol = "[Sim]MESZ26";
+            position.tradeAccount = "Sim1";
+            position.quantity = 1;
+            position.averagePrice = 104;
+            position.priceHighDuringPosition = 1.7976931348623157e308;  // Sierra Chart's "no value"
+            position.priceLowDuringPosition = 103.5;
+            return true;
+        }
+
+        CursorInfo Cursor() const override { return cursor; }
+
+        std::string RequestSnapshot() override
+        {
+            if (snapshotFails)
+            {
+                throw std::runtime_error("no usable temp folder");
+            }
+            return snapshotPath;
         }
     };
 
@@ -218,6 +271,75 @@ TEST_CASE("GET_STUDIES filters by study id and rejects unknown ids", "[chart]")
 
     reply = Run(chart, {{"cmd", "GET_STUDIES"}, {"studies", "4"}});
     CHECK_THAT(reply["error"].get<std::string>(), ContainsSubstring("array of study ids"));
+}
+
+TEST_CASE("GET_SUMMARY reports the cursor only once it is known", "[chart]")
+{
+    FakeChart chart;
+    CHECK_FALSE(Run(chart, {{"cmd", "GET_SUMMARY"}})["result"].contains("cursor"));
+
+    chart.cursor = CursorInfo{true, 4, 101.25};
+    Json cursor = Run(chart, {{"cmd", "GET_SUMMARY"}})["result"]["cursor"];
+    CHECK(cursor["index"] == 4);
+    CHECK(cursor["yValue"] == 101.25);
+    CHECK(cursor["time"] == "2026-11-25T09:30:04");
+    CHECK(cursor["beyondLastBar"] == false);
+
+    chart.cursor.index = 12; // fill space right of the last bar
+    cursor = Run(chart, {{"cmd", "GET_SUMMARY"}})["result"]["cursor"];
+    CHECK(cursor["beyondLastBar"] == true);
+    CHECK_FALSE(cursor.contains("time"));
+}
+
+TEST_CASE("GET_FILLS returns the most recent fills and the position", "[chart]")
+{
+    FakeChart chart;
+    Json reply = Run(chart, {{"cmd", "GET_FILLS"}, {"maxFills", 2}});
+    REQUIRE(reply["ok"] == true);
+    const Json& result = reply["result"];
+    CHECK(result["fillCount"] == 5);
+    REQUIRE(result["fills"].size() == 2);
+    CHECK(result["fills"][0]["index"] == 3);
+    CHECK(result["fills"][0]["side"] == "sell");
+    CHECK(result["fills"][1]["price"] == 104.0);
+    CHECK(result["fills"][1]["simulated"] == true);
+    CHECK_FALSE(result["fills"][1].contains("source"));
+    CHECK(result["position"]["quantity"] == 1.0);
+    CHECK(result["position"]["tradeAccount"] == "Sim1");
+    CHECK_FALSE(result["position"].contains("lastFillTime"));
+    CHECK(result["position"]["priceHighDuringPosition"].is_null());
+    CHECK(result["position"]["priceLowDuringPosition"] == 103.5);
+
+    reply = Run(chart, {{"cmd", "GET_FILLS"}});
+    CHECK(reply["result"]["fills"].size() == 5);
+    CHECK(reply["result"]["fills"][0]["source"] == "Chart DOM");
+
+    chart.hasPosition = false;
+    chart.fillCount = 0;
+    reply = Run(chart, {{"cmd", "GET_FILLS"}});
+    CHECK(reply["result"]["fills"].empty());
+    CHECK(reply["result"]["position"].is_null());
+
+    CHECK_THAT(Run(chart, {{"cmd", "GET_FILLS"}, {"maxFills", 0}})["error"].get<std::string>(),
+               ContainsSubstring("between 1 and"));
+}
+
+TEST_CASE("SNAPSHOT returns the path the agent chose, or an error", "[chart]")
+{
+    FakeChart chart;
+    Json reply = Run(chart, {{"cmd", "SNAPSHOT"}});
+    REQUIRE(reply["ok"] == true);
+    CHECK(reply["result"]["path"] == chart.snapshotPath);
+
+    chart.snapshotFails = true;
+    reply = Run(chart, {{"cmd", "SNAPSHOT"}});
+    CHECK_THAT(reply["error"].get<std::string>(), ContainsSubstring("cannot save a chart image: no usable temp folder"));
+}
+
+TEST_CASE("SnapshotFileName keeps only safe characters", "[chart]")
+{
+    CHECK(SnapshotFileName("MyChartbook.Cht#1", 7) == "MyChartbook.Cht_1-7.png");
+    CHECK(SnapshotFileName("..\\..\\x/y:z", 1) == ".._.._x_y_z-1.png");
 }
 
 TEST_CASE("Unknown chart commands are errors", "[chart]")

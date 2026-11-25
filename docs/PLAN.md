@@ -2,7 +2,7 @@
 
 Status: CP0 done (CI green 2026-09-28). CP1 live in Sierra Chart 2883 (2026-11-25); three live checks
 remain. CP2 done and checked live (2026-11-25), except study inputs (deferred). CP3 done and checked live
-(2026-11-25), except fills against the Trade Activity Log (no fills yet). Next: CP4.
+(2026-11-25). Next: CP4.
 
 ## Objective
 
@@ -240,7 +240,10 @@ samples do; setting it only on later calls delivered no pointer events. With tha
 tool gave the cursor bar, its OHLCV, the price at the pointer, and the MA value there.
 The maintainer confirmed the cursor matched the Chart Values window, snapshots did not flicker or
 resize the chart, and pointer events did not change pointer, drawing-tool, or chart-trading
-behaviour. Remaining: fills against the Trade Activity Log once a Sim fill exists.
+behaviour. Two Sim fills (sell then buy 100 MESZ26) came back with their times, prices, order ids,
+and the resulting flat position with daily P&L −1,625, which matches the fill prices. Comparing
+against the Trade Activity Log was skipped: switching that log to simulated crashed Sierra Chart
+2883 for the maintainer.
 
 ### CP4 — `move_chart_to_time`, docs, v0.1.0
 

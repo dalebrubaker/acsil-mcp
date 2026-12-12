@@ -21,6 +21,7 @@ builder.Services
             Name = ServerInfo.Name,
             Version = ServerInfo.Version
         };
+        options.ServerInstructions = ServerInfo.Instructions;
     })
     .WithStdioServerTransport()
     .WithToolsFromAssembly(typeof(ServerInfo).Assembly);

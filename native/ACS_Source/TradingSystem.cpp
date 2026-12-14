@@ -102,16 +102,16 @@ SCSFExport scsf_TradingExample(SCStudyInterfaceRef sc)
 		return;
 
 	// Get the Trade Position data to be used for position exit processing.
-	s_SCPositionData PositionData;
+	s_ACSPositionData PositionData;
 	sc.GetTradePosition(PositionData) ;
 
 
-	float LastTradePrice = sc.Close[sc.Index];
+	t_ChartArrayDataType LastTradePrice = sc.Close[sc.Index];
 
 	int64_t& r_BuyEntryInternalOrderID = sc.GetPersistentInt64(1);
 
 	// Create an s_SCNewOrder object. 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	NewOrder.OrderQuantity = 1;
 	NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 	NewOrder.TextTag = "Trading example tag";
@@ -204,7 +204,7 @@ SCSFExport scsf_TradingExample(SCStudyInterfaceRef sc)
 	//Example to check the status of the order using the Internal Order ID remembered in a reference to a persistent variable.
 	if (r_BuyEntryInternalOrderID != 0)
 	{
-		s_SCTradeOrder TradeOrder;
+		s_ACSTradeOrder TradeOrder;
 		sc.GetOrderByOrderID(r_BuyEntryInternalOrderID, TradeOrder);
 
 		// Order has been found.
@@ -296,7 +296,7 @@ SCSFExport scsf_TradingExampleWithAttachedOrders(SCStudyInterfaceRef sc)
 		return;
 
 	// Create an s_SCNewOrder object. 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	NewOrder.OrderQuantity = 1;
 	NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 	NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -402,8 +402,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersDirectlyDefined(SCStudyInterface
 
 
 	// Use persistent variables to remember attached order IDs so they can be modified or canceled. 
-	int32_t& Target1OrderID = sc.GetPersistentInt(1);
-	int32_t& Stop1OrderID = sc.GetPersistentInt(2);
+	int64_t& r_Target1OrderID = sc.GetPersistentInt64(1);
+	int64_t& r_Stop1OrderID = sc.GetPersistentInt64(2);
 
 	// Calculate the moving average
 	sc.SimpleMovAvg(sc.Close, Subgraph_SimpMovAvg,  sc.Index, 10);
@@ -412,15 +412,15 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersDirectlyDefined(SCStudyInterface
 		return;
 
 	// Create an s_SCNewOrder object. 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	NewOrder.OrderQuantity = 1;
 	NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 	NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
 
-	//Specify a Target and a Stop with 8 tick offsets. We are specifying one Target and one Stop, additional targets and stops can be specified as well. 
-	NewOrder.Target1Offset = 12 * sc.TickSize;
-	NewOrder.Stop1Offset = 12 * sc.TickSize;
-	NewOrder.OCOGroup1Quantity = 1; // If this is left at the default of 0, then it will be automatically set.
+	//Specify a Target and a Stop with 12 tick offsets. We are specifying one Target and one Stop, additional targets and stops can be specified as well. 
+	NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 12 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 12 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_1].OCOGroupQuantity = 1; // If this is left at the default of 0, then it will be automatically set.
 
 	// Buy when the last price crosses the moving average from below.
 	if (sc.CrossOver(sc.Close, Subgraph_SimpMovAvg) == CROSS_FROM_BOTTOM && sc.GetBarHasClosedStatus() == BHCS_BAR_HAS_CLOSED)
@@ -431,8 +431,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersDirectlyDefined(SCStudyInterface
 			Subgraph_BuyEntry[sc.Index] = sc.Low[sc.Index];
 
 			// Remember the order IDs for subsequent modification and cancellation
-			Target1OrderID = NewOrder.Target1InternalOrderID;
-			Stop1OrderID = NewOrder.Stop1InternalOrderID;
+			r_Target1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].TargetInternalOrderID;
+			r_Stop1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].StopInternalOrderID;
 		}
 	}
 
@@ -445,8 +445,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersDirectlyDefined(SCStudyInterface
 			Subgraph_SellEntry[sc.Index] = sc.High[sc.Index];
 
 			// Remember the order IDs for subsequent modification and cancellation
-			Target1OrderID = NewOrder.Target1InternalOrderID;
-			Stop1OrderID = NewOrder.Stop1InternalOrderID;
+			r_Target1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].TargetInternalOrderID;
+			r_Stop1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].StopInternalOrderID;
 		}
 	}
 
@@ -458,8 +458,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersDirectlyDefined(SCStudyInterface
 		double NewLimit = 0.0;
 		
 		// Get the existing target order
-		s_SCTradeOrder ExistingOrder;
-		if (sc.GetOrderByOrderID(Target1OrderID, ExistingOrder) != SCTRADING_ORDER_ERROR)
+		s_ACSTradeOrder ExistingOrder;
+		if (sc.GetOrderByOrderID(r_Target1OrderID, ExistingOrder) != SCTRADING_ORDER_ERROR)
 		{
 			if (ExistingOrder.BuySell == BSE_BUY)
 				NewLimit = sc.Close[sc.Index] - 5*sc.TickSize;
@@ -468,8 +468,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersDirectlyDefined(SCStudyInterface
 			
 			// We can only modify price and/or quantity
 			
-			s_SCNewOrder ModifyOrder;
-			ModifyOrder.InternalOrderID = Target1OrderID;
+			s_ACSNewOrder ModifyOrder;
+			ModifyOrder.InternalOrderID = r_Target1OrderID;
 			ModifyOrder.Price1 = NewLimit;
 
 			sc.ModifyOrder(ModifyOrder);
@@ -589,65 +589,54 @@ SCSFExport scsf_ACSILTradingTest(SCStudyInterfaceRef sc)
 	if (sc.Index < sc.ArraySize-1)
 		return;
 
-	s_SCPositionData PositionDataForSymbolAndAccount;
+	s_ACSPositionData PositionDataForSymbolAndAccount;
 	sc.GetTradePositionForSymbolAndAccount(PositionDataForSymbolAndAccount, sc.Symbol, sc.SelectedTradeAccount);
 
 
-	s_SCPositionData PositionData;
+	s_ACSPositionData PositionData;
 	sc.GetTradePosition(PositionData);
 
 
 
 	if (PositionData.PositionQuantity == 0 && !PositionData.WorkingOrdersExist)
 	{
-		//// Create an s_SCNewOrder object. 
-		//s_SCNewOrder NewOrder;
-		//NewOrder.OrderQuantity = 1;
-		//NewOrder.OrderType = SCT_ORDERTYPE_STOP_LIMIT;
-		//NewOrder.TimeInForce = SCT_TIF_DAY;
-		//NewOrder.Price1 = sc.Close[sc.Index] - 3 * sc.TickSize;
-		//NewOrder.Price2 = NewOrder.Price1 - 4 * sc.TickSize;
-
-		////Specify a Target and a Stop with 8 tick offsets. We are specifying one Target and one Stop, additional targets and stops can be specified as well. 
-		////NewOrder.Target1Offset = 8*sc.TickSize;
-		////NewOrder.Stop1Offset = 8*sc.TickSize;
-		////NewOrder.OCOGroup1Quantity = 1; // If this is left at the default of 0, then it will be automatically set.
-		//int Result = (int)sc.SellEntry(NewOrder);
-
-		s_SCNewOrder NewOrder;
+		s_ACSNewOrder NewOrder;
 
 		NewOrder.OrderQuantity = 1;
 		NewOrder.OrderType = SCT_ORDERTYPE_LIMIT;
 		NewOrder.Price1 = sc.Close[sc.Index] - 5 * sc.TickSize;
 		NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
-		NewOrder.AttachedOrderStopAllType = SCT_ORDERTYPE_TRIGGERED_STEP_TRAILING_STOP;
-// 		NewOrder.Target1Offset = 15 * sc.TickSize;
-// 		NewOrder.StopAllOffset = 10 * sc.TickSize;
-// 		NewOrder.OCOGroup1Quantity = 1;
-// 
-// 		//Trail Offset - Set Correctly in TradeWindow Parameters
-// 		NewOrder.TriggeredTrailStopTrailPriceOffset = 5 * sc.TickSize;
-// 		//Trigger Offset - Set Correctly in TradeWindow Parameters
-// 		NewOrder.TriggeredTrailStopTriggerPriceOffset = 3 * sc.TickSize;
-// 		//Step Amount - This DOESN't get Set Correctly in TradeWindow parameter
-// 		NewOrder.TrailStopStepPriceAmount = 1 * sc.TickSize;
+
+		NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 15 * sc.TickSize;
+		NewOrder.AttachedOrders[OCO_GROUP_1].OCOGroupQuantity = 1;
+
+		NewOrder.AttachedOrders[OCO_GROUP_ALL].AttachedOrderStopType = SCT_ORDERTYPE_TRIGGERED_STEP_TRAILING_STOP;
+
+		NewOrder.AttachedOrders[OCO_GROUP_ALL].StopOffset = 10 * sc.TickSize;
+
+		NewOrder.AttachedOrders[OCO_GROUP_ALL].TriggeredTrailStopTrailPriceOffset = 5 * sc.TickSize;
+
+		NewOrder.AttachedOrders[OCO_GROUP_ALL].TriggeredTrailStopTriggerPriceOffset = 3 * sc.TickSize;
+
+		NewOrder.AttachedOrders[OCO_GROUP_ALL].TrailStopStepPriceAmount = 2 * sc.TickSize;
 
 		int Result = static_cast<int>(sc.BuyEntry(NewOrder));
 		
 	}
 	else //if (PositionData.PositionQuantity < 0)
 	{
-		//// Create an s_SCNewOrder object. 
+		// Create an s_SCNewOrder object. 
 		//s_SCNewOrder NewOrder;
 		//NewOrder.OrderQuantity = 1;
 		//NewOrder.OrderType = SCT_ORDERTYPE_LIMIT;
 		//NewOrder.TimeInForce = SCT_TIF_DAY;
 		//NewOrder.Price1 = sc.Close[sc.Index] - 3 * sc.TickSize;
 		////Specify a Target and a Stop with 8 tick offsets. We are specifying one Target and one Stop, additional targets and stops can be specified as well. 
-		//NewOrder.Target1Offset = 8*sc.TickSize;
-		//NewOrder.Stop1Offset = 8*sc.TickSize;
-		//NewOrder.OCOGroup1Quantity = 1; // If this is left at the default of 0, then it will be automatically set.
+		//NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 8 * sc.TickSize;
+		//NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 8 * sc.TickSize;
+		//NewOrder.AttachedOrders[OCO_GROUP_1].OCOGroupQuantity = 1; // If this is left at the default of 0, then it will be automatically set.
 		//int Result = (int)sc.BuyEntry(NewOrder);
+
 		double PositionQuantity = PositionData.PositionQuantity;
 
 	}
@@ -811,7 +800,7 @@ SCSFExport scsf_TradingExampleUsingReversals(SCStudyInterfaceRef sc)
 
 
 	// Create an s_SCNewOrder object. 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	
 	NewOrder.OrderType = SCT_ORDERTYPE_LIMIT;
 	NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -819,7 +808,7 @@ SCSFExport scsf_TradingExampleUsingReversals(SCStudyInterfaceRef sc)
 	// Buy when the last price of the current bar crosses the moving average from below. This will reverse the position if a short position exists.
 	if (sc.CrossOver(BarLastArray, Subgraph_SimpMovAvg) == CROSS_FROM_BOTTOM && sc.GetBarHasClosedStatus() == BHCS_BAR_HAS_CLOSED)
 	{
-		NewOrder.Price1 = sc.Ask;
+		NewOrder.Price1 = sc.SymbolData->Ask;
 		NewOrder.OrderQuantity = 1;
 		int Result = static_cast<int>(sc.BuyEntry(NewOrder));
 		
@@ -833,7 +822,7 @@ SCSFExport scsf_TradingExampleUsingReversals(SCStudyInterfaceRef sc)
 	// Sell when the last price of the current bar crosses the moving average from above. This will reverse the position if a long position exists.
 	else if (sc.CrossOver(BarLastArray, Subgraph_SimpMovAvg) == CROSS_FROM_TOP && sc.GetBarHasClosedStatus() == BHCS_BAR_HAS_CLOSED)
 	{
-		NewOrder.Price1 = sc.Bid;
+		NewOrder.Price1 = sc.SymbolData->Bid;
 		NewOrder.OrderQuantity = 1;
 		int Result = static_cast<int>(sc.SellEntry(NewOrder));
 		if (Result > 0) //If there has been a successful order entry, then draw an arrow at the high of the bar.
@@ -922,8 +911,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersUsingActualPrices (SCStudyInterf
 	SCFloatArrayRef ClosePriceArray = sc.Close;
 
 	// Use persistent variables to remember attached order IDs so they can be modified or canceled. 
-	int& Target1OrderID = sc.GetPersistentInt(1);
-	int& Stop1OrderID = sc.GetPersistentInt(2);
+	int64_t& r_Target1OrderID = sc.GetPersistentInt64(1);
+	int64_t& r_Stop1OrderID = sc.GetPersistentInt64(2);
 
 	// Calculate the moving average
 	sc.SimpleMovAvg(ClosePriceArray, Subgraph_SimpMovAvg, sc.Index, 10);
@@ -932,18 +921,18 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersUsingActualPrices (SCStudyInterf
 		return;
 
 	// Create an s_SCNewOrder object. 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	NewOrder.OrderQuantity = 1;
 	NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 	NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
 
-	NewOrder.OCOGroup1Quantity = 1; // If this is left at the default of 0, then it will be automatically set.
+	NewOrder.AttachedOrders[OCO_GROUP_1].OCOGroupQuantity = 1; // If this is left at the default of 0, then it will be automatically set.
 
 	// Buy when the last price crosses the moving average from below.
 	if (sc.CrossOver(ClosePriceArray, Subgraph_SimpMovAvg) == CROSS_FROM_BOTTOM && sc.GetBarHasClosedStatus() == BHCS_BAR_HAS_CLOSED)
 	{
-		NewOrder.Target1Price =sc.Close[sc.Index] + 8*sc.TickSize ;
-		NewOrder.Stop1Price = sc.Close[sc.Index]- 8*sc.TickSize;
+		NewOrder.AttachedOrders[OCO_GROUP_1].TargetPrice = sc.Close[sc.Index] + 8 * sc.TickSize;
+		NewOrder.AttachedOrders[OCO_GROUP_1].StopPrice = sc.Close[sc.Index] - 8 * sc.TickSize;
 
 		int Result = static_cast<int>(sc.BuyEntry(NewOrder));
 		if (Result > 0) //If there has been a successful order entry, then draw an arrow at the low of the bar.
@@ -951,8 +940,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersUsingActualPrices (SCStudyInterf
 			Subgraph_BuyEntry[sc.Index] = sc.Low[sc.Index];
 
 			// Remember the order IDs for subsequent modification and cancellation
-			Target1OrderID = NewOrder.Target1InternalOrderID;
-			Stop1OrderID = NewOrder.Stop1InternalOrderID;
+			r_Target1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].TargetInternalOrderID;
+			r_Stop1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].StopInternalOrderID;
 		}
 	}
 
@@ -961,8 +950,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersUsingActualPrices (SCStudyInterf
 	else if (sc.CrossOver(ClosePriceArray, Subgraph_SimpMovAvg) == CROSS_FROM_TOP && sc.GetBarHasClosedStatus() == BHCS_BAR_HAS_CLOSED)
 	{
 
-		NewOrder.Target1Price =sc.Close[sc.Index] -  8*sc.TickSize;
-		NewOrder.Stop1Price =sc.Close[sc.Index] + 8*sc.TickSize;
+		NewOrder.AttachedOrders[OCO_GROUP_1].TargetPrice = sc.Close[sc.Index] - 8 * sc.TickSize;
+		NewOrder.AttachedOrders[OCO_GROUP_1].StopPrice = sc.Close[sc.Index] + 8 * sc.TickSize;
 
 		int Result = static_cast<int>(sc.SellEntry(NewOrder));
 		if (Result > 0) //If there has been a successful order entry, then draw an arrow at the high of the bar.
@@ -970,8 +959,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersUsingActualPrices (SCStudyInterf
 			Subgraph_SellEntry[sc.Index] = sc.High[sc.Index];
 
 			// Remember the order IDs for subsequent modification and cancellation
-			Target1OrderID = NewOrder.Target1InternalOrderID;
-			Stop1OrderID = NewOrder.Stop1InternalOrderID;
+			r_Target1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].TargetInternalOrderID;
+			r_Stop1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].StopInternalOrderID;
 		}
 	}
 
@@ -983,8 +972,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersUsingActualPrices (SCStudyInterf
 		double NewLimit = 0.0;
 
 		// Get the existing target order
-		s_SCTradeOrder ExistingOrder;
-		if (sc.GetOrderByOrderID(Target1OrderID, ExistingOrder) != SCTRADING_ORDER_ERROR)
+		s_ACSTradeOrder ExistingOrder;
+		if (sc.GetOrderByOrderID(r_Target1OrderID, ExistingOrder) != SCTRADING_ORDER_ERROR)
 		{
 			if (ExistingOrder.BuySell == BSE_BUY)
 				NewLimit = sc.Close[sc.Index] - 5*sc.TickSize;
@@ -993,8 +982,8 @@ SCSFExport scsf_TradingExampleWithAttachedOrdersUsingActualPrices (SCStudyInterf
 
 			// We can only modify price and/or quantity
 
-			s_SCNewOrder ModifyOrder;
-			ModifyOrder.InternalOrderID = Target1OrderID;
+			s_ACSNewOrder ModifyOrder;
+			ModifyOrder.InternalOrderID = r_Target1OrderID;
 			ModifyOrder.Price1 = NewLimit;
 
 			sc.ModifyOrder(ModifyOrder);
@@ -1075,11 +1064,11 @@ SCSFExport scsf_TradingExampleWithStopAllAttachedOrdersDirectlyDefined(SCStudyIn
 	SCFloatArrayRef Last = sc.Close;
 
 	// Use persistent variables to remember attached order IDs so they can be modified or canceled. 
-	int& Target1OrderID = sc.GetPersistentInt(0);
-	int& Target2OrderID = sc.GetPersistentInt(1);
-	int& StopAllOrderID = sc.GetPersistentInt(2);
+	int64_t& r_Target1OrderID = sc.GetPersistentInt64(0);
+	int64_t& r_Target2OrderID = sc.GetPersistentInt64(1);
+	int64_t& r_StopAllOrderID = sc.GetPersistentInt64(2);
 
-	int & ExecuteModifyOrder = sc.GetPersistentInt(3);
+	int& r_ExecuteModifyOrder = sc.GetPersistentInt(3);
 
 	// Calculate the moving average
 	sc.SimpleMovAvg(Last, Subgraph_SimpMovAvg, sc.Index, 10);
@@ -1088,16 +1077,17 @@ SCSFExport scsf_TradingExampleWithStopAllAttachedOrdersDirectlyDefined(SCStudyIn
 		return;
 
 	// Create an s_SCNewOrder object. 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	NewOrder.OrderQuantity = 2;
 	NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
-	NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
+	NewOrder.TimeInForce = SCT_TIF_DAY;
+	NewOrder.AttachedOrdersTimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
 
 	//Specify Targets and Stops
-	NewOrder.Target1Offset = 8*sc.TickSize;
-	NewOrder.Target2Offset = 12*sc.TickSize;
-	NewOrder.StopAllOffset = 5*sc.TickSize;
-	
+	NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 8 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_2].TargetOffset = 12 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].StopOffset = 5 * sc.TickSize;
+
 	
 	// Buy when the last price crosses the moving average from below.
 	if (sc.CrossOver(Last, Subgraph_SimpMovAvg) == CROSS_FROM_BOTTOM && sc.GetBarHasClosedStatus() == BHCS_BAR_HAS_CLOSED)
@@ -1107,12 +1097,12 @@ SCSFExport scsf_TradingExampleWithStopAllAttachedOrdersDirectlyDefined(SCStudyIn
 		if (Result > 0) //If there has been a successful order entry, then draw an arrow at the low of the bar.
 		{
 			Subgraph_BuyEntry[sc.Index] = sc.Low[sc.Index];
-			ExecuteModifyOrder =1;
+			r_ExecuteModifyOrder =1;
 
 			// Remember the order IDs for subsequent modification and cancellation
-			Target1OrderID = NewOrder.Target1InternalOrderID;
-			Target2OrderID = NewOrder.Target2InternalOrderID;
-			StopAllOrderID = NewOrder.StopAllInternalOrderID;
+			r_Target1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].TargetInternalOrderID;
+			r_Target2OrderID = NewOrder.AttachedOrders[OCO_GROUP_2].TargetInternalOrderID;
+			r_StopAllOrderID = NewOrder.AttachedOrders[OCO_GROUP_ALL].StopInternalOrderID;
 		}
 
 
@@ -1125,27 +1115,27 @@ SCSFExport scsf_TradingExampleWithStopAllAttachedOrdersDirectlyDefined(SCStudyIn
 		if (Result > 0) //If there has been a successful order entry, then draw an arrow at the high of the bar.
 		{
 			Subgraph_SellEntry[sc.Index] = sc.High[sc.Index];
-			ExecuteModifyOrder =1;
+			r_ExecuteModifyOrder =1;
 
 			// Remember the order IDs for subsequent modification and cancellation
-			Target1OrderID = NewOrder.Target1InternalOrderID;
-			Target2OrderID = NewOrder.Target2InternalOrderID;
-			StopAllOrderID = NewOrder.StopAllInternalOrderID;
+			r_Target1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].TargetInternalOrderID;
+			r_Target2OrderID = NewOrder.AttachedOrders[OCO_GROUP_2].TargetInternalOrderID;
+			r_StopAllOrderID = NewOrder.AttachedOrders[OCO_GROUP_ALL].StopInternalOrderID;
 		}
 
 	}
 
 
 	// This code block serves as an example of how to modify an Attached Order.
-	if (ExecuteModifyOrder == 1 && (sc.Index == sc.ArraySize - 1))//Only  do a modify on the most recent bar
+	if (r_ExecuteModifyOrder == 1 && (sc.Index == sc.ArraySize - 1))//Only  do a modify on the most recent bar
 	{
-		ExecuteModifyOrder = 0;
+		r_ExecuteModifyOrder = 0;
 
 		double NewPrice = 0.0;
 
 		// Get the existing target order
-		s_SCTradeOrder ExistingOrder;
-		if (sc.GetOrderByOrderID(StopAllOrderID, ExistingOrder) != SCTRADING_ORDER_ERROR)
+		s_ACSTradeOrder ExistingOrder;
+		if (sc.GetOrderByOrderID(r_StopAllOrderID, ExistingOrder) != SCTRADING_ORDER_ERROR)
 		{
 			if (IsWorkingOrderStatus(ExistingOrder.OrderStatusCode))
 			{
@@ -1156,8 +1146,8 @@ SCSFExport scsf_TradingExampleWithStopAllAttachedOrdersDirectlyDefined(SCStudyIn
 
 				// We can only modify price and/or quantity
 
-				s_SCNewOrder ModifyOrder;
-				ModifyOrder.InternalOrderID = StopAllOrderID;
+				s_ACSNewOrder ModifyOrder;
+				ModifyOrder.InternalOrderID = r_StopAllOrderID;
 				ModifyOrder.Price1 = NewPrice;
 
 				sc.ModifyOrder(ModifyOrder);
@@ -1221,15 +1211,15 @@ SCSFExport scsf_ACSILTradingOCOExample(SCStudyInterfaceRef sc)
 	if (sc.IsFullRecalculation)
 		return;
 
-	float Last = sc.BaseDataIn[SC_LAST][sc.Index];
+	t_ChartArrayDataType Last = sc.BaseDataIn[SC_LAST][sc.Index];
 
-	s_SCPositionData PositionData;
+	s_ACSPositionData PositionData;
 	sc.GetTradePosition(PositionData);
 
 	if(PositionData.PositionQuantity != 0 || PositionData.WorkingOrdersExist)
 		return;
 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	NewOrder.OrderQuantity = 4;
 	NewOrder.OrderType = SCT_ORDERTYPE_OCO_BUY_STOP_SELL_STOP;
 	NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -1238,22 +1228,22 @@ SCSFExport scsf_ACSILTradingOCOExample(SCStudyInterfaceRef sc)
 	NewOrder.Price2 = Last - 10 * sc.TickSize;
 
 	// Optional: Add target and stop Attached Orders to each stop in the OCO pair.
-	NewOrder.AttachedOrderTarget1Type = SCT_ORDERTYPE_LIMIT;
-	NewOrder.Target1Offset = 4 * sc.TickSize;
-	NewOrder.AttachedOrderStop1Type = SCT_ORDERTYPE_STOP;
-	NewOrder.Stop1Offset = 4 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderTargetType = SCT_ORDERTYPE_LIMIT;
+	NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 4 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderStopType = SCT_ORDERTYPE_STOP;
+	NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 4 * sc.TickSize;
 
 	// Optional: Use different Attached Orders for the 2nd order in the OCO pair.
 	
-	NewOrder.Target1Offset_2 = 8 * sc.TickSize;
-	//NewOrder.Stop1Offset_2 = 8 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset_2 = 8 * sc.TickSize;
+	//NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset_2 = 8 * sc.TickSize;
 
-	NewOrder.Stop1Price_2 = NewOrder.Price2 + 2;
+	NewOrder.AttachedOrders[OCO_GROUP_1].StopPrice_2 = NewOrder.Price2 + 2;
 
-	if (sc.SubmitOCOOrder(NewOrder, sc.ArraySize - 1) >0)
+	if (sc.SubmitOCOOrder(NewOrder, sc.ArraySize - 1) > 0)
 	{
-		int BuyStopOrder1ID = NewOrder.InternalOrderID;
-		int SellStopOrder2ID = NewOrder.InternalOrderID2;
+		int64_t BuyStopOrder1ID = NewOrder.InternalOrderID;
+		int64_t SellStopOrder2ID = NewOrder.InternalOrderID2;
 	}
 }
 	
@@ -1336,28 +1326,28 @@ SCSFExport scsf_TradingExample1WithAdvancedAttachedOrders(SCStudyInterfaceRef sc
 
 
 	// Create an s_SCNewOrder object. 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	NewOrder.OrderQuantity = 2;
 	NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 	NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
 
 	//Define the Attached Orders to be attached to the main Market order
 	//Target 1
-	NewOrder.Target1Offset = 4 * sc.TickSize;
-	NewOrder.AttachedOrderTarget1Type = SCT_ORDERTYPE_LIMIT;
+	NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 10 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderTargetType = SCT_ORDERTYPE_LIMIT;
 
 	//Target 2
-	NewOrder.Target2Offset = 8 * sc.TickSize;
-	NewOrder.AttachedOrderTarget2Type = SCT_ORDERTYPE_LIMIT;
+	NewOrder.AttachedOrders[OCO_GROUP_2].TargetOffset = 16 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_2].AttachedOrderTargetType = SCT_ORDERTYPE_LIMIT;
 
 	// Common Step Trailing Stop
-	NewOrder.StopAllOffset = 8*sc.TickSize;
-	NewOrder.AttachedOrderStopAllType = SCT_ORDERTYPE_STEP_TRAILING_STOP_LIMIT;
-	NewOrder.TrailStopStepPriceAmount = 4 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].StopOffset = 8 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].AttachedOrderStopType = SCT_ORDERTYPE_STEP_TRAILING_STOP_LIMIT;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].TrailStopStepPriceAmount = 4 * sc.TickSize;
 
 	// Common Trailing Stop. Comment the section above and uncomment this section to use a simple trailing stop.
-	//NewOrder.StopAllOffset = 8*sc.TickSize;
-	//NewOrder.AttachedOrderStopAllType = SCT_ORDERTYPE_TRAILING_STOP;
+	//NewOrder.AttachedOrders[OCO_GROUP_ALL].StopOffset = 8 * sc.TickSize;
+	//NewOrder.AttachedOrders[OCO_GROUP_ALL].AttachedOrderStopType = SCT_ORDERTYPE_TRAILING_STOP;
 	
 	// Buy when the last price crosses the moving average from below.
 	if (sc.CrossOver(Last, Subgraph_SimpMovAvg) == CROSS_FROM_BOTTOM && sc.GetBarHasClosedStatus() == BHCS_BAR_HAS_CLOSED)
@@ -1463,7 +1453,7 @@ SCSFExport scsf_TradingExample2WithAdvancedAttachedOrders(SCStudyInterfaceRef sc
 
 
 	// Create an s_SCNewOrder object. 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	NewOrder.OrderQuantity = 2;
 	NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 	NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -1471,23 +1461,23 @@ SCSFExport scsf_TradingExample2WithAdvancedAttachedOrders(SCStudyInterfaceRef sc
 
 	//Define the Attached Orders to be attached to the main Market order
 	//Target 1
-	NewOrder.Target1Offset = 4 * sc.TickSize;
-	NewOrder.AttachedOrderTarget1Type = SCT_ORDERTYPE_LIMIT;
+	NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 4 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderTargetType = SCT_ORDERTYPE_LIMIT;
 
 	//Target 2
-	NewOrder.Target2Offset = 12 * sc.TickSize;
-	NewOrder.AttachedOrderTarget2Type = SCT_ORDERTYPE_LIMIT;
+	NewOrder.AttachedOrders[OCO_GROUP_2].TargetOffset = 12 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_2].AttachedOrderTargetType = SCT_ORDERTYPE_LIMIT;
 
 	//Common Stop
-	NewOrder.StopAllOffset = 8 * sc.TickSize;
-	NewOrder.AttachedOrderStopAllType = SCT_ORDERTYPE_TRIGGERED_TRAILING_STOP_LIMIT_3_OFFSETS;
-	NewOrder.TriggeredTrailStopTriggerPriceOffset = 8 * sc.TickSize;
-	NewOrder.TriggeredTrailStopTrailPriceOffset = 4 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].StopOffset = 8 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].AttachedOrderStopType = SCT_ORDERTYPE_TRIGGERED_TRAILING_STOP_LIMIT_3_OFFSETS;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].TriggeredTrailStopTriggerPriceOffset = 8 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].TriggeredTrailStopTrailPriceOffset = 4 * sc.TickSize;
 
 	//Set up a move to breakeven action for the common stop. When Target 1 is filled, the order will be moved to breakeven +1
-	NewOrder.MoveToBreakEven.Type = MOVETO_BE_ACTION_TYPE_OCO_GROUP_TRIGGERED;
-	NewOrder.MoveToBreakEven.BreakEvenLevelOffsetInTicks = 1;
-	NewOrder.MoveToBreakEven.TriggerOCOGroup= OCO_GROUP_1;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].MoveToBreakEven.Type = MOVETO_BE_ACTION_TYPE_OCO_GROUP_TRIGGERED;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].MoveToBreakEven.BreakEvenLevelOffsetInTicks = 1;
+	NewOrder.AttachedOrders[OCO_GROUP_ALL].MoveToBreakEven.TriggerOCOGroup = OCO_GROUP_1;
 
 
 	// Buy when the last price crosses the moving average from below.
@@ -1615,7 +1605,7 @@ SCSFExport scsf_TradingSystemStudySubgraphCrossover(SCStudyInterfaceRef sc)
 	SCFloatArray StudyLine2;
 	sc.GetStudyArrayUsingID(Input_Line2Ref.GetStudyID(), Input_Line2Ref.GetSubgraphIndex(), StudyLine2);
 
-	s_SCPositionData PositionData;
+	s_ACSPositionData PositionData;
 
 	if (!sc.IsFullRecalculation)
 		sc.GetTradePosition(PositionData);
@@ -1634,7 +1624,7 @@ SCSFExport scsf_TradingSystemStudySubgraphCrossover(SCStudyInterfaceRef sc)
 			if (Input_ActionOnCrossoverWhenInPosition.GetIndex() == 1
 				&& PositionData.PositionQuantity < 0)
 			{
-				s_SCNewOrder NewOrder;
+				s_ACSNewOrder NewOrder;
 				NewOrder.OrderQuantity = 0;
 				NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 				NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -1646,7 +1636,7 @@ SCSFExport scsf_TradingSystemStudySubgraphCrossover(SCStudyInterfaceRef sc)
 				&& PositionData.PositionQuantity < 0)
 			{
 				sc.SupportReversals = true;
-				s_SCNewOrder NewOrder;
+				s_ACSNewOrder NewOrder;
 				NewOrder.OrderQuantity = sc.TradeWindowOrderQuantity;
 				NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 				NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -1656,7 +1646,7 @@ SCSFExport scsf_TradingSystemStudySubgraphCrossover(SCStudyInterfaceRef sc)
 			}
 			else if (PositionData.PositionQuantity == 0)
 			{
-				s_SCNewOrder NewOrder;
+				s_ACSNewOrder NewOrder;
 				NewOrder.OrderQuantity = sc.TradeWindowOrderQuantity;
 				NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 				NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -1677,7 +1667,7 @@ SCSFExport scsf_TradingSystemStudySubgraphCrossover(SCStudyInterfaceRef sc)
 			if (Input_ActionOnCrossoverWhenInPosition.GetIndex() == 1
 				&& PositionData.PositionQuantity > 0)
 			{
-				s_SCNewOrder NewOrder;
+				s_ACSNewOrder NewOrder;
 				NewOrder.OrderQuantity = 0;
 				NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 				NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -1689,7 +1679,7 @@ SCSFExport scsf_TradingSystemStudySubgraphCrossover(SCStudyInterfaceRef sc)
 				&& PositionData.PositionQuantity > 0)
 			{
 				sc.SupportReversals = true;
-				s_SCNewOrder NewOrder;
+				s_ACSNewOrder NewOrder;
 				NewOrder.OrderQuantity = sc.TradeWindowOrderQuantity;
 				NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 				NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -1700,7 +1690,7 @@ SCSFExport scsf_TradingSystemStudySubgraphCrossover(SCStudyInterfaceRef sc)
 			}
 			else if (PositionData.PositionQuantity == 0)
 			{
-				s_SCNewOrder NewOrder;
+				s_ACSNewOrder NewOrder;
 				NewOrder.OrderQuantity = sc.TradeWindowOrderQuantity;
 				NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 				NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -1772,29 +1762,28 @@ SCSFExport scsf_TradingOrderEntryExamples(SCStudyInterfaceRef sc)
 			//Move to breakeven on Stop Attached order
 
 			// Create an s_SCNewOrder object. 
-			s_SCNewOrder NewOrder;
+			s_ACSNewOrder NewOrder;
 			NewOrder.OrderQuantity = 2;
 			NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 			NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
 
 			//Define the Attached Orders to be attached to the main Market order
 			//Target 1
-			NewOrder.Target1Offset = 10*sc.TickSize;
-			NewOrder.AttachedOrderTarget1Type = SCT_ORDERTYPE_LIMIT;
+			NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 10 * sc.TickSize;
+			NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderTargetType = SCT_ORDERTYPE_LIMIT;
 
 			//Common Stop
-			NewOrder.StopAllOffset = 10*sc.TickSize;
-			NewOrder.AttachedOrderStopAllType = SCT_ORDERTYPE_STOP;
+			NewOrder.AttachedOrders[OCO_GROUP_ALL].StopOffset = 10 * sc.TickSize;
+			NewOrder.AttachedOrders[OCO_GROUP_ALL].AttachedOrderStopType = SCT_ORDERTYPE_STOP;
 
 
 			// Set up a move to breakeven action for the common stop. 
 
-			// This is a common setting and applies to all Stop Attached Orders set on the main order.
-			NewOrder.MoveToBreakEven.Type=MOVETO_BE_ACTION_TYPE_OFFSET_TRIGGERED;
+			NewOrder.AttachedOrders[OCO_GROUP_ALL].MoveToBreakEven.Type = MOVETO_BE_ACTION_TYPE_OFFSET_TRIGGERED;
 
 			//After 5 ticks of profit, the stop order will be moved to breakeven
-			NewOrder.MoveToBreakEven.TriggerOffsetInTicks= 5;
-			NewOrder.MoveToBreakEven.BreakEvenLevelOffsetInTicks= 0; 
+			NewOrder.AttachedOrders[OCO_GROUP_ALL].MoveToBreakEven.TriggerOffsetInTicks = 5;
+			NewOrder.AttachedOrders[OCO_GROUP_ALL].MoveToBreakEven.BreakEvenLevelOffsetInTicks = 0;
 
 			sc.BuyOrder(NewOrder);
 
@@ -1807,7 +1796,7 @@ SCSFExport scsf_TradingOrderEntryExamples(SCStudyInterfaceRef sc)
 			// and the price set by NewOrder.Price1
 
 			// Create an s_SCNewOrder object. 
-			s_SCNewOrder NewOrder;
+			s_ACSNewOrder NewOrder;
 			NewOrder.OrderQuantity = 2;
 			NewOrder.OrderType = SCT_ORDERTYPE_TRAILING_STOP; 
 			NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -1821,12 +1810,14 @@ SCSFExport scsf_TradingOrderEntryExamples(SCStudyInterfaceRef sc)
 			// The trailing offset is set by NewOrder.Stop1Offset 
 
 			// Create an s_SCNewOrder object. 
-			s_SCNewOrder NewOrder;
+			s_ACSNewOrder NewOrder;
 			NewOrder.OrderQuantity = 2;
 			NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 			NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
-			NewOrder.AttachedOrderStop1Type = SCT_ORDERTYPE_TRAILING_STOP;
-			NewOrder.Stop1Offset = 10 * sc.TickSize;
+
+			NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderStopType = SCT_ORDERTYPE_TRAILING_STOP;
+
+			NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 10 * sc.TickSize;
 			sc.BuyOrder(NewOrder);
 		}
 	}
@@ -1913,28 +1904,28 @@ SCSFExport scsf_TradingExampleMACrossOverWithAttachedOrders(SCStudyInterfaceRef 
 	
 
 	// Use persistent variables to remember attached order IDs so they can be modified or canceled. 
-	int& Target1OrderID = sc.GetPersistentInt(1);
-	int& Stop1OrderID = sc.GetPersistentInt(2);
+	int64_t& r_Target1OrderID = sc.GetPersistentInt64(1);
+	int64_t& r_Stop1OrderID = sc.GetPersistentInt64(2);
 
 	// Calculate the moving average
 	sc.SimpleMovAvg(sc.Close, Subgraph_FastSimpMovAvg, 10);
 	sc.SimpleMovAvg(sc.Close, Subgraph_SlowSimpMovAvg, 20);
 
-	s_SCPositionData PositionData;
+	s_ACSPositionData PositionData;
 	sc.GetTradePosition(PositionData);
 	if(PositionData.PositionQuantity != 0)
 		return;
 
 	// Create an s_SCNewOrder object. 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	NewOrder.OrderQuantity = 1;
 	NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 	NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
 
 	//Specify a Target and a Stop with 8 tick offsets. We are specifying one Target and one Stop, additional targets and stops can be specified as well. 
-	NewOrder.Target1Offset = 8*sc.TickSize;
-	NewOrder.Stop1Offset = 8*sc.TickSize;
-	NewOrder.OCOGroup1Quantity = 1; // If this is left at the default of 0, then it will be automatically set.
+	NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 8 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 8 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_1].OCOGroupQuantity = 1; // If this is left at the default of 0, then it will be automatically set.
 
 	// Buy when the last price crosses the moving average from below.
 	if (sc.CrossOver(Subgraph_FastSimpMovAvg, Subgraph_SlowSimpMovAvg) == CROSS_FROM_BOTTOM && sc.GetBarHasClosedStatus() == BHCS_BAR_HAS_CLOSED)
@@ -1945,8 +1936,8 @@ SCSFExport scsf_TradingExampleMACrossOverWithAttachedOrders(SCStudyInterfaceRef 
 			Subgraph_BuyEntry[sc.Index] = sc.Low[sc.Index];
 
 			// Remember the order IDs for subsequent modification and cancellation
-			Target1OrderID = NewOrder.Target1InternalOrderID;
-			Stop1OrderID = NewOrder.Stop1InternalOrderID;
+			r_Target1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].TargetInternalOrderID;
+			r_Stop1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].StopInternalOrderID;
 		}
 	}
 
@@ -1960,8 +1951,8 @@ SCSFExport scsf_TradingExampleMACrossOverWithAttachedOrders(SCStudyInterfaceRef 
 			Subgraph_SellEntry[sc.Index] = sc.High[sc.Index];
 
 			// Remember the order IDs for subsequent modification and cancellation
-			Target1OrderID = NewOrder.Target1InternalOrderID;
-			Stop1OrderID = NewOrder.Stop1InternalOrderID;
+			r_Target1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].TargetInternalOrderID;
+			r_Stop1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].StopInternalOrderID;
 		}
 	}
 
@@ -2048,7 +2039,7 @@ SCSFExport scsf_TradingExampleModifyStopAttachedOrders(SCStudyInterfaceRef sc)
 	while (true)
 	{
 		// Get the next order details structure.
-		s_SCTradeOrder OrderDetails;
+		s_ACSTradeOrder OrderDetails;
 		if (sc.GetOrderByIndex(OrderIndex, OrderDetails) == SCTRADING_ORDER_ERROR)
 			break;
 
@@ -2074,7 +2065,7 @@ SCSFExport scsf_TradingExampleModifyStopAttachedOrders(SCStudyInterfaceRef sc)
 			continue;
 
 		//Modify order
-		s_SCNewOrder ModifyOrder;
+		s_ACSNewOrder ModifyOrder;
 
 		ModifyOrder.InternalOrderID = OrderDetails.InternalOrderID;
 		
@@ -2125,7 +2116,7 @@ SCSFExport scsf_TradingExampleGetPositionData(SCStudyInterfaceRef sc)
 	if (sc.GetBarHasClosedStatus(sc.UpdateStartIndex) != BHCS_BAR_HAS_CLOSED)
 		return;
 
-	s_SCPositionData PositionData;
+	s_ACSPositionData PositionData;
 	sc.GetTradePosition(PositionData);
 
 
@@ -2171,7 +2162,7 @@ SCSFExport scsf_TradingExampleIteratingOrderList(SCStudyInterfaceRef sc)
 
 	//The iteration must always be from zero until SCTRADING_ORDER_ERROR is returned. Do not reverse iterate because that is highly inefficient. sc.GetOrderByIndex is less efficient than using sc.GetOrderByOrderID. So it should not be called frequently.
 	int Index = 0;
-	s_SCTradeOrder OrderDetails;
+	s_ACSTradeOrder OrderDetails;
 	while( sc.GetOrderByIndex(Index, OrderDetails) != SCTRADING_ORDER_ERROR)
 	{
 		++Index; // Increment the index for the next call to sc.GetOrderByIndex
@@ -2183,14 +2174,13 @@ SCSFExport scsf_TradingExampleIteratingOrderList(SCStudyInterfaceRef sc)
 			continue;
 
 		//Get the internal order ID
-		int InternalOrderID = OrderDetails.InternalOrderID;
+		t_InternalOrderIDType InternalOrderID = OrderDetails.InternalOrderID;
 
 	}
 
 
-
-	int TargetInternalOrderID = -1;
-	int StopInternalOrderID = -1;
+	t_InternalOrderIDType TargetInternalOrderID = -1;
+	t_InternalOrderIDType StopInternalOrderID = -1;
 
 	//This needs to be set to the parent internal order ID search for. Since we do not know what that is in this code example, it is set to zero here.
 	int ParentInternalOrderID = 0;
@@ -2284,7 +2274,7 @@ SCSFExport scsf_TradingExampleOrdersForDifferentSymbolAndAccount(SCStudyInterfac
 
 
 	int& r_BarIndexOfOrder = sc.GetPersistentInt(1);
-	int& r_InternalOrderID = sc.GetPersistentInt(2);
+	int64_t& r_InternalOrderID = sc.GetPersistentInt64(2);
 	int& r_PerformedOrderModification = sc.GetPersistentInt(3);
 
 	if (!Input_Enabled.GetYesNo())
@@ -2328,12 +2318,12 @@ SCSFExport scsf_TradingExampleOrdersForDifferentSymbolAndAccount(SCStudyInterfac
 
 	const int OrderQuantity = 100;
 
-	s_SCPositionData PositionData;
+	s_ACSPositionData PositionData;
 	sc.GetTradePositionForSymbolAndAccount(PositionData, SymbolToTrade, sc.SelectedTradeAccount);
 	if (PositionData.PositionQuantity == 0 && PositionData.WorkingOrdersExist == 0 && r_InternalOrderID == 0)
 	{
 		// Create an s_SCNewOrder object. 
-		s_SCNewOrder NewOrder;
+		s_ACSNewOrder NewOrder;
 		NewOrder.OrderQuantity = OrderQuantity;
 		NewOrder.OrderType = SCT_ORDERTYPE_LIMIT;
 		NewOrder.TimeInForce = SCT_TIF_DAY;
@@ -2341,11 +2331,11 @@ SCSFExport scsf_TradingExampleOrdersForDifferentSymbolAndAccount(SCStudyInterfac
 			= LastPriceArrayFromChartToTrade[LastIndexOfArrayFromChartToTrade] - 10 * sc.TickSize;
 		
 		//Specify a Target and a Stop with 8 tick offsets. Only 1 Target and 1 Stop can be supported when trading a Symbol and Trade Account different than the chart the trading system study is applied to.
-		NewOrder.Target1Offset = 8*sc.TickSize;
-		NewOrder.Stop1Offset = 8*sc.TickSize;
+		NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 8 * sc.TickSize;
+		NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 8 * sc.TickSize;
 
 		// If this is left at the default of 0, then it will be automatically set.
-		NewOrder.OCOGroup1Quantity = OrderQuantity; 
+		NewOrder.AttachedOrders[OCO_GROUP_1].OCOGroupQuantity = OrderQuantity;
 
 		NewOrder.Symbol = SymbolToTrade;
 		NewOrder.TradeAccount = TradeAccount; //sc.SelectedTradeAccount;
@@ -2361,7 +2351,7 @@ SCSFExport scsf_TradingExampleOrdersForDifferentSymbolAndAccount(SCStudyInterfac
 	}
 	else if (r_InternalOrderID != 0)
 	{
-		s_SCTradeOrder  ExistingOrderDetails;
+		s_ACSTradeOrder  ExistingOrderDetails;
 		if (sc.GetOrderByOrderID(r_InternalOrderID, ExistingOrderDetails))
 		{
 			//If original submitted order is still working.
@@ -2371,7 +2361,7 @@ SCSFExport scsf_TradingExampleOrdersForDifferentSymbolAndAccount(SCStudyInterfac
 				if (r_PerformedOrderModification == 0 && sc.Index >= r_BarIndexOfOrder + 1)
 				{
 					//Modify the order
-					s_SCNewOrder ModifyOrder;
+					s_ACSNewOrder ModifyOrder;
 					ModifyOrder.InternalOrderID = r_InternalOrderID;
 					ModifyOrder.Price1 = LastPriceArrayFromChartToTrade[LastIndexOfArrayFromChartToTrade] - 12 * sc.TickSize;
 
@@ -2461,18 +2451,18 @@ SCSFExport scsf_TradingExampleWithSingleAttachedOrder(SCStudyInterfaceRef sc)
 
 
 	// Use persistent variables to remember attached order IDs so they can be modified or canceled. 
-	int& Stop1OrderID = sc.GetPersistentInt(2);
+	int64_t& r_Stop1OrderID = sc.GetPersistentInt64(2);
 
 
 	// Create an s_SCNewOrder object. 
-	s_SCNewOrder NewOrder;
+	s_ACSNewOrder NewOrder;
 	NewOrder.OrderQuantity = 1;
 	NewOrder.OrderType = SCT_ORDERTYPE_LIMIT;
 	NewOrder.TimeInForce = SCT_TIF_DAY;
 
 	//Specify a Stop with 8 tick offsets. We are specifying one Stop.
-	NewOrder.Stop1Offset = 8*sc.TickSize;
-	NewOrder.OCOGroup1Quantity = 1; // If this is left at the default of 0, then it will be automatically set.
+	NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 8 * sc.TickSize;
+	NewOrder.AttachedOrders[OCO_GROUP_1].OCOGroupQuantity = 1; // If this is left at the default of 0, then it will be automatically set.
 
 	// This is where you can define the Buy condition
 	if (0)
@@ -2483,7 +2473,7 @@ SCSFExport scsf_TradingExampleWithSingleAttachedOrder(SCStudyInterfaceRef sc)
 			Subgraph_BuyEntry[sc.Index] = sc.Low[sc.Index];
 
 			// Remember the order ID for subsequent modification and cancellation
-			Stop1OrderID = NewOrder.Stop1InternalOrderID;
+			r_Stop1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].StopInternalOrderID;
 		}
 	}
 
@@ -2495,14 +2485,13 @@ SCSFExport scsf_TradingExampleWithSingleAttachedOrder(SCStudyInterfaceRef sc)
 			Subgraph_SellEntry[sc.Index] = sc.High[sc.Index];
 
 			// Remember the order ID for subsequent modification and cancellation
-			Stop1OrderID = NewOrder.Stop1InternalOrderID;
+			r_Stop1OrderID = NewOrder.AttachedOrders[OCO_GROUP_1].StopInternalOrderID;
 		}
 	}
 
 }
 
 /*==========================================================================*/
-
 SCSFExport scsf_TradingScaleInExample(SCStudyInterfaceRef sc)
 {
 	//Define references to the Subgraphs and Inputs for easy reference
@@ -2595,11 +2584,11 @@ SCSFExport scsf_TradingScaleInExample(SCStudyInterfaceRef sc)
 
 
 	// Get the Trade Position data
-	s_SCPositionData PositionData;
-	sc.GetTradePosition(PositionData) ;
+	s_ACSPositionData PositionData;
+	sc.GetTradePosition(PositionData);
 
 
-	int& r_BuyEntryInternalOrderID = sc.GetPersistentInt(1);
+	int64_t& r_BuyEntryInternalOrderID = sc.GetPersistentInt64(1);
 
 	// This Boolean needs to be set to true when the condition for your initial entry has been met. This trading example does not actually define any entry condition but has code to enter a buy order when an entry condition has occurred.
 	bool ConditionForInitialBuyEntry = true;
@@ -2611,12 +2600,12 @@ SCSFExport scsf_TradingScaleInExample(SCStudyInterfaceRef sc)
 	{
 
 		// Create an s_SCNewOrder object. 
-		s_SCNewOrder NewOrder;
+		s_ACSNewOrder NewOrder;
 		NewOrder.OrderQuantity = 1;
 		NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 		NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
-		NewOrder.Target1Offset = Input_TargetValue.GetFloat() * sc.TickSize;
-		NewOrder.Stop1Offset =  Input_StopValue.GetFloat() * sc.TickSize;
+		NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = Input_TargetValue.GetFloat() * sc.TickSize;
+		NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset =  Input_StopValue.GetFloat() * sc.TickSize;
 
 		int Result = static_cast<int>(sc.BuyEntry(NewOrder));
 		//If there has been a successful order entry, then draw an arrow at the low of the bar.
@@ -2633,7 +2622,7 @@ SCSFExport scsf_TradingScaleInExample(SCStudyInterfaceRef sc)
 	{
 
 		// Create an s_SCNewOrder object. 
-		s_SCNewOrder NewOrder;
+		s_ACSNewOrder NewOrder;
 		NewOrder.OrderQuantity = 1;
 		NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 		NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
@@ -2732,8 +2721,8 @@ SCSFExport scsf_ACSILTradingTest2(SCStudyInterfaceRef sc)
 
 	//sc.SendOrdersToTradeService = true;
 
-	//s_SCTradeOrder TradeOrder;
-	//int Result = sc.GetNearestStopOrder(TradeOrder);
+	//s_ACSTradeOrder ACSTradeOrder;
+	//int Result = sc.GetNearestStopOrder(ACSTradeOrder);
 
 	//if (Result)
 	//{
@@ -2756,29 +2745,29 @@ SCSFExport scsf_ACSILTradingTest2(SCStudyInterfaceRef sc)
 	//sc.AllowEntryWithWorkingOrders = true;
 	//sc.CancelAllWorkingOrdersOnExit = true;
 
-	s_SCPositionData PositionData;
+	s_ACSPositionData PositionData;
 	sc.GetTradePosition(PositionData);
 
 	if (PositionData.PositionQuantity == 0)
 	{
-		s_SCNewOrder NewOrder;
+		s_ACSNewOrder NewOrder;
 		NewOrder.OrderQuantity = 4;
 		NewOrder.Price1 = sc.BaseDataIn[SC_LAST][sc.ArraySize - 1] - (20 * sc.TickSize);
 		NewOrder.OrderType = SCT_ORDERTYPE_LIMIT;
-		NewOrder.Target1Offset = 8 * sc.TickSize;
-		NewOrder.Stop1Offset = 8 * sc.TickSize;
-		//NewOrder.AttachedOrderStop1Type = SCT_ORDERTYPE_TRAILING_STOP;
+		NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 8 * sc.TickSize;
+		NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 8 * sc.TickSize;
+		//NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderStopType = SCT_ORDERTYPE_TRAILING_STOP;
 		NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
 		NewOrder.TextTag = "Tag";
-		//NewOrder.Stop1Offset = 10 * sc.TickSize;
+		//NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 10 * sc.TickSize;
 		sc.BuyEntry(NewOrder, sc.ArraySize - 1);
 
 		//s_SCNewOrder NewOrder1;
 		//NewOrder1.OrderQuantity = 1;
 		//NewOrder1.OrderType = SCT_ORDERTYPE_MARKET;
-		//NewOrder1.AttachedOrderStop1Type = SCT_ORDERTYPE_STOP_WITH_BID_ASK_TRIGGERING; 
+		//NewOrder1.AttachedOrders[OCO_GROUP_1].AttachedOrderStopType = SCT_ORDERTYPE_STOP_WITH_BID_ASK_TRIGGERING; 
 		//NewOrder1.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
-		//NewOrder1.Stop1Offset = 15 * sc.TickSize;
+		//NewOrder1.AttachedOrders[OCO_GROUP_1].StopOffset = 15 * sc.TickSize;
 		//sc.BuyEntry(NewOrder1, sc.ArraySize - 1);
 	}
 
@@ -2801,11 +2790,11 @@ SCSFExport scsf_ACSILTradingTest2(SCStudyInterfaceRef sc)
 	//NewOrder.OrderType = SCT_ORDERTYPE_LIMIT;
 	//NewOrder.Price1 = sc.Close[sc.ArraySize - 1] - sc.TickSize*10;// Limit price
 	//NewOrder.TimeInForce = SCT_TIF_DAY;
-	//NewOrder.AttachedOrderStop1Type = SCT_ORDERTYPE_TRIGGERED_TRAILING_STOP_3_OFFSETS;
-	//NewOrder.Stop1Offset = sc.TickSize * 10;
-	//NewOrder.TriggeredTrailStopTrailPriceOffset = sc.TickSize * 8;
-	//NewOrder.TriggeredTrailStopTriggerPriceOffset = sc.TickSize * 5;
-	//int Result = (int)sc.BuyEntry(NewOrder, sc.ArraySize - 1);
+	//NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderStopType = SCT_ORDERTYPE_TRIGGERED_TRAILING_STOP_3_OFFSETS;
+	//NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = sc.TickSize * 10;
+	//NewOrder.AttachedOrders[OCO_GROUP_1].TriggeredTrailStopTrailPriceOffset = sc.TickSize * 8;
+	//NewOrder.AttachedOrders[OCO_GROUP_1].TriggeredTrailStopTriggerPriceOffset = sc.TickSize * 5;
+	//int Result = static_cast <int>(sc.BuyEntry(NewOrder, sc.ArraySize - 1));
 
 	if (PositionData.WorkingOrdersExist)
 		return;
@@ -2827,13 +2816,13 @@ SCSFExport scsf_ACSILTradingTest2(SCStudyInterfaceRef sc)
 	//NewOrder.OrderQuantity = 1;
 	//NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 	////NewOrder.Price1 = 0;
-	//NewOrder.Target1Offset = 20 * sc.TickSize;
+	//NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 20 * sc.TickSize;
 	//NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
-	//NewOrder.AttachedOrderStop1Type = SCT_ORDERTYPE_TRIGGERED_TRAILING_STOP_3_OFFSETS;
+	//NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderStopType = SCT_ORDERTYPE_TRIGGERED_TRAILING_STOP_3_OFFSETS;
 
-	//NewOrder.Stop1Offset = 20 * sc.TickSize;
-	//NewOrder.AttachedOrderStop1_TriggeredTrailStopTriggerPriceOffset = 10 * sc.TickSize;
-	//NewOrder.AttachedOrderStop1_TriggeredTrailStopTrailPriceOffset = 5 * sc.TickSize;
+	//NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 20 * sc.TickSize;
+	//NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderStop_TriggeredTrailStopTriggerPriceOffset = 10 * sc.TickSize;
+	//NewOrder.AttachedOrders[OCO_GROUP_1].AttachedOrderStop_TriggeredTrailStopTrailPriceOffset = 5 * sc.TickSize;
 	//sc.BuyEntry(NewOrder, sc.ArraySize - 1);	
 	// 
 	//s_SCNewOrder NewOrder;
@@ -2933,16 +2922,16 @@ SCSFExport scsf_GetOrderFillEntryExample(SCStudyInterfaceRef sc)
 	if (sc.LastCallToFunction)
 		return;//nothing to do
 
-	int& PriorOrderFillEntrySize = sc.GetPersistentInt(1);
+	int& r_PriorOrderFillEntrySize = sc.GetPersistentInt(1);
 
 	int CurrentOrderFillEntrySize = sc.GetOrderFillArraySize();
 
-	if (CurrentOrderFillEntrySize != PriorOrderFillEntrySize)
+	if (CurrentOrderFillEntrySize != r_PriorOrderFillEntrySize)
 	{
-		PriorOrderFillEntrySize = CurrentOrderFillEntrySize;
+		r_PriorOrderFillEntrySize = CurrentOrderFillEntrySize;
 		if (CurrentOrderFillEntrySize > 0)
 		{
-			s_SCOrderFillData OrderFillData;
+			s_ACSOrderFillData OrderFillData;
 
 			sc.GetOrderFillEntry(CurrentOrderFillEntrySize - 1, OrderFillData);
 			SCString OrderFillMessage;
@@ -2953,7 +2942,7 @@ SCSFExport scsf_GetOrderFillEntryExample(SCStudyInterfaceRef sc)
 
 			sc.AddMessageToLog(OrderFillMessage, 0);
 			
-			s_SCPositionData SCPositionData;
+			s_ACSPositionData SCPositionData;
 
 			if (sc.GetTradePosition(SCPositionData))
 			{
@@ -3056,22 +3045,81 @@ SCSFExport scsf_TradingExampleUnmanagedAutomatedTrading(SCStudyInterfaceRef sc)
 	{
 		if (sc.MenuEventID == r_MenuID)
 		{
-			s_SCNewOrder NewOrder;
+			s_ACSNewOrder NewOrder;
 			NewOrder.OrderQuantity = 3;
 			NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 			//NewOrder.Price1 = 0;
-			NewOrder.Target1Offset = 50 * sc.TickSize;
+			NewOrder.AttachedOrders[OCO_GROUP_1].TargetOffset = 50 * sc.TickSize;
 			NewOrder.TimeInForce = SCT_TIF_GOOD_TILL_CANCELED;
-			NewOrder.Stop1Offset = 50 * sc.TickSize;
+			NewOrder.AttachedOrders[OCO_GROUP_1].StopOffset = 50 * sc.TickSize;
 
 			sc.BuyEntry(NewOrder);
 
-			s_SCNewOrder ExitOrder;
+			s_ACSNewOrder ExitOrder;
 			ExitOrder.OrderQuantity = 1;
 			ExitOrder.OrderType = SCT_ORDERTYPE_MARKET;
 
 			sc.SellEntry(ExitOrder);
 		}
 	}
+}
+
+
+/*==========================================================================*/
+SCSFExport scsf_FastCallingTimingTest(SCStudyInterfaceRef sc)
+{
+	SCSubgraphRef Subgraph_Test = sc.Subgraph[0];
+
+	if (sc.SetDefaults)
+	{
+		// Set the configuration and defaults
+
+		sc.GraphName = "FastCallingTimingTest";
+
+		sc.AutoLoop = 0;
+
+		// It is not recommended to use sc.UpdateAlways, this is just for demonstration purposes to measure ongoing timing between function calls into this study function.
+		sc.UpdateAlways = 1;
+
+		sc.GraphRegion = 0;
+		return;
+	}
+
+	SCDateTime& r_PreviousSystemDateTime = sc.GetPersistentSCDateTimeFast(1);
+	SCDateTime& r_PreviousLogDateTime = sc.GetPersistentSCDateTimeFast(2);
+	SCDateTime& r_TimeDifferenceSum = sc.GetPersistentSCDateTimeFast(3);
+	int64_t& r_TimeDifferenceCount = sc.GetPersistentInt64(4);
+
+	if (r_PreviousSystemDateTime.IsUnset())
+	{
+		r_PreviousSystemDateTime = sc.CurrentSystemDateTimeMS;
+
+		return;
+	}
+
+	// Recommended to be used to reduce the amount of time to call the study function when there is no data, by eliminating chart drawing. A more advanced algorithm can be used to set this, to reduce the Chart Drawing to a certain number of seconds.
+	sc.DoNotRedrawChartAfterStudyReturns = 1;
+
+	SCDateTime TimeDifferenceBetweenCalls = sc.CurrentSystemDateTimeMS - r_PreviousSystemDateTime;
+
+	r_PreviousSystemDateTime = sc.CurrentSystemDateTimeMS;
+
+	r_TimeDifferenceSum += TimeDifferenceBetweenCalls;
+	r_TimeDifferenceCount++;
+
+	if ((sc.CurrentSystemDateTimeMS - r_PreviousLogDateTime).AsSecondsSinceBaseDate() > 10)
+	{
+		double AverageTime = (r_TimeDifferenceSum.GetAsDouble() / r_TimeDifferenceCount);
+
+		SCDateTime AverageTimeSCDateTime = SCDateTime::FromDouble(AverageTime);
+
+		SCString DateTimeString;
+		sc.FormatDateTimeMSStringRef(DateTimeString, AverageTimeSCDateTime);
+
+		sc.AddMessageToLog(DateTimeString, false);
+
+		r_PreviousLogDateTime = sc.CurrentSystemDateTimeMS;
+	}
+
 }
 

@@ -115,9 +115,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 	//References to persistent variables
 	SCDateTime& r_LastAdjustmentDateTime = sc.GetPersistentSCDateTime(1);
 
-	int& MenuID = sc.GetPersistentInt(1);
+	int& r_MenuID = sc.GetPersistentInt(1);
 
-	int& LastLogMessageIdentifier = sc.GetPersistentInt(2);
+	int& r_LastLogMessageIdentifier = sc.GetPersistentInt(2);
 
 	int& r_ImmediateMoveDone = sc.GetPersistentInt(3);
 
@@ -136,7 +136,7 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 
 		sc.SetCustomStudyControlBarButtonEnable(Input_ACSButtonNumber.GetInt(), Input_Enabled.GetBoolean() );
 
-		LastLogMessageIdentifier = 0;
+		r_LastLogMessageIdentifier = 0;
 	}
 
 	if (Input_ChangeToOffAllOtherCustomStudyButtonsOnEnable.GetYesNo())
@@ -162,9 +162,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 	{
 		r_ImmediateMoveDone = 0;
 
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 1)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 1)
 		{
-			LastLogMessageIdentifier = 1;
+			r_LastLogMessageIdentifier = 1;
 			sc.AddMessageToLog("Study not enabled.", 0);
 		}
 
@@ -175,9 +175,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 	//For safety we must never do any order management while historical data is being downloaded.
 	if (sc.ChartIsDownloadingHistoricalData(sc.ChartNumber))
 	{
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 2)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 2)
 		{
-			LastLogMessageIdentifier = 2;
+			r_LastLogMessageIdentifier = 2;
 			sc.AddMessageToLog("No order adjustments performed because historical data is being downloaded for chart.", 0);
 		}
 
@@ -187,7 +187,7 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 	sc.SendOrdersToTradeService = !sc.GlobalTradeSimulationIsOn;
 
 	// Flat state is a good time to reset LastAdjustmentDateTime
-	s_SCPositionData PositionData;
+	s_ACSPositionData PositionData;
 	sc.GetTradePosition (PositionData);
 
 	if (PositionData.PositionQuantity == 0)
@@ -195,9 +195,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 		r_LastAdjustmentDateTime.Clear();
 		r_ImmediateMoveDone = 0;
 
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 3)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 3)
 		{
-			LastLogMessageIdentifier = 3;
+			r_LastLogMessageIdentifier = 3;
 			sc.AddMessageToLog("Position does not exist.", 0);
 		}
 		
@@ -206,9 +206,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 
 	if (Input_PositionType.GetIndex() == 1 && PositionData.PositionQuantity < 0)
 	{
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 4)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 4)
 		{
-			LastLogMessageIdentifier = 4;
+			r_LastLogMessageIdentifier = 4;
 			SCString  LogText("Position Type input is set to 'Long Only' and Position is Short. Position: ");
 			SCString QuantityString;
 			sc.OrderQuantityToString(PositionData.PositionQuantity, QuantityString);
@@ -221,9 +221,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 
 	if (Input_PositionType.GetIndex() == 2 && PositionData.PositionQuantity > 0)
 	{
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 5)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 5)
 		{
-			LastLogMessageIdentifier = 5;
+			r_LastLogMessageIdentifier = 5;
 			SCString  LogText("Position Type input is set to 'Short Only' and Position is Long. Position: ");
 			SCString QuantityString;
 			sc.OrderQuantityToString(PositionData.PositionQuantity, QuantityString);
@@ -249,9 +249,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 
 		if (TimeDifference < SCDateTime::SECONDS_Fraction(Input_AdjustmentFrequency.GetFloat()))
 		{
-			if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 6)
+			if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 6)
 			{
-				LastLogMessageIdentifier = 6;
+				r_LastLogMessageIdentifier = 6;
 				sc.AddMessageToLog("Time interval has not elapsed yet for 'Every N Seconds'.", 0);
 			}
 			return;
@@ -267,7 +267,7 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 
 
 	// Based on Input settings, retrieve nearest stop/target order
-	s_SCTradeOrder ExistingTargetOrStopOrder;
+	s_ACSTradeOrder ExistingTargetOrStopOrder;
 	int Result = 0;
 
 	if (Input_OrderType.IntValue == 0)
@@ -295,9 +295,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 
 	if (Result == SCTRADING_ORDER_ERROR)
 	{
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 7)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 7)
 		{
-			LastLogMessageIdentifier = 7;
+			r_LastLogMessageIdentifier = 7;
 			sc.AddMessageToLog("There is no Stop/Target Attached Order found.", 0);
 		}
 		return;
@@ -307,9 +307,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 	if (ExistingTargetOrStopOrder.OrderStatusCode != SCT_OSC_OPEN
 		&& ExistingTargetOrStopOrder.OrderStatusCode != SCT_OSC_HELD)
 	{	
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 8)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 8)
 		{
-			LastLogMessageIdentifier = 8;
+			r_LastLogMessageIdentifier = 8;
 			sc.AddMessageToLog("The found Stop/Target order is not in an Open/Held state.", 0);
 		}
 		return;
@@ -326,9 +326,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 
 	if (!Input_AllowZeroValues.GetYesNo() && ControllingSubgraph[BarIndex] == 0.0)
 	{	
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 9)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 9)
 		{
-			LastLogMessageIdentifier = 9;
+			r_LastLogMessageIdentifier = 9;
 			if (AdjustmentTimingIsOnBarClose)
 			{
 				sc.AddMessageToLog("The 'Controlling Subgraph Reference' value is 0 at the bar prior to the last bar.", 0);
@@ -345,9 +345,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 
 	if (!Input_AllowNegativeValues.GetYesNo() && ControllingSubgraph[BarIndex] < 0)
 	{	
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 15)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 15)
 		{
-			LastLogMessageIdentifier = 15;
+			r_LastLogMessageIdentifier = 15;
 			sc.AddMessageToLog("The 'Controlling Subgraph Reference' value is < 0 at the last bar.", 0);
 		}
 		return;
@@ -375,9 +375,9 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 		|| sc.FormattedEvaluateUsingDoubles(ExistingTargetOrStopOrder.LastModifyPrice1, sc.BaseGraphValueFormat, EQUAL_OPERATOR, NewPrice, sc.BaseGraphValueFormat)
 		)
 	{	
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 10)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 10)
 		{
-			LastLogMessageIdentifier = 10;
+			r_LastLogMessageIdentifier = 10;
 
 			SCString LogMessage;
 			LogMessage.Format("There is not a new price to modify the order to. Existing order: Price1=%f, LastModifyPrice1 =%f. New study subgraph price with offset=%f.", ExistingTargetOrStopOrder.Price1, ExistingTargetOrStopOrder.LastModifyPrice1, NewPrice);
@@ -393,15 +393,15 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 		((PositionData.PositionQuantity < 0 && sc.FormattedEvaluateUsingDoubles(NewPrice, sc.BaseGraphValueFormat, GREATER_OPERATOR, ExistingTargetOrStopOrder.Price1, sc.BaseGraphValueFormat)) ||
 		(PositionData.PositionQuantity > 0 && sc.FormattedEvaluateUsingDoubles(NewPrice, sc.BaseGraphValueFormat, LESS_OPERATOR, ExistingTargetOrStopOrder.Price1, sc.BaseGraphValueFormat)) )	)
 	{
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 14)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 14)
 		{
-			LastLogMessageIdentifier = 14;
+			r_LastLogMessageIdentifier = 14;
 			sc.AddMessageToLog("Modify stop price is in wrong direction.", 0);
 		}
 		return;
 	}
 	
-	s_SCNewOrder ModifyOrder;
+	s_ACSNewOrder ModifyOrder;
 	ModifyOrder.InternalOrderID = ExistingTargetOrStopOrder.InternalOrderID;
 	ModifyOrder.Price1 = NewPrice;
 
@@ -411,26 +411,26 @@ SCSFExport scsf_TradeManagementByStudy(SCStudyInterfaceRef sc)
 	{
 		r_ImmediateMoveDone = 1;
 
-		if (Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 11)
+		if (Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 11)
 		{
-			LastLogMessageIdentifier = 11;
+			r_LastLogMessageIdentifier = 11;
 			SCString  LogText;
 			LogText.Format("The Stop/Target order has been modified. Internal Order ID: %d. New Price: %f", ExistingTargetOrStopOrder.InternalOrderID, NewPrice);
 
 			sc.AddMessageToLog(LogText, 0);
 		}
 	}
-	else if (Result == SCT_SKIPPED_AUTO_TRADING_DISABLED && Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 13)
+	else if (Result == SCT_SKIPPED_AUTO_TRADING_DISABLED && Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 13)
 	{
-		LastLogMessageIdentifier = 13;
+		r_LastLogMessageIdentifier = 13;
 		SCString  LogText;
 		LogText.Format("'Trade >> Auto Trading Enabled' is disabled.");
 
 		sc.AddMessageToLog( LogText , 0);
 	}
-	else if (Result != 1 && Input_DetailedLogging.GetYesNo() && LastLogMessageIdentifier != 12)
+	else if (Result != 1 && Input_DetailedLogging.GetYesNo() && r_LastLogMessageIdentifier != 12)
 	{
-		LastLogMessageIdentifier = 12;
+		r_LastLogMessageIdentifier = 12;
 		SCString  LogText;
 		LogText.Format("There was an error modifying the Stop/Target order. Internal Order ID: %d. New Price: %f. Error Code %d.", ExistingTargetOrStopOrder.InternalOrderID, NewPrice, Result);
 

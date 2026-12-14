@@ -1,6 +1,8 @@
 #ifndef _SCSYMBOLDATA_H_
 #define _SCSYMBOLDATA_H_
 
+#include "ACSILTypes.h"
+
 typedef uint32_t t_Volume;
 
 #pragma pack(push, 8)
@@ -16,46 +18,64 @@ enum TickDirectionEnum
 // needs to be maintained.
 struct s_SCBasicSymbolData
 {
-	float DailyOpen = 0; // double
-	float DailyHigh = 0; // double
-	float DailyLow = 0; // double
-	unsigned int Old_DailyVolume = 0; // remove
-	int DailyNumberOfTrades = 0;
-	float LastTradePrice = 0; // double
-	uint32_t LastTradeVolume = 0; // double
-	SCDateTime LastTradeDateTime;
-	int TickDirection = NO_TICK_DIRECTION;  // TickDirectionEnum
-	int LastTradeAtSamePrice = 0;
-	char LastTradeAtBidAsk = 0;// can be SC_TS_BID or SC_TS_ASK 
-	float Bid = 0; // double
-	float Ask = 0; // double
-	unsigned int AskQuantity = 0; // double
-	unsigned int BidQuantity = 0; // double
-	float CurrencyValuePerTick = 0;
-	float SettlementPrice = 0; // double
-	unsigned int OpenInterest = 0;
-	unsigned int SharesOutstanding = 0;
-	float EarningsPerShare = 0;
-	float StrikePrice = 0;
-	SCDateTime LastBidAskUpdateDateTime;
+
+	double DailyOpen = 0;
+	double DailyHigh = 0;
+	double DailyLow = 0;
+	double LastTradePrice = 0;
+	double LastTradeVolume = 0;
+	double Bid = 0;
+	double Ask = 0;
+	t_MarketDataQuantity AskQuantity = 0;
+	t_MarketDataQuantity BidQuantity = 0;
+	double CurrencyValuePerTick = 0;
+	double SettlementPrice = 0;
 
 	// This must correspond to the pricing format actually used after the
 	// price values are adjusted by the DisplayPriceMultiplier.
-	float TickSize = 0;
+	double TickSize = 0;
+
+	double AccumulatedLastTradeVolume = 0;
+	double DisplayPriceMultiplier = 1;
+	double LowLimitPrice = 0;
+	double HighLimitPrice = 0;
+	double DailyVolume = 0;
+	double EarningsPerShare = 0;
+	double StrikePrice = 0;
+	double ContractSize = 0;
+	double BuyRolloverInterest = 0;
+	double SellRolloverInterest = 0;
+
+	double DailyBidVolume = 0;
+	double DailyAskVolume = 0;
 
 	// Standard Sierra Chart price format code.  This must correspond to the
 	// pricing format actually used after the price values are adjusted by
 	// the DisplayPriceMultiplier.
 	int PriceFormat = -1;
-	float ContractSize = 0;
-	float BuyRolloverInterest = 0;
-	float SellRolloverInterest = 0;
+
+	int DailyNumberOfTrades = 0;
+	SCDateTime LastTradeDateTime;
+	int32_t TickDirection = NO_TICK_DIRECTION;  // TickDirectionEnum
+	int32_t LastTradeAtSamePrice = 0;
+
 	uint8_t TradeIndicator = 0;
 
-	int AccumulatedLastTradeVolume = 0; // double
-	SCDateTime LastTradingDateForFutures;
-	
 	uint8_t TradingStatus = 0;
+
+	uint8_t LastTradeAtBidAsk = 0;// can be SC_TS_BID or SC_TS_ASK
+
+	uint8_t VolumeValueFormat = 0;
+
+	uint32_t OpenInterest = 0;
+	uint32_t SharesOutstanding = 0;
+
+	int32_t NumberOfTradesAtCurrentPrice = 0;
+
+	SCDateTime LastBidAskUpdateDateTime;
+
+	SCDateTime LastTradingDateForFutures;
+
 
 	// The Date value (SCDateTime) that the current values in the
 	// BasicSymbolData object are for.  This is going to be what is
@@ -66,20 +86,15 @@ struct s_SCBasicSymbolData
 
 	SCDateTimeMS LastMarketDepthUpdateDateTime;
 
-	float DisplayPriceMultiplier = 1.0f;
-
 	SCDateTime SettlementPriceDate;
 	SCDateTime DailyOpenPriceDate;
 	SCDateTime DailyHighPriceDate;
 	SCDateTime DailyLowPriceDate;
 	SCDateTime DailyVolumeDate;
 
-	int NumberOfTradesAtCurrentPrice = 0;
-	char VolumeValueFormat = 0;//Remove
-	float LowLimitPrice = 0; // double
-	float HighLimitPrice = 0; // double
-	uint64_t DailyVolume = 0; // double
 	SCDateTime RolloverDate;
+
+	uint64_t MostRecentTimeAndSalesRecordSequenceNumber = 0;
 
 	struct s_ImbalanceData
 	{
@@ -87,99 +102,325 @@ struct s_SCBasicSymbolData
 		double MatchingQuantity = 0;
 		double NonMatchingQuantity = 0;
 		double CurrentReferencePrice = 0;
+		double FarPrice = 0.0;
+		double NearPrice = 0.0;
 		uint8_t ImbalanceDirection = 0;
 		uint8_t CrossType = 0;
+		uint8_t PriceVariationIndicator = 0;
+		uint8_t Reserve[61] = {};
 	} m_ImbalanceData;
 
-	double DailyBidVolume = 0;
-	double DailyAskVolume = 0;
-
 	/*======================================================================*/
-	s_SCBasicSymbolData()
-	{
-
-	}
-
 	void Clear()
 	{
-		*this = s_SCBasicSymbolData();
+		*this = {};
 	}
 
-	/*======================================================================*/
-	s_SCBasicSymbolData(const s_SCBasicSymbolData& Src)
-	{
-		Copy(Src);
-	}
-	
-	/*======================================================================*/
-	s_SCBasicSymbolData& operator = (const s_SCBasicSymbolData& Src)
-	{
-		Copy(Src);
-		return *this;
-	}
-	
 	/*======================================================================*/
 	void Copy(const s_SCBasicSymbolData& Src)
 	{
-		if (&Src == this)
-			return;
-		
-		memcpy(this, &Src, sizeof(s_SCBasicSymbolData));
+		if (&Src != this)
+			*this = Src;
 	}
 	
 	/*======================================================================*/
-	bool operator == (const s_SCBasicSymbolData& That)
+	bool operator==(const s_SCBasicSymbolData& Right) const
 	{
-		return (memcmp(this, &That, sizeof(s_SCBasicSymbolData)) == 0);
+		return DailyNumberOfTrades == Right.DailyNumberOfTrades
+			&& LastTradeDateTime == Right.LastTradeDateTime
+			&& TickDirection == Right.TickDirection
+			&& LastTradeAtSamePrice == Right.LastTradeAtSamePrice
+			&& LastTradeAtBidAsk == Right.LastTradeAtBidAsk
+			&& OpenInterest == Right.OpenInterest
+			&& SharesOutstanding == Right.SharesOutstanding
+			&& EarningsPerShare == Right.EarningsPerShare
+			&& StrikePrice == Right.StrikePrice
+			&& LastBidAskUpdateDateTime == Right.LastBidAskUpdateDateTime
+			&& PriceFormat == Right.PriceFormat
+			&& ContractSize == Right.ContractSize
+			&& BuyRolloverInterest == Right.BuyRolloverInterest
+			&& SellRolloverInterest == Right.SellRolloverInterest
+			&& TradeIndicator == Right.TradeIndicator
+			&& LastTradingDateForFutures == Right.LastTradingDateForFutures
+			&& TradingStatus == Right.TradingStatus
+			&& TradingDayDate == Right.TradingDayDate
+			&& LastMarketDepthUpdateDateTime == Right.LastMarketDepthUpdateDateTime
+			&& SettlementPriceDate == Right.SettlementPriceDate
+			&& DailyOpenPriceDate == Right.DailyOpenPriceDate
+			&& DailyHighPriceDate == Right.DailyHighPriceDate
+			&& DailyLowPriceDate == Right.DailyLowPriceDate
+			&& DailyVolumeDate == Right.DailyVolumeDate
+			&& NumberOfTradesAtCurrentPrice == Right.NumberOfTradesAtCurrentPrice
+			&& VolumeValueFormat == Right.VolumeValueFormat
+			&& RolloverDate == Right.RolloverDate
+			&& m_ImbalanceData.DateTimeUTC == Right.m_ImbalanceData.DateTimeUTC
+			&& m_ImbalanceData.MatchingQuantity == Right.m_ImbalanceData.MatchingQuantity
+			&& m_ImbalanceData.NonMatchingQuantity == Right.m_ImbalanceData.NonMatchingQuantity
+			&& m_ImbalanceData.CurrentReferencePrice == Right.m_ImbalanceData.CurrentReferencePrice
+			&& m_ImbalanceData.ImbalanceDirection == Right.m_ImbalanceData.ImbalanceDirection
+			&& m_ImbalanceData.CrossType == Right.m_ImbalanceData.CrossType
+			&& m_ImbalanceData.FarPrice == Right.m_ImbalanceData.FarPrice
+			&& m_ImbalanceData.NearPrice == Right.m_ImbalanceData.NearPrice
+			&& m_ImbalanceData.PriceVariationIndicator == Right.m_ImbalanceData.PriceVariationIndicator
+			&& DailyBidVolume == Right.DailyBidVolume
+			&& DailyAskVolume == Right.DailyAskVolume
+			&& DailyOpen == Right.DailyOpen
+			&& DailyHigh == Right.DailyHigh
+			&& DailyLow == Right.DailyLow
+			&& LastTradePrice == Right.LastTradePrice
+			&& LastTradeVolume == Right.LastTradeVolume
+			&& Bid == Right.Bid
+			&& Ask == Right.Ask
+			&& AskQuantity == Right.AskQuantity
+			&& BidQuantity == Right.BidQuantity
+			&& CurrencyValuePerTick == Right.CurrencyValuePerTick
+			&& SettlementPrice == Right.SettlementPrice
+			&& TickSize == Right.TickSize
+			&& AccumulatedLastTradeVolume == Right.AccumulatedLastTradeVolume
+			&& DisplayPriceMultiplier == Right.DisplayPriceMultiplier
+			&& LowLimitPrice == Right.LowLimitPrice
+			&& HighLimitPrice == Right.HighLimitPrice
+			&& DailyVolume == Right.DailyVolume;
 	}
 
 	/*======================================================================*/
-	void MultiplyData(float Multiplier, bool InvertPrices)
+	void MultiplyData(double Multiplier, bool InvertPrices)
 	{
 		if (Multiplier != 1.0)
 		{
-			Ask *= Multiplier;
-			Bid *= Multiplier;
-			DailyHigh *= Multiplier;
-			LastTradePrice *= Multiplier;
-			DailyLow *= Multiplier;
-			DailyOpen *= Multiplier;
-			SettlementPrice *= Multiplier;
+			SetAsk(GetAsk() * Multiplier);
+			SetBid(GetBid() * Multiplier);
+			SetDailyHigh(GetDailyHigh() * Multiplier);
+			SetLastTradePrice(GetLastTradePrice() * Multiplier);
+			SetDailyLow(GetDailyLow() * Multiplier);
+			SetDailyOpen(GetDailyOpen() * Multiplier);
+			SetSettlementPrice(GetSettlementPrice() * Multiplier);
 		}
 
 		if (InvertPrices)
 		{
-			Ask = SafeInverse(Ask);
-			Bid = SafeInverse(Bid);
-			DailyHigh = SafeInverse(DailyHigh);
-			LastTradePrice = SafeInverse(LastTradePrice);
-			DailyLow = SafeInverse(DailyLow);
-			DailyOpen = SafeInverse(DailyOpen);
-			SettlementPrice = SafeInverse(SettlementPrice);
+			SetAsk(SafeInverse(GetAsk()));
+			SetBid(SafeInverse(GetBid()));
+			SetDailyHigh(SafeInverse(GetDailyHigh()));
+			SetLastTradePrice(SafeInverse(GetLastTradePrice()));
+			SetDailyLow(SafeInverse(GetDailyLow()));
+			SetDailyOpen(SafeInverse(GetDailyOpen()));
+			SetSettlementPrice(SafeInverse(GetSettlementPrice()));
 
 		}
 	}
 
-	float GetDailyPriceChange() const
+	double GetDailyPriceChange() const
 	{
-		float DailyPriceChange = 0.0;
-		if (SettlementPrice != 0.0)
+		double DailyPriceChange = 0.0;
+		if (GetSettlementPrice() != 0.0)
 		{
-			DailyPriceChange = LastTradePrice - SettlementPrice;
+			DailyPriceChange = GetLastTradePrice() - GetSettlementPrice();
 		}
 		return DailyPriceChange;
 	}
 
-
+	/*======================================================================*/
+	double GetDailyOpen() const
+	{
+		return DailyOpen;
+	}
+	
+	void SetDailyOpen(double Value)
+	{
+		DailyOpen = Value;
+	}
 
 	/*======================================================================*/
-	static float SafeInverse(float Number)
+	double GetDailyHigh() const
 	{
-		if (Number == 0.0f)
-			return 0.0f;
-
-		return 1.0f / Number;
+		return DailyHigh;
 	}
+	
+	void SetDailyHigh(double Value)
+	{
+		DailyHigh = Value;
+	}
+
+	/*======================================================================*/
+	double GetDailyLow() const
+	{
+		return DailyLow;
+	}
+	
+	void SetDailyLow(double Value)
+	{
+		DailyLow = Value;
+	}
+
+	/*======================================================================*/
+	double GetLastTradePrice() const
+	{
+		return LastTradePrice;
+	}
+	
+	void SetLastTradePrice(double Value)
+	{
+		LastTradePrice = Value;
+	}
+
+	/*======================================================================*/
+	double GetLastTradeVolume() const
+	{
+		return LastTradeVolume;
+	}
+	
+	void SetLastTradeVolume(double Value)
+	{
+		LastTradeVolume = Value;
+	}
+
+	/*======================================================================*/
+	double GetBid() const
+	{
+		return Bid;
+	}
+	
+	void SetBid(double Value)
+	{
+		Bid = Value;
+	}
+
+	/*======================================================================*/
+	double GetAsk() const
+	{
+		return Ask;
+	}
+	
+	void SetAsk(double Value)
+	{
+		Ask = Value;
+	}
+
+	/*======================================================================*/
+	t_MarketDataQuantity GetAskQuantity() const
+	{
+		return AskQuantity;
+	}
+	
+	void SetAskQuantity(t_MarketDataQuantity Value)
+	{
+		AskQuantity = Value;
+	}
+
+	/*======================================================================*/
+	t_MarketDataQuantity GetBidQuantity() const
+	{
+		return BidQuantity;
+	}
+	
+	void SetBidQuantity(t_MarketDataQuantity Value)
+	{
+		BidQuantity = Value;
+	}
+
+	/*======================================================================*/
+	double GetCurrencyValuePerTick() const
+	{
+		return CurrencyValuePerTick;
+	}
+	
+	void SetCurrencyValuePerTick(double Value)
+	{
+		CurrencyValuePerTick = Value;
+	}
+
+	/*======================================================================*/
+	double GetSettlementPrice() const
+	{
+		return SettlementPrice;
+	}
+	
+	void SetSettlementPrice(double Value)
+	{
+		SettlementPrice = Value;
+	}
+
+	/*======================================================================*/
+	double GetTickSize() const
+	{
+		return TickSize;
+	}
+	
+	void SetTickSize(double Value)
+	{
+		TickSize = Value;
+	}
+
+	/*======================================================================*/
+	double GetAccumulatedLastTradeVolume() const
+	{
+		return AccumulatedLastTradeVolume;
+	}
+	
+	void SetAccumulatedLastTradeVolume(double Value)
+	{
+		AccumulatedLastTradeVolume = Value;
+	}
+
+	/*======================================================================*/
+	double GetDisplayPriceMultiplier() const
+	{
+		return DisplayPriceMultiplier;
+	}
+	
+	void SetDisplayPriceMultiplier(double Value)
+	{
+		DisplayPriceMultiplier = Value;
+	}
+
+	/*======================================================================*/
+	double GetLowLimitPrice() const
+	{
+		return LowLimitPrice;
+	}
+	
+	void SetLowLimitPrice(double Value)
+	{
+		LowLimitPrice = Value;
+	}
+
+	/*======================================================================*/
+	double GetHighLimitPrice() const
+	{
+		return HighLimitPrice;
+	}
+	
+	void SetHighLimitPrice(double Value)
+	{
+		HighLimitPrice = Value;
+	}
+
+	/*======================================================================*/
+	double GetDailyVolume() const
+	{
+		return DailyVolume;
+	}
+	
+	void SetDailyVolume(double Value)
+	{
+		DailyVolume = Value;
+	}
+
+	void AddDailyVolume(double Value)
+	{
+		DailyVolume += Value;
+	}
+
+	/*======================================================================*/
+	static double SafeInverse(const double Number)
+	{
+		if (Number == 0.0)
+			return 0.0;
+
+		return (1.0 / Number);
+	}
+
 };
 
 #pragma pack(pop)

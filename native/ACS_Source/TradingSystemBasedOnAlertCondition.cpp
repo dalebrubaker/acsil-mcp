@@ -89,10 +89,10 @@ SCSFExport scsf_TradingSystemBasedOnAlertCondition(SCStudyInterfaceRef sc)
 		Input_AllowTradingOnlyDuringTimeRange.SetYesNo(false);
 
 		Input_StartTimeForAllowedTimeRange.Name = "Start Time For Allowed Time Range";
-		Input_StartTimeForAllowedTimeRange.SetTime(HMS_TIME(0, 0, 0));
+		Input_StartTimeForAllowedTimeRange.SetTime(SCDateTime::HMSToTime(0, 0, 0));
 
 		Input_EndTimeForAllowedTimeRange.Name = "End Time For Allowed Time Range";
-		Input_EndTimeForAllowedTimeRange.SetTime(HMS_TIME(23, 59, 59));
+		Input_EndTimeForAllowedTimeRange.SetTime(SCDateTime::HMSToTime(23, 59, 59));
 
 		Input_AllowOnlyOneTradePerBar.Name = "Allow Only One Trade per Bar";
 		Input_AllowOnlyOneTradePerBar.SetYesNo(true);
@@ -206,7 +206,7 @@ SCSFExport scsf_TradingSystemBasedOnAlertCondition(SCStudyInterfaceRef sc)
 
 	sc.EarliestUpdateSubgraphDataArrayIndex = CalculationStartIndex;
 
-	s_SCPositionData PositionData;
+	s_ACSPositionData PositionData;
 
 	n_ACSIL::s_TradeStatistics TradeStatistics;
 
@@ -304,7 +304,7 @@ SCSFExport scsf_TradingSystemBasedOnAlertCondition(SCStudyInterfaceRef sc)
 					{
 						if (TradeStatistics.LongTrades < Input_MaximumLongTradesPerDay.GetInt())
 						{
-							s_SCNewOrder NewOrder;
+							s_ACSNewOrder NewOrder;
 							NewOrder.OrderQuantity = sc.TradeWindowOrderQuantity;
 							NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 							NewOrder.TextTag = Input_OrderTextTag.GetString();
@@ -342,7 +342,7 @@ SCSFExport scsf_TradingSystemBasedOnAlertCondition(SCStudyInterfaceRef sc)
 				{
 					if (PositionData.PositionQuantity > 0)
 					{
-						s_SCNewOrder NewOrder;
+						s_ACSNewOrder NewOrder;
 						NewOrder.OrderQuantity = sc.TradeWindowOrderQuantity;
 						NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 						NewOrder.TextTag = Input_OrderTextTag.GetString();
@@ -384,7 +384,7 @@ SCSFExport scsf_TradingSystemBasedOnAlertCondition(SCStudyInterfaceRef sc)
 					{
 						if (TradeStatistics.ShortTrades < Input_MaximumShortTradesPerDay.GetInt())
 						{
-							s_SCNewOrder NewOrder;
+							s_ACSNewOrder NewOrder;
 							NewOrder.OrderQuantity = sc.TradeWindowOrderQuantity;
 							NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 							NewOrder.TextTag = Input_OrderTextTag.GetString();
@@ -424,7 +424,7 @@ SCSFExport scsf_TradingSystemBasedOnAlertCondition(SCStudyInterfaceRef sc)
 				{
 					if (PositionData.PositionQuantity < 0)
 					{
-						s_SCNewOrder NewOrder;
+						s_ACSNewOrder NewOrder;
 						NewOrder.OrderQuantity = sc.TradeWindowOrderQuantity;
 						NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 						NewOrder.TextTag = Input_OrderTextTag.GetString();

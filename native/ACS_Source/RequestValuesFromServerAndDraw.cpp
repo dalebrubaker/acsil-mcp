@@ -9,8 +9,8 @@ struct s_LevelLineConfig
 	SCString Label;
 	uint32_t Color = 0;
 	uint32_t Width = 0;
-	float Value1 = 0;
-	float Value2 = 0;
+	double Value1 = 0;
+	double Value2 = 0;
 
 	void Clear()
 	{
@@ -52,7 +52,7 @@ void TradingLevelsStudy_ResetStateForNextRequest
 unsigned int TradingLevelsStudy_GetValuesForDate
 	( SCStudyInterfaceRef sc
 	, const SCDateTime& BarDate
-	, float* Values
+	, t_ChartArrayDataType* Values
 	, unsigned int ValuesArraySize
 	, std::vector<std::vector<char*>>* p_PointersToValuesForDates
 	, int& r_LastFoundIndex
@@ -105,10 +105,10 @@ SCSFExport scsf_TradingLevelsStudy(SCStudyInterfaceRef sc)
 		sc.ValueFormat =  VALUEFORMAT_INHERITED;
 		sc.AutoLoop = 0;
 
-		sc.StudyDescription = "Requests line level values from Web server in the format 'YYYY-MM-DD, [level_value_1], [level_value_2], [level_value_3], [level_value_4], and so on, where the level_value_# is equal to the value of the line. There can be up to SC_SUBGRAPHS_AVAILABLE level values.";
+		sc.StudyDescription = "Requests line level values from Web server in the format 'YYYY-MM-DD, [level_value_1], [level_value_2], [level_value_3], [level_value_4], and so on, where the level_value_# is equal to the value of the line. There can be up to ACSIL_MAXIMUM_STUDY_SUBGRAPHS level values.";
 
 
-		for (int Index = 0; Index < SC_SUBGRAPHS_AVAILABLE; Index++)
+		for (int Index = 0; Index < sc.Subgraph.GetArraySize(); Index++)
 		{
 			SCString SubgraphName;
 			SubgraphName.Format("Level %d", Index+1);
@@ -307,8 +307,8 @@ void TradingLevelsStudyCore
 	if (r_RequestState != HTTP_REQUEST_RECEIVED)
 		return;
 
-	SCDateTime StartIndexDate = sc.BaseDateTimeIn[sc.UpdateStartIndex].GetDate();
-	SCDateTime LastBarDate = sc.BaseDateTimeIn[sc.ArraySize - 1].GetDate();
+	SCDateTime StartIndexDate = sc.BaseDateTimeIn[sc.UpdateStartIndex].GetDateAsSCDateTime();
+	SCDateTime LastBarDate = sc.BaseDateTimeIn[sc.ArraySize - 1].GetDateAsSCDateTime();
 
 	if (r_ClearAtMidnight && StartIndexDate != LastBarDate)
 	{
@@ -318,7 +318,7 @@ void TradingLevelsStudyCore
 
 		for (int BarIndex = sc.ArraySize - 1; BarIndex >= 0; --BarIndex)
 		{
-			for (unsigned int LevelIndex = 0; LevelIndex < SC_SUBGRAPHS_AVAILABLE; LevelIndex++)
+			for (int LevelIndex = 0; LevelIndex < sc.Subgraph.GetArraySize(); LevelIndex++)
 			{
 				sc.Subgraph[LevelIndex][BarIndex] = 0;
 			}
@@ -378,8 +378,9 @@ void TradingLevelsStudyCore
 	if (FullRecalculate)
 		sc.UpdateStartIndex = 0;
 
-	float LevelValues[SC_SUBGRAPHS_AVAILABLE] = {};
-	s_LevelLineConfig FormattedLevelValues[SC_SUBGRAPHS_AVAILABLE];
+	t_ChartArrayDataType LevelValues[ACSIL_MAXIMUM_STUDY_SUBGRAPHS] = {};
+
+	s_LevelLineConfig FormattedLevelValues[ACSIL_MAXIMUM_STUDY_SUBGRAPHS];
 
 	SCDateTime PriorDate;
 
@@ -389,13 +390,13 @@ void TradingLevelsStudyCore
 
 	for (int BarIndex = sc.UpdateStartIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		SCDateTime BarIndexDate = sc.GetTradingDayDate(sc.BaseDateTimeIn[BarIndex]);
+		SCDateTime BarIndexDate = SCDateTime::DAYS(sc.GetTradingDayDate(sc.BaseDateTimeIn[BarIndex]));
 
 		if (r_DataLineType == DataLineTypeDateRepeatingValues)
 		{
 			if (PriorDate != BarIndexDate)
 			{
-				NumberUsedLevels = TradingLevelsStudy_GetValuesForDate(sc, BarIndexDate, LevelValues, SC_SUBGRAPHS_AVAILABLE, p_PointersToValuesForDates, r_LastFoundLevelsArrayIndex);
+				NumberUsedLevels = TradingLevelsStudy_GetValuesForDate(sc, BarIndexDate, LevelValues, ACSIL_MAXIMUM_STUDY_SUBGRAPHS, p_PointersToValuesForDates, r_LastFoundLevelsArrayIndex);
 
 				if (NumberUsedLevels > MaximumLevelsUsedPerDay)
 					MaximumLevelsUsedPerDay = NumberUsedLevels;
@@ -412,7 +413,7 @@ void TradingLevelsStudyCore
 		{			
 			if (PriorDate != BarIndexDate)
 			{
-				NumberUsedLevels = TradingLevelsStudy_GetFormattedValuesForDate(sc, BarIndexDate, FormattedLevelValues, SC_SUBGRAPHS_AVAILABLE, p_PointersToValuesForDates, r_LastFoundLevelsArrayIndex);
+				NumberUsedLevels = TradingLevelsStudy_GetFormattedValuesForDate(sc, BarIndexDate, FormattedLevelValues, ACSIL_MAXIMUM_STUDY_SUBGRAPHS, p_PointersToValuesForDates, r_LastFoundLevelsArrayIndex);
 
 				for (uint32_t LevelIndex = 0; LevelIndex < NumberUsedLevels; LevelIndex++)
 				{
@@ -428,17 +429,17 @@ void TradingLevelsStudyCore
 			}			
 
 			for (uint32_t LevelIndex = 0; LevelIndex < NumberUsedLevels; LevelIndex++)
-				sc.Subgraph[LevelIndex][BarIndex] = FormattedLevelValues[LevelIndex].Value1;
+				sc.Subgraph[LevelIndex][BarIndex] = static_cast<t_ChartArrayDataType>(FormattedLevelValues[LevelIndex].Value1);
 
 		}
 		else if (r_DataLineType == DataLineTypeDateFormattingTopBottomValues)
 		{
 			if (PriorDate != BarIndexDate)
 			{
-				NumberUsedLevels = TradingLevelsStudy_GetFormattedValuesForDate(sc, BarIndexDate, FormattedLevelValues, SC_SUBGRAPHS_AVAILABLE, p_PointersToValuesForDates, r_LastFoundLevelsArrayIndex);
+				NumberUsedLevels = TradingLevelsStudy_GetFormattedValuesForDate(sc, BarIndexDate, FormattedLevelValues, ACSIL_MAXIMUM_STUDY_SUBGRAPHS, p_PointersToValuesForDates, r_LastFoundLevelsArrayIndex);
 
-				if (NumberUsedLevels > (SC_SUBGRAPHS_AVAILABLE / 2))
-					NumberUsedLevels = (SC_SUBGRAPHS_AVAILABLE / 2);
+				if (NumberUsedLevels > (ACSIL_MAXIMUM_STUDY_SUBGRAPHS / 2))
+					NumberUsedLevels = (ACSIL_MAXIMUM_STUDY_SUBGRAPHS / 2);
 
 				for (uint32_t LevelIndex = 0; LevelIndex < NumberUsedLevels; LevelIndex++)
 				{
@@ -479,8 +480,8 @@ void TradingLevelsStudyCore
 			for (uint32_t LevelIndex = 0; LevelIndex < NumberUsedLevels; LevelIndex++)
 			{
 				int SubgraphIndex = LevelIndex * 2;
-				sc.Subgraph[SubgraphIndex][BarIndex] = FormattedLevelValues[LevelIndex].Value1;
-				sc.Subgraph[SubgraphIndex + 1][BarIndex] = FormattedLevelValues[LevelIndex].Value2;
+				sc.Subgraph[SubgraphIndex][BarIndex] = static_cast<t_ChartArrayDataType>(FormattedLevelValues[LevelIndex].Value1);
+				sc.Subgraph[SubgraphIndex + 1][BarIndex] = static_cast<t_ChartArrayDataType>(FormattedLevelValues[LevelIndex].Value2);
 			}
 
 		}
@@ -488,7 +489,7 @@ void TradingLevelsStudyCore
 
 	if (FullRecalculate && r_DataLineType != DataLineTypeDateFormattingTopBottomValues)
 	{
-		for (uint32_t Index = 0; Index < SC_SUBGRAPHS_AVAILABLE; Index++)
+		for (uint32_t Index = 0; Index < ACSIL_MAXIMUM_STUDY_SUBGRAPHS; Index++)
 		{
 			if (Index < MaximumLevelsUsedPerDay
 				&& !sc.IsVisibleSubgraphDrawStyle(sc.Subgraph[Index].DrawStyle))
@@ -576,14 +577,14 @@ void TradingLevelsStudy_ResetStateForNextRequest
 unsigned int TradingLevelsStudy_GetValuesForDate
 ( SCStudyInterfaceRef sc
 , const SCDateTime& BarDate
-, float* Values
+, t_ChartArrayDataType* p_Values
 , unsigned int ValuesArraySize
 , std::vector<std::vector<char*>>* p_PointersToValuesForDates
 , int& r_LastFoundIndex
 )
 {
 	//Clean array
-	memset(Values, 0, sizeof(float) * ValuesArraySize);
+	memset(p_Values, 0, sizeof(t_ChartArrayDataType) * ValuesArraySize);
 
 	if (p_PointersToValuesForDates->empty())
 		return 0;
@@ -611,7 +612,7 @@ unsigned int TradingLevelsStudy_GetValuesForDate
 
 		for (int ItemIndex = 1; ItemIndex < FieldsSize; ItemIndex++)
 		{
-			Values[NumberLevels] = static_cast<float>(sc.StringToDouble(Fields[ItemIndex]));
+			p_Values[NumberLevels] = static_cast<t_ChartArrayDataType>(sc.StringToDouble(Fields[ItemIndex]));
 			NumberLevels++;
 
 			if (NumberLevels >= ValuesArraySize)
@@ -674,10 +675,10 @@ unsigned int TradingLevelsStudy_GetFormattedValuesForDate
 		FormattedLevelValues[LevelIndex].Color = RGB(Red, Green, Blue);
 
 		FormattedLevelValues[LevelIndex].Width = atoi(Fields[3]);
-		FormattedLevelValues[LevelIndex].Value1 = static_cast<float>(atof(Fields[4]));
+		FormattedLevelValues[LevelIndex].Value1 = atof(Fields[4]);
 
 		if(Fields.size() >= 6)
-			FormattedLevelValues[LevelIndex].Value2 = static_cast<float>(atof(Fields[5]));
+			FormattedLevelValues[LevelIndex].Value2 = atof(Fields[5]);
 
 		LevelIndex++;
 
@@ -691,10 +692,13 @@ unsigned int TradingLevelsStudy_GetFormattedValuesForDate
 /*==========================================================================*/
 SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 {
-	typedef std::map<SCDateTime, std::vector<std::pair<float, float>>> t_DateTimeToValuesMap;
+	typedef std::map<SCDateTime, std::vector<std::pair<double, double>>> t_DateTimeToValuesMap;
 
-	const int NumLevels
-		= std::min<int>(60, std::min<int>(SC_INPUTS_AVAILABLE, SC_SUBGRAPHS_AVAILABLE));
+	const int NumberOfInputs = sc.Input.GetArraySize();
+	const int NumberOfSubgraphs = sc.Subgraph.GetArraySize();
+
+
+	const int NumLevels = std::min<int>(NumberOfInputs, NumberOfSubgraphs);
 
 	if (sc.SetDefaults)
 	{
@@ -705,10 +709,10 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 		sc.ValueFormat = VALUEFORMAT_INHERITED;
 		sc.AutoLoop = 0;
 
-		sc.StudyDescription = "Draws lines on the chart for the dates and price levels specified. Dates and price levels are specified through the 'Level #' Inputs. Input format: 'YYYY-MM-DD (for the date), [level_value_1], [level_value_2], [level_value_3], [level_value_4], and so on. Highlighted vertical range between two price levels Input format: 'YYYY-MM-DD (for the date), [level_1_top_value:level_1_bottom_value], [level_2_top_value:level_2_bottom_value], and so on. In each of these formats, 'value' is equal to the value of the line, or the top or bottom of the highlighted range. There can be up to SC_SUBGRAPHS_AVAILABLE level values. A single value can be used for each level. Or top and bottom values for each highlighted range.";
+		sc.StudyDescription = "Draws lines on the chart for the dates and price levels specified. Dates and price levels are specified through the 'Level #' Inputs. Input format: 'YYYY-MM-DD (for the date), [level_value_1], [level_value_2], [level_value_3], [level_value_4], and so on. Highlighted vertical range between two price levels Input format: 'YYYY-MM-DD (for the date), [level_1_top_value:level_1_bottom_value], [level_2_top_value:level_2_bottom_value], and so on. In each of these formats, 'value' is equal to the value of the line, or the top or bottom of the highlighted range. There can be up to ACSIL_MAXIMUM_STUDY_SUBGRAPHS level values. A single value can be used for each level. Or top and bottom values for each highlighted range.";
 
 
-		for (int Index = 0; Index < SC_SUBGRAPHS_AVAILABLE; Index++)
+		for (int Index = 0; Index < NumLevels; Index++)
 		{
 			SCString SubgraphName;
 			SubgraphName.Format("Level %d", Index + 1);
@@ -791,7 +795,7 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 			if (Date.IsUnset())
 				continue;
 
-			std::vector<std::pair<float, float>>& r_ValuesForDate = r_DateToValuesMap[Date];
+			std::vector<std::pair<double, double>>& r_ValuesForDate = r_DateToValuesMap[Date];
 
 			for (int TokenIndex = 1; TokenIndex < NumTokens; ++TokenIndex)
 			{
@@ -799,17 +803,17 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 
 				const int ColonIndex = Token.IndexOf(':');
 
-				float Value1 = FLT_MAX;
-				float Value2 = FLT_MAX;
+				double Value1 = DBL_MAX;
+				double Value2 = DBL_MAX;
 
 				if (ColonIndex < 0)
 				{
-					Value1 = static_cast<float>(atof(Token.GetChars()));
+					Value1 = atof(Token.GetChars());
 				}
 				else
 				{
-					Value1 = static_cast<float>(atof(Token.GetSubString(ColonIndex)));
-					Value2 = static_cast<float>(atof(Token.GetSubString(-1, ColonIndex + 1)));
+					Value1 = atof(Token.GetSubString(ColonIndex));
+					Value2 = atof(Token.GetSubString(-1, ColonIndex + 1));
 				}
 
 				r_ValuesForDate.push_back({Value1, Value2});
@@ -818,9 +822,9 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 
 		for (const t_DateTimeToValuesMap::value_type Value : r_DateToValuesMap)
 		{
-			for (const std::pair<float, float>& PairValue : Value.second)
+			for (const std::pair<double, double>& PairValue : Value.second)
 			{
-				if (PairValue.second != FLT_MAX)
+				if (PairValue.second != DBL_MAX)
 				{
 					r_UsesTopAndBottomValues = 1;
 					break;
@@ -838,9 +842,9 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 		return;
 
 	//For single level or top of top/bottom pair level
-	float LevelValues[SC_SUBGRAPHS_AVAILABLE] = {};
+	double LevelValues[ACSIL_MAXIMUM_STUDY_SUBGRAPHS] = {};
 
-	float LevelValuesBottom[SC_SUBGRAPHS_AVAILABLE] = {};
+	double LevelValuesBottom[ACSIL_MAXIMUM_STUDY_SUBGRAPHS] = {};
 
 	SCDateTime PriorDate;
 
@@ -849,7 +853,7 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 
 	for (int BarIndex = sc.UpdateStartIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		SCDateTime BarIndexDate = sc.GetTradingDayDate(sc.BaseDateTimeIn[BarIndex]);
+		SCDateTime BarIndexDate = SCDateTime::DAYS(sc.GetTradingDayDate(sc.BaseDateTimeIn[BarIndex]));
 
 		if (r_UsesTopAndBottomValues == 0)
 		{
@@ -865,9 +869,9 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 
 					for (int Index = 0; Index < VectorSize; ++Index)
 					{
-						const std::pair<float, float>& PairValue = Iter_Found->second[Index];
+						const std::pair<double, double>& PairValue = Iter_Found->second[Index];
 
-						if (Index >= SC_SUBGRAPHS_AVAILABLE)
+						if (Index >= ACSIL_MAXIMUM_STUDY_SUBGRAPHS)
 							break;
 
 						LevelValues[Index] = PairValue.first;
@@ -878,8 +882,8 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 				{
 					NumberUsedLevels = 0;
 
-					for (int Index = 0; Index < SC_SUBGRAPHS_AVAILABLE; ++Index)
-						LevelValues[Index] = 0.0f;
+					for (int Index = 0; Index < ACSIL_MAXIMUM_STUDY_SUBGRAPHS; ++Index)
+						LevelValues[Index] = 0;
 				}
 
 				if (NumberUsedLevels > MaximumLevelsUsedPerDay)
@@ -890,7 +894,7 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 
 
 			for (uint32_t LevelIndex = 0; LevelIndex < NumberUsedLevels; LevelIndex++)
-				sc.Subgraph[LevelIndex][BarIndex] = LevelValues[LevelIndex];
+				sc.Subgraph[LevelIndex][BarIndex] = static_cast<t_ChartArrayDataType>(LevelValues[LevelIndex]);
 
 		}
 		else
@@ -907,9 +911,9 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 
 					for (int Index = 0; Index < VectorSize; ++Index)
 					{
-						const std::pair<float, float>& PairValue = Iter_Found->second[Index];
+						const std::pair<double, double>& PairValue = Iter_Found->second[Index];
 
-						if (Index >= SC_SUBGRAPHS_AVAILABLE)
+						if (Index >= ACSIL_MAXIMUM_STUDY_SUBGRAPHS)
 							break;
 
 						LevelValues[Index] = PairValue.first;
@@ -921,15 +925,15 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 				{
 					NumberUsedLevels = 0;
 
-					for (int Index = 0; Index < SC_SUBGRAPHS_AVAILABLE; ++Index)
+					for (int Index = 0; Index < ACSIL_MAXIMUM_STUDY_SUBGRAPHS; ++Index)
 					{
-						LevelValues[Index] = 0.0f;
-						LevelValuesBottom[Index] = 0.0f;
+						LevelValues[Index] = 0;
+						LevelValuesBottom[Index] = 0;
 					}
 				}
 
-				if (NumberUsedLevels > (SC_SUBGRAPHS_AVAILABLE / 2))
-					NumberUsedLevels = (SC_SUBGRAPHS_AVAILABLE / 2);
+				if (NumberUsedLevels > (ACSIL_MAXIMUM_STUDY_SUBGRAPHS / 2))
+					NumberUsedLevels = (ACSIL_MAXIMUM_STUDY_SUBGRAPHS / 2);
 
 				for (uint32_t LevelIndex = 0; LevelIndex < NumberUsedLevels; LevelIndex++)
 				{
@@ -958,15 +962,15 @@ SCSFExport scsf_TradingLevels_LocalData(SCStudyInterfaceRef sc)
 			for (uint32_t LevelIndex = 0; LevelIndex < NumberUsedLevels; LevelIndex++)
 			{
 				int SubgraphIndex = LevelIndex * 2;
-				sc.Subgraph[SubgraphIndex][BarIndex] = LevelValues[LevelIndex];
-				sc.Subgraph[SubgraphIndex + 1][BarIndex] = LevelValuesBottom[LevelIndex];
+				sc.Subgraph[SubgraphIndex][BarIndex] = static_cast<t_ChartArrayDataType>(LevelValues[LevelIndex]);
+				sc.Subgraph[SubgraphIndex + 1][BarIndex] = static_cast<t_ChartArrayDataType>(LevelValuesBottom[LevelIndex]);
 			}
 		}
 	}
 
 	if (sc.IsFullRecalculation && r_UsesTopAndBottomValues == 0)
 	{
-		for (uint32_t Index = 0; Index < SC_SUBGRAPHS_AVAILABLE; Index++)
+		for (uint32_t Index = 0; Index < ACSIL_MAXIMUM_STUDY_SUBGRAPHS; Index++)
 		{
 			if (Index < MaximumLevelsUsedPerDay
 				&& !sc.IsVisibleSubgraphDrawStyle(sc.Subgraph[Index].DrawStyle))

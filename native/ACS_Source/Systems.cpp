@@ -73,7 +73,7 @@ SCSFExport scsf_StochasticCrossover(SCStudyInterfaceRef sc)
 	int Index=sc.Index; //Sets the variable Index to the current Bar index.
 
 	/* This is used further down to position a buy or sell arrow below or above a price bar so it does not touch exactly the low or high.  This is not necessary.  It is only for appearance purposes.*/
-		float Offset=(sc.High[Index] -sc.Low[Index] )*(Input_ArrowOffsetPercentage.GetInt() * 0.01f);
+	t_ChartArrayDataType Offset=(sc.High[Index] -sc.Low[Index] )*(Input_ArrowOffsetPercentage.GetInt() * 0.01f);
 
 
 	/*This code is not currently used:
@@ -208,10 +208,10 @@ SCSFExport scsf_MACDCrossoverSystem(SCStudyInterfaceRef sc)
 	if (sc.Index < sc.DataStartIndex)
 		return;
 
-	float Range = (sc.High[sc.Index] - sc.Low[sc.Index]);
+	t_ChartArrayDataType Range = (sc.High[sc.Index] - sc.Low[sc.Index]);
 
 
-	float OffsetPercent = Input_OffsetPercentInput.GetFloat() * 0.01f;
+	t_ChartArrayDataType OffsetPercent = Input_OffsetPercentInput.GetFloat() * 0.01f;
 
 	SCFloatArrayRef MACDLine = Subgraph_MACDData.Data;
 	SCFloatArrayRef MACDMovingAverageLine = Subgraph_MACDData.Arrays[2];
@@ -304,10 +304,10 @@ SCSFExport scsf_MACDZeroCrossOverSystem(SCStudyInterfaceRef sc)
 	// Do data processing	
 	sc.MACD(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Subgraph_MACDData, sc.Index, Input_FastLen.GetInt(), Input_SlowLen.GetInt(), Input_MACDLen.GetInt(), Input_MAType.GetInt()); 
 
-	float Range = (sc.High[sc.Index] - sc.Low[sc.Index]);
+	t_ChartArrayDataType Range = (sc.High[sc.Index] - sc.Low[sc.Index]);
 
 
-	float OffsetPercent = Input_OffsetPercentInput.GetFloat() * 0.01f;
+	t_ChartArrayDataType OffsetPercent = Input_OffsetPercentInput.GetFloat() * 0.01f;
 
 	if (sc.CrossOver( Subgraph_MACDData.Arrays[8],  Subgraph_MACDData.Arrays[2]) == CROSS_FROM_TOP)
 	{

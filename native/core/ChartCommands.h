@@ -60,7 +60,7 @@ namespace acsilmcp
         double price = 0;
         double positionQuantity = 0; // the trade position right after this fill
         bool simulated = false;
-        std::uint32_t internalOrderId = 0;
+        std::uint64_t internalOrderId = 0; // t_InternalOrderIDType is 64-bit from SC_DLL_VERSION 2989
         std::string source;      // OrderActionSource
         std::string note;
     };

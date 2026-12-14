@@ -1,6 +1,6 @@
 #include "sierrachart.h"
 
-typedef std::vector<float> t_FloatVector;
+typedef std::vector<double> t_DoubleVector;
 
 void TradingSpreadOrderEntry_DrawStatusText(SCStudyInterfaceRef sc);
 void TradingSpreadOrderEntry_UpdateTargetStopSubgraphs(SCStudyInterfaceRef sc, int BeginIndex, int EndIndex);
@@ -149,7 +149,7 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 		Input_Symbol4Quantity.SetInt(0);
 
 		Input_SpreadEntryPrice.Name = "Spread Entry Price";
-		Input_SpreadEntryPrice.SetFloat(0);
+		Input_SpreadEntryPrice.SetDouble(0);
 
 		Input_SpreadEntryPriceOperator.Name = "Spread Entry Price Operator";
 		Input_SpreadEntryPriceOperator.SetCustomInputStrings("Less or Equal;Greater or Equal");
@@ -166,13 +166,13 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 		Input_UseTargetAfterFillOfSpreadEntry.SetYesNo(false);
 
 		Input_TargetSpreadPrice.Name = "Target Spread Price";
-		Input_TargetSpreadPrice.SetFloat(0);
+		Input_TargetSpreadPrice.SetDouble(0);
 
 		Input_UseStopAfterFillOfSpreadEntry.Name = "Use Stop after Fill of Spread Entry";
 		Input_UseStopAfterFillOfSpreadEntry.SetYesNo(false);
 
 		Input_StopSpreadPrice.Name = "Stop Spread Price";
-		Input_StopSpreadPrice.SetFloat(0);
+		Input_StopSpreadPrice.SetDouble(0);
 
 		Input_DisableIfImmediateFillOfSpreadAfterSpreadPriceSet.Name = "Disable if Immediate Fill of Spread After Spread Price Set";
 		Input_DisableIfImmediateFillOfSpreadAfterSpreadPriceSet.SetYesNo(false);
@@ -210,7 +210,7 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 	SCString& r_CurrentOnScreenMessage = sc.GetPersistentSCString(1);
 
 	const int PersistentHistoricalSpreadDataKey = 1;
-	t_FloatVector* p_PersistentHistoricalSpreadData = reinterpret_cast<t_FloatVector*>(sc.GetPersistentPointer(PersistentHistoricalSpreadDataKey));
+	t_DoubleVector* p_PersistentHistoricalSpreadData = reinterpret_cast<t_DoubleVector*>(sc.GetPersistentPointer(PersistentHistoricalSpreadDataKey));
 
 	if (sc.LastCallToFunction)
 	{
@@ -229,7 +229,7 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 
 	if (p_PersistentHistoricalSpreadData == nullptr)
 	{
-		p_PersistentHistoricalSpreadData = new t_FloatVector;
+		p_PersistentHistoricalSpreadData = new t_DoubleVector;
 
 		if (p_PersistentHistoricalSpreadData != nullptr)
 			sc.SetPersistentPointer(PersistentHistoricalSpreadDataKey, p_PersistentHistoricalSpreadData);
@@ -239,7 +239,7 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 	if (p_PersistentHistoricalSpreadData == nullptr)
 		return;
 
-	t_FloatVector& r_PersistentHistoricalSpreadData = *p_PersistentHistoricalSpreadData;
+	t_DoubleVector& r_PersistentHistoricalSpreadData = *p_PersistentHistoricalSpreadData;
 	r_PersistentHistoricalSpreadData.resize(Input_NumberOfBarsForSubgraphs.GetInt());
 
 
@@ -393,7 +393,7 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 		sc.GetBasicSymbolData(SpreadSymbols[SpreadOrderDataIndex].GetChars(), BasicSymbolData, true);
 
 
-		if (BasicSymbolData.Bid == 0.0f || BasicSymbolData.Ask == 0.0f)
+		if (BasicSymbolData.GetBid() == 0.0 || BasicSymbolData.GetAsk() == 0.0)
 		{
 			r_CurrentOnScreenMessage = "Bid or Ask prices are zero";
 			TradingSpreadOrderEntry_DrawStatusText(sc);
@@ -402,12 +402,12 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 
 		if (SpreadSides[SpreadOrderDataIndex] == 0)//Buy
 		{
-			const float AskPrice = BasicSymbolData.Ask * BasicSymbolData.DisplayPriceMultiplier;
+			const double AskPrice = BasicSymbolData.GetAsk() * BasicSymbolData.GetDisplayPriceMultiplier();
 			const double IndividualSymbolValue = AskPrice * SpreadQuantities[SpreadOrderDataIndex];
 
-			if (UseFullContractValues && BasicSymbolData.CurrencyValuePerTick > 0)
+			if (UseFullContractValues && BasicSymbolData.GetCurrencyValuePerTick() > 0)
 			{
-				CurrentSpreadValue += (IndividualSymbolValue / BasicSymbolData.TickSize * BasicSymbolData.CurrencyValuePerTick);
+				CurrentSpreadValue += (IndividualSymbolValue / BasicSymbolData.GetTickSize() * BasicSymbolData.GetCurrencyValuePerTick());
 			}
 			else
 				CurrentSpreadValue += IndividualSymbolValue;
@@ -417,12 +417,12 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 		}
 		else if (SpreadSides[SpreadOrderDataIndex] == 1)//Sell
 		{
-			const float BidPrice = BasicSymbolData.Bid * BasicSymbolData.DisplayPriceMultiplier;
+			const double BidPrice = BasicSymbolData.GetBid() * BasicSymbolData.GetDisplayPriceMultiplier();
 			const double IndividualSymbolValue = BidPrice * SpreadQuantities[SpreadOrderDataIndex];
 
-			if (UseFullContractValues && BasicSymbolData.CurrencyValuePerTick > 0)
+			if (UseFullContractValues && BasicSymbolData.GetCurrencyValuePerTick() > 0)
 			{
-				CurrentSpreadValue -= (IndividualSymbolValue / BasicSymbolData.TickSize * BasicSymbolData.CurrencyValuePerTick);
+				CurrentSpreadValue -= (IndividualSymbolValue / BasicSymbolData.GetTickSize() * BasicSymbolData.GetCurrencyValuePerTick());
 			}
 			else
 				CurrentSpreadValue -= IndividualSymbolValue;
@@ -450,7 +450,7 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 		&& r_OrderModifyMode != 2 && r_OrderModifyMode != 3)//Not modifying Stop or Entry
 	{
 		double TargetPrice = Input_TargetSpreadPrice.GetDouble();
-		int YPosition = sc.RegionValueToYPixelCoordinate(static_cast<float>(TargetPrice), sc.GraphRegion);
+		int YPosition = sc.RegionValueToYPixelCoordinate(static_cast<t_ChartArrayDataType>(TargetPrice), sc.GraphRegion);
 
 		if (sc.PointerEventType == SC_POINTER_BUTTON_DOWN)
 		{
@@ -464,7 +464,7 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 
 		if (r_OrderModifyMode == 1 && sc.PointerEventType == SC_POINTER_MOVE)
 		{
-			Input_TargetSpreadPrice.SetFloat(static_cast<float>(sc.RoundToTickSize(sc.ActiveToolYValue)));
+			Input_TargetSpreadPrice.SetDouble(sc.RoundToTickSize(sc.ActiveToolYValue));
 		}
 	}
 
@@ -472,7 +472,7 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 		&& r_OrderModifyMode != 1 && r_OrderModifyMode != 3)
 	{
 		double StopPrice = Input_StopSpreadPrice.GetDouble();
-		int Yposition = sc.RegionValueToYPixelCoordinate(static_cast<float>(StopPrice), sc.GraphRegion);
+		int Yposition = sc.RegionValueToYPixelCoordinate(static_cast<t_ChartArrayDataType>(StopPrice), sc.GraphRegion);
 
 		if (sc.PointerEventType == SC_POINTER_BUTTON_DOWN)
 		{
@@ -486,14 +486,14 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 
 		if (r_OrderModifyMode == 2 && sc.PointerEventType == SC_POINTER_MOVE)
 		{
-			Input_StopSpreadPrice.SetFloat(static_cast<float>(sc.RoundToTickSize(sc.ActiveToolYValue)));
+			Input_StopSpreadPrice.SetDouble(sc.RoundToTickSize(sc.ActiveToolYValue));
 		}
 	}
 
 	if (AllowModify && r_OrderModifyMode != 1 && r_OrderModifyMode != 2)
 	{
 		double EntryPrice = Input_SpreadEntryPrice.GetDouble();
-		int YPosition = sc.RegionValueToYPixelCoordinate(static_cast<float>(EntryPrice), sc.GraphRegion);
+		int YPosition = sc.RegionValueToYPixelCoordinate(static_cast<t_ChartArrayDataType>(EntryPrice), sc.GraphRegion);
 
 		if (sc.PointerEventType == SC_POINTER_BUTTON_DOWN)
 		{
@@ -507,15 +507,15 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 
 		if (r_OrderModifyMode == 3 && sc.PointerEventType == SC_POINTER_MOVE)
 		{
-			Input_SpreadEntryPrice.SetFloat(static_cast<float>(sc.RoundToTickSize(sc.ActiveToolYValue)));
+			Input_SpreadEntryPrice.SetDouble(sc.RoundToTickSize(sc.ActiveToolYValue));
 		}
 	}
 
 	//Check here for changes with spread order entry price
-	if (r_PriorSpreadEntryPrice != Input_SpreadEntryPrice.GetFloat())
+	if (r_PriorSpreadEntryPrice != Input_SpreadEntryPrice.GetDouble())
 		r_SpreadEntryPriceHasChanged = 1;
 
-	r_PriorSpreadEntryPrice = Input_SpreadEntryPrice.GetFloat();
+	r_PriorSpreadEntryPrice = Input_SpreadEntryPrice.GetDouble();
 
 	int BarStartIndex = sc.UpdateStartIndex;
 	int EarliestIndex = sc.ArraySize - Input_NumberOfBarsForSubgraphs.GetInt();
@@ -538,13 +538,13 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 
 	for (int BarIndex = BarStartIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		Subgraph_EntryPriceLine[BarIndex] = Input_SpreadEntryPrice.GetFloat();
+		Subgraph_EntryPriceLine[BarIndex] = static_cast<t_ChartArrayDataType>(Input_SpreadEntryPrice.GetDouble());
 
 		if (Input_UseTargetAfterFillOfSpreadEntry.GetYesNo())
-			Subgraph_TargetPriceLine[BarIndex] = Input_TargetSpreadPrice.GetFloat();
+			Subgraph_TargetPriceLine[BarIndex] = static_cast<t_ChartArrayDataType>(Input_TargetSpreadPrice.GetDouble());
 
 		if (Input_UseStopAfterFillOfSpreadEntry.GetYesNo())
-			Subgraph_StopPriceLine[BarIndex] = Input_StopSpreadPrice.GetFloat();
+			Subgraph_StopPriceLine[BarIndex] = static_cast<t_ChartArrayDataType>(Input_StopSpreadPrice.GetDouble());
 
 	}
 
@@ -556,12 +556,12 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 
 		for (int Index = 0; Index < VectorSize; ++Index)
 		{
-			Subgraph_SpreadOrderPrice[OutputIndex] = r_PersistentHistoricalSpreadData[Index];
+			Subgraph_SpreadOrderPrice[OutputIndex] = static_cast<t_ChartArrayDataType>(r_PersistentHistoricalSpreadData[Index]);
 			++OutputIndex;
 		}		
 	}
 	else if(IsSpreadPriceValid
-		&& Subgraph_SpreadOrderPrice[sc.ArraySize - 1] != static_cast<float>(CurrentSpreadValue))
+		&& Subgraph_SpreadOrderPrice[sc.ArraySize - 1] != CurrentSpreadValue)
 	{
 		//shift the current spread price values back
 		for (int BarIndex = EarliestIndex; BarIndex < sc.ArraySize - 1; BarIndex++)
@@ -579,10 +579,10 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 
 	if (IsSpreadPriceValid)
 	{
-		Subgraph_SpreadOrderPrice[sc.ArraySize - 1] = static_cast<float>(CurrentSpreadValue);
+		Subgraph_SpreadOrderPrice[sc.ArraySize - 1] = static_cast<t_ChartArrayDataType>(CurrentSpreadValue);
 
 		if (!r_PersistentHistoricalSpreadData.empty())
-			r_PersistentHistoricalSpreadData.back() = static_cast<float>(CurrentSpreadValue);
+			r_PersistentHistoricalSpreadData.back() = CurrentSpreadValue;
 	}
 
 	for (int BarIndex = EarliestIndex - 1; BarIndex >= 0; --BarIndex)
@@ -676,7 +676,7 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 	SpreadComparisonPriceOperatorEnum ComparisonOperators[2] = {LESS_EQUAL};
 	if (r_CurrentState == STATE_MONITORING_FOR_SPREAD_PRICE_TRIGGER)
 	{
-		SpreadPricesToCompareTo[0]= Input_SpreadEntryPrice.GetFloat();
+		SpreadPricesToCompareTo[0]= Input_SpreadEntryPrice.GetDouble();
 		NumberOfPricesToCompare = 1;
 		ComparisonOperators[0] 
 			= static_cast<SpreadComparisonPriceOperatorEnum>(Input_SpreadEntryPriceOperator.GetIndex());
@@ -688,15 +688,15 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 		// In the case of less or equal, invert the operator for the exit order that is higher than the entry.
 		if (Input_UseTargetAfterFillOfSpreadEntry.GetYesNo())
 		{
-			SpreadPricesToCompareTo[NumberOfPricesToCompare] = Input_TargetSpreadPrice.GetFloat();
+			SpreadPricesToCompareTo[NumberOfPricesToCompare] = static_cast<t_ChartArrayDataType>(Input_TargetSpreadPrice.GetDouble());
 
 			if (Input_SpreadEntryPriceOperator.GetIndex() == LESS_EQUAL
-				&& SpreadPricesToCompareTo[NumberOfPricesToCompare] > Input_SpreadEntryPrice.GetFloat())
+				&& SpreadPricesToCompareTo[NumberOfPricesToCompare] > Input_SpreadEntryPrice.GetDouble())
 			{
 				ComparisonOperators[NumberOfPricesToCompare] = GREATER_EQUAL;
 			}
 			else if (Input_SpreadEntryPriceOperator.GetIndex() == GREATER_EQUAL
-				&& SpreadPricesToCompareTo[NumberOfPricesToCompare] < Input_SpreadEntryPrice.GetFloat())
+				&& SpreadPricesToCompareTo[NumberOfPricesToCompare] < Input_SpreadEntryPrice.GetDouble())
 			{
 				ComparisonOperators[NumberOfPricesToCompare] = LESS_EQUAL;
 			}
@@ -711,15 +711,15 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 
 		if (Input_UseStopAfterFillOfSpreadEntry.GetYesNo())
 		{
-			SpreadPricesToCompareTo[NumberOfPricesToCompare] = Input_StopSpreadPrice.GetFloat();
+			SpreadPricesToCompareTo[NumberOfPricesToCompare] = static_cast<t_ChartArrayDataType>(Input_StopSpreadPrice.GetDouble());
 
 			if (Input_SpreadEntryPriceOperator.GetIndex() == LESS_EQUAL
-				&& SpreadPricesToCompareTo[NumberOfPricesToCompare] > Input_SpreadEntryPrice.GetFloat())
+				&& SpreadPricesToCompareTo[NumberOfPricesToCompare] > Input_SpreadEntryPrice.GetDouble())
 			{
 				ComparisonOperators[NumberOfPricesToCompare] = GREATER_EQUAL;
 			}
 			else if (Input_SpreadEntryPriceOperator.GetIndex() == GREATER_EQUAL
-				&& SpreadPricesToCompareTo[NumberOfPricesToCompare] < Input_SpreadEntryPrice.GetFloat())
+				&& SpreadPricesToCompareTo[NumberOfPricesToCompare] < Input_SpreadEntryPrice.GetDouble())
 			{
 				ComparisonOperators[NumberOfPricesToCompare] = LESS_EQUAL;
 			}
@@ -831,7 +831,7 @@ SCSFExport scsf_TradingSpreadOrderEntry(SCStudyInterfaceRef sc)
 	
 		// At this point it is safe to submit the market order
 
-		s_SCNewOrder NewOrder;
+		s_ACSNewOrder NewOrder;
 		NewOrder.OrderQuantity = SpreadQuantities[SpreadOrderDataIndex];
 		NewOrder.OrderType = SCT_ORDERTYPE_MARKET;
 		NewOrder.TimeInForce = SCT_TIF_DAY;
@@ -932,7 +932,7 @@ void TradingSpreadOrderEntry_DrawStatusText(SCStudyInterfaceRef sc )
 	Tool.Clear();
 	Tool.ChartNumber = sc.ChartNumber;
 	Tool.DrawingType = DRAWING_TEXT;
-	Tool.BeginDateTime = 10;
+	Tool.BeginDateTime = SCDateTime::DAYS(10);
 	Tool.Region = sc.GraphRegion;
 	Tool.BeginValue = 90;
 	Tool.UseRelativeVerticalValues = true;

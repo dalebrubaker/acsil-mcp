@@ -187,8 +187,8 @@ int GetRangeBarDirection(SCCustomChartBarInterfaceRef ChartBarInterface, int Bar
 	int NumIterations = 0;
 	while (NumIterations < 10)
 	{
-		float& BarOpen = ChartBarInterface.GetChartBarValue(SC_OPEN, LastIndex);
-		float& BarLast = ChartBarInterface.GetChartBarValue(SC_LAST, LastIndex);
+		t_ChartArrayDataType& BarOpen = ChartBarInterface.GetChartBarValue(SC_OPEN, LastIndex);
+		t_ChartArrayDataType& BarLast = ChartBarInterface.GetChartBarValue(SC_LAST, LastIndex);
 		
 		// If the close is below the open, then the bar is down.
 		if (BarLast < BarOpen)
@@ -210,7 +210,7 @@ int GetRangeBarDirection(SCCustomChartBarInterfaceRef ChartBarInterface, int Bar
 		if (LastIndex < 1)
 			break;
 
-		float&  PriorBarLast = ChartBarInterface.GetChartBarValue(SC_LAST, LastIndex - 1);
+		t_ChartArrayDataType&  PriorBarLast = ChartBarInterface.GetChartBarValue(SC_LAST, LastIndex - 1);
 
 		// If the current close is below the prior close, then the bar is
 		// down.
@@ -244,7 +244,7 @@ SCSFExport CustomRangeChartBarBuildingFunction(SCCustomChartBarInterfaceRef Char
 	ChartBarInterface.StartNewBarFlag = 0;
 
 	SCInputRef RangeInput = ChartBarInterface.GetInput(0);
-	float NeededRangeAsFloat = RangeInput.GetInt() * ChartBarInterface.TickSize;
+	t_ChartArrayDataType NeededRangeAsFloat = static_cast<t_ChartArrayDataType>(RangeInput.GetInt() * ChartBarInterface.TickSize);
 
 	if (ChartBarInterface.IsDeterminingIfShouldStartNewBar)
 	{
@@ -257,14 +257,14 @@ SCSFExport CustomRangeChartBarBuildingFunction(SCCustomChartBarInterfaceRef Char
 		int Direction = GetRangeBarDirection(ChartBarInterface, ChartBarInterface.CurrentBarIndex);
 
 
-		float BarHigh = ChartBarInterface.GetChartBarValue(SC_HIGH, ChartBarInterface.CurrentBarIndex);
-		float BarLow = ChartBarInterface.GetChartBarValue(SC_LOW, ChartBarInterface.CurrentBarIndex);
+		t_ChartArrayDataType BarHigh = ChartBarInterface.GetChartBarValue(SC_HIGH, ChartBarInterface.CurrentBarIndex);
+		t_ChartArrayDataType BarLow = ChartBarInterface.GetChartBarValue(SC_LOW, ChartBarInterface.CurrentBarIndex);
 		
 		if (Direction == 1)
 		{
 			BarHigh = max(BarHigh, ChartBarInterface.NewFileRecord.GetHigh());
 
-			float Range = BarHigh - BarLow;
+			t_ChartArrayDataType Range = BarHigh - BarLow;
 
 			if (Range > NeededRangeAsFloat)
 				ChartBarInterface.StartNewBarFlag = 1;
@@ -273,7 +273,7 @@ SCSFExport CustomRangeChartBarBuildingFunction(SCCustomChartBarInterfaceRef Char
 		{
 			BarLow = min(BarLow, ChartBarInterface.NewFileRecord.GetLow());
 
-			float Range = BarHigh - BarLow;
+			t_ChartArrayDataType Range = BarHigh - BarLow;
 
 			if (Range > NeededRangeAsFloat)
 				ChartBarInterface.StartNewBarFlag = 1;
@@ -287,16 +287,16 @@ SCSFExport CustomRangeChartBarBuildingFunction(SCCustomChartBarInterfaceRef Char
 
 			if (Direction == 1)
 			{
-				float& r_BarHigh = ChartBarInterface.GetChartBarValue(SC_HIGH, ChartBarInterface.CurrentBarIndex - 1);
-				float& r_BarLast = ChartBarInterface.GetChartBarValue(SC_LAST, ChartBarInterface.CurrentBarIndex - 1);
+				t_ChartArrayDataType& r_BarHigh = ChartBarInterface.GetChartBarValue(SC_HIGH, ChartBarInterface.CurrentBarIndex - 1);
+				t_ChartArrayDataType& r_BarLast = ChartBarInterface.GetChartBarValue(SC_LAST, ChartBarInterface.CurrentBarIndex - 1);
 
 				r_BarLast = r_BarHigh;
 
 			}
 			else if (Direction == -1)
 			{
-				float& r_BarLow = ChartBarInterface.GetChartBarValue(SC_LOW, ChartBarInterface.CurrentBarIndex - 1);
-				float& r_BarLast = ChartBarInterface.GetChartBarValue(SC_LAST, ChartBarInterface.CurrentBarIndex - 1);
+				t_ChartArrayDataType& r_BarLow = ChartBarInterface.GetChartBarValue(SC_LOW, ChartBarInterface.CurrentBarIndex - 1);
+				t_ChartArrayDataType& r_BarLast = ChartBarInterface.GetChartBarValue(SC_LAST, ChartBarInterface.CurrentBarIndex - 1);
 
 				r_BarLast = r_BarLow;
 			}
@@ -310,12 +310,12 @@ SCSFExport CustomRangeChartBarBuildingFunction(SCCustomChartBarInterfaceRef Char
 
 		int Direction = GetRangeBarDirection(ChartBarInterface, ChartBarInterface.CurrentBarIndex);
 
-		float& r_BarHigh = ChartBarInterface.GetChartBarValue(SC_HIGH, ChartBarInterface.CurrentBarIndex);
-		float& r_BarLow = ChartBarInterface.GetChartBarValue(SC_LOW, ChartBarInterface.CurrentBarIndex);
-		float& r_BarOpen = ChartBarInterface.GetChartBarValue(SC_OPEN, ChartBarInterface.CurrentBarIndex);
-		float& r_BarLast = ChartBarInterface.GetChartBarValue(SC_LAST, ChartBarInterface.CurrentBarIndex);
+		t_ChartArrayDataType& r_BarHigh = ChartBarInterface.GetChartBarValue(SC_HIGH, ChartBarInterface.CurrentBarIndex);
+		t_ChartArrayDataType& r_BarLow = ChartBarInterface.GetChartBarValue(SC_LOW, ChartBarInterface.CurrentBarIndex);
+		t_ChartArrayDataType& r_BarOpen = ChartBarInterface.GetChartBarValue(SC_OPEN, ChartBarInterface.CurrentBarIndex);
+		t_ChartArrayDataType& r_BarLast = ChartBarInterface.GetChartBarValue(SC_LAST, ChartBarInterface.CurrentBarIndex);
 
-		float Range = r_BarHigh - r_BarLow;
+		t_ChartArrayDataType Range = r_BarHigh - r_BarLow;
 
 		if (Range <= NeededRangeAsFloat)
 		{
@@ -331,13 +331,13 @@ SCSFExport CustomRangeChartBarBuildingFunction(SCCustomChartBarInterfaceRef Char
 
 		if (Direction == 1)// Up
 		{
-			ChartBarInterface.NewRecordToInsert.High = r_BarHigh;
-			ChartBarInterface.NewRecordToInsert.Close = r_BarLast;
+			ChartBarInterface.NewRecordToInsert.SetHigh(r_BarHigh);
+			ChartBarInterface.NewRecordToInsert.SetClose(r_BarLast);
 
 			// Lower the high of the last bar so that the range of the last bar
 			// is equal to the range setting.
 
-			float NewHigh = r_BarLow + NeededRangeAsFloat;
+			t_ChartArrayDataType NewHigh = r_BarLow + NeededRangeAsFloat;
 			r_BarHigh = NewHigh;
 
 			if (r_BarLast > r_BarHigh)
@@ -350,22 +350,22 @@ SCSFExport CustomRangeChartBarBuildingFunction(SCCustomChartBarInterfaceRef Char
 				r_BarOpen = r_BarHigh;
 			}
 
-			ChartBarInterface.NewRecordToInsert.Low = r_BarHigh;
-			ChartBarInterface.NewRecordToInsert.Open = r_BarHigh + ChartBarInterface.TickSize;
+			ChartBarInterface.NewRecordToInsert.SetLow(r_BarHigh);
+			ChartBarInterface.NewRecordToInsert.SetOpen(r_BarHigh + ChartBarInterface.TickSize);
 
-			if (ChartBarInterface.NewRecordToInsert.Close < ChartBarInterface.NewRecordToInsert.Low)
-				ChartBarInterface.NewRecordToInsert.Close = ChartBarInterface.NewRecordToInsert.Low;
+			if (ChartBarInterface.NewRecordToInsert.GetClose() < ChartBarInterface.NewRecordToInsert.GetLow())
+				ChartBarInterface.NewRecordToInsert.SetClose(ChartBarInterface.NewRecordToInsert.GetLow());
 		}
 		else// Down
 		{			
 
-			ChartBarInterface.NewRecordToInsert.Low = r_BarLow;
-			ChartBarInterface.NewRecordToInsert.Close = r_BarLast;
+			ChartBarInterface.NewRecordToInsert.SetLow(r_BarLow);
+			ChartBarInterface.NewRecordToInsert.SetClose(r_BarLast);
 
 			// Raise the low of the last bar so that the range of the last bar is
 			// equal to the range setting.
 
-			float NewLow = r_BarHigh - NeededRangeAsFloat;
+			t_ChartArrayDataType NewLow = r_BarHigh - NeededRangeAsFloat;
 
 			r_BarLow = NewLow;
 
@@ -380,11 +380,11 @@ SCSFExport CustomRangeChartBarBuildingFunction(SCCustomChartBarInterfaceRef Char
 				r_BarOpen = r_BarLow;
 			}
 
-			ChartBarInterface.NewRecordToInsert.High = r_BarLow;
-			ChartBarInterface.NewRecordToInsert.Open = r_BarLow - ChartBarInterface.TickSize;
+			ChartBarInterface.NewRecordToInsert.SetHigh(r_BarLow);
+			ChartBarInterface.NewRecordToInsert.SetOpen(r_BarLow - ChartBarInterface.TickSize);
 
-			if (ChartBarInterface.NewRecordToInsert.Close > ChartBarInterface.NewRecordToInsert.High)
-				ChartBarInterface.NewRecordToInsert.Close = ChartBarInterface.NewRecordToInsert.High;
+			if (ChartBarInterface.NewRecordToInsert.GetClose() > ChartBarInterface.NewRecordToInsert.GetHigh())
+				ChartBarInterface.NewRecordToInsert.SetClose(ChartBarInterface.NewRecordToInsert.GetHigh());
 		}
 	}
 }

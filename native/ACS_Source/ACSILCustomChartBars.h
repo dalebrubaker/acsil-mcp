@@ -1,6 +1,7 @@
 #ifndef ACSIL_CUSTOM_CHART_BARS_H
 #define ACSIL_CUSTOM_CHART_BARS_H
 
+#include "ACSILTypes.h"
 
 struct s_CustomChartBarInterface
 {
@@ -22,7 +23,7 @@ public:
 	unsigned char BarHasBeenCutAtStartOfSession = 0;
 	unsigned char IsNewChartBar = 0;
 	unsigned char IsFirstBarOfChart = 0;//1 = When the first bar of the chart
-	float TickSize = 0.0f;
+	t_ChartArrayDataType TickSize = 0.0;
 
 	//The following are Output members
 	unsigned char StartNewBarFlag = 0;//Set to 1 to start a new chart bar. In this case NewFileRecord becomes part of the new chart bar.
@@ -31,7 +32,7 @@ public:
 
 	// Functions
 
-	float& GetChartBarValue(int SubgraphIndex, int BarIndex);
+	t_ChartArrayDataType& GetChartBarValue(int SubgraphIndex, int BarIndex);
 	const SCDateTime& GetChartBarDateTime(int BarIndex);
 	SCInputRef& GetInput(int InputIndex);
 
@@ -47,16 +48,16 @@ public:
 		m_p_LoadingDataObject = p_LoadingDataObject;
 	}
 
-	int FormattedEvaluate(float Value1, unsigned int Value1Format,
+	int FormattedEvaluate(t_ChartArrayDataType Value1, unsigned int Value1Format,
 		OperatorEnum Operator,
-		float Value2, unsigned int Value2Format,
-		float PrevValue1, float PrevValue2,
+		t_ChartArrayDataType Value2, unsigned int Value2Format,
+		t_ChartArrayDataType PrevValue1, t_ChartArrayDataType PrevValue2,
 		int* CrossDirection);
 
 	void AddMessageToLog(const char* MessageText, int ShowLog);
 
 private:
-	float& (SCDLLCALL* Internal_GetChartBarValue)(void* p_LoadingDataObject, int SubgraphIndex, int BarIndex);
+	t_ChartArrayDataType& (SCDLLCALL* Internal_GetChartBarValue)(void* p_LoadingDataObject, int SubgraphIndex, int BarIndex);
 	const SCDateTime& (SCDLLCALL*Internal_GetChartBarDateTime)(void* p_LoadingDataObject, int BarIndex);
 	SCInputRef & (SCDLLCALL*Internal_GetInput)(void* p_LoadingDataObject, int InputIndex);
 
@@ -70,16 +71,16 @@ private:
 
 public:
 	//Additional Input members
-	float BidPrice = 0.0f;//The bid price associated with the last trade in NewFileRecord
-	float AskPrice = 0.0f;//The ask price associated with the last trade in NewFileRecord
+	t_ChartArrayDataType BidPrice = 0.0;//The bid price associated with the last trade in NewFileRecord
+	t_ChartArrayDataType AskPrice = 0.0;//The ask price associated with the last trade in NewFileRecord
 
 	const c_VAPContainer *VolumeAtPriceForBars = nullptr;
 
 private:
-	int (SCDLLCALL* InternalFormattedEvaluate)(float Value1, unsigned int Value1Format,
+	int (SCDLLCALL* InternalFormattedEvaluate)(t_ChartArrayDataType Value1, unsigned int Value1Format,
 		OperatorEnum Operator,
-		float Value2, unsigned int Value2Format,
-		float PrevValue1, float PrevValue2,
+		t_ChartArrayDataType Value2, unsigned int Value2Format,
+		t_ChartArrayDataType PrevValue1, t_ChartArrayDataType PrevValue2,
 		int* CrossDirection) = nullptr;
 
 public:
@@ -99,7 +100,7 @@ private:
 };
 
 /*==========================================================================*/
-inline float& s_CustomChartBarInterface::GetChartBarValue(int SubgraphIndex, int BarIndex)
+inline t_ChartArrayDataType& s_CustomChartBarInterface::GetChartBarValue(int SubgraphIndex, int BarIndex)
 {
 	return Internal_GetChartBarValue(m_p_LoadingDataObject, SubgraphIndex, BarIndex);
 }
@@ -151,10 +152,10 @@ inline void*& s_CustomChartBarInterface::GetPersistentPointer(int Key)
 
 /*==========================================================================*/
 inline int s_CustomChartBarInterface::FormattedEvaluate
-(float Value1, unsigned int Value1Format,
+(t_ChartArrayDataType Value1, unsigned int Value1Format,
 	OperatorEnum Operator,
-	float Value2, unsigned int Value2Format,
-	float PrevValue1, float PrevValue2,
+	t_ChartArrayDataType Value2, unsigned int Value2Format,
+	t_ChartArrayDataType PrevValue1, t_ChartArrayDataType PrevValue2,
 	int* CrossDirection)
 {
 	return InternalFormattedEvaluate(Value1, Value1Format, Operator, Value2, Value2Format, PrevValue1, PrevValue2, CrossDirection);

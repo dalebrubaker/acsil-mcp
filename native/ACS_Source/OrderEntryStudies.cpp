@@ -163,7 +163,7 @@ SCSFExport scsf_BidAskQuantityTriggeredStopOrder(SCStudyInterfaceRef sc)
 
 	for (int BarIndex = StartingOutputIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		Subgraph_OrderLine[BarIndex] = static_cast<float>(r_OrderPrice);
+		Subgraph_OrderLine[BarIndex] = static_cast<t_ChartArrayDataType>(r_OrderPrice);
 	}
 
 
@@ -211,7 +211,7 @@ SCSFExport scsf_BidAskQuantityTriggeredStopOrder(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	for (int TSIndex = 0; TSIndex <  TimeSalesArray.Size(); ++TSIndex)
+	for (unsigned int TSIndex = 0; TSIndex <  TimeSalesArray.Size(); ++TSIndex)
 	{
 		s_TimeAndSales Record = TimeSalesArray[TSIndex];
 		Record *= sc.RealTimePriceMultiplier;
@@ -230,27 +230,31 @@ SCSFExport scsf_BidAskQuantityTriggeredStopOrder(SCStudyInterfaceRef sc)
 		{
 			if (r_OrderType == -1 )
 			{
-				if (sc.FormattedEvaluateUsingDoubles( r_OrderPrice, sc.BaseGraphValueFormat,  EQUAL_OPERATOR, sc.Bid , sc.BaseGraphValueFormat))
+				if (sc.FormattedEvaluateUsingDoubles(r_OrderPrice, sc.BaseGraphValueFormat, EQUAL_OPERATOR, sc.SymbolData->Bid, sc.BaseGraphValueFormat))
+				{
 					r_StopOrderActive = 1;
+				}
 			}
 			else if (r_OrderType == 1 )
 			{
-				if (sc.FormattedEvaluateUsingDoubles( r_OrderPrice, sc.BaseGraphValueFormat,  EQUAL_OPERATOR, sc.Ask , sc.BaseGraphValueFormat))
+				if (sc.FormattedEvaluateUsingDoubles(r_OrderPrice, sc.BaseGraphValueFormat, EQUAL_OPERATOR, sc.SymbolData->Ask, sc.BaseGraphValueFormat))
+				{
 					r_StopOrderActive = 1;
+				}
 			}
 		}
 	}
 	
 	// Check for sell stop order trigger conditions. Best Bid Quantity if it is a sell stop 
-	if (r_StopOrderActive != 0 && r_OrderType == -1  && sc.Bid != 0.0)
+	if (r_StopOrderActive != 0 && r_OrderType == -1  && sc.SymbolData->Bid != 0.0)
 	{
-		float CurrentPriceToOrderPriceDifference = static_cast<float>(r_OrderPrice) - sc.Bid;
+		double CurrentPriceToOrderPriceDifference = r_OrderPrice - sc.SymbolData->Bid;
 
-		if ((sc.FormattedEvaluate( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat,  EQUAL_OPERATOR, 0.0 , sc.BaseGraphValueFormat)
-			&& sc.BidSize <= Input_BidAskQuantityThreshold.GetInt())
+		if ((sc.FormattedEvaluateUsingDoubles( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat,  EQUAL_OPERATOR, 0.0 , sc.BaseGraphValueFormat)
+			&& sc.SymbolData->BidQuantity <= Input_BidAskQuantityThreshold.GetInt())
 
-			|| (sc.FormattedEvaluate( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat,  GREATER_OPERATOR, 0.0 , sc.BaseGraphValueFormat)
-			&& sc.FormattedEvaluate( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, static_cast<float>(8) * sc.TickSize , sc.BaseGraphValueFormat))
+			|| (sc.FormattedEvaluateUsingDoubles( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat,  GREATER_OPERATOR, 0.0 , sc.BaseGraphValueFormat)
+			&& sc.FormattedEvaluateUsingDoubles( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, 8.0 * sc.TickSize , sc.BaseGraphValueFormat))
 
 			) 
 		{
@@ -258,7 +262,7 @@ SCSFExport scsf_BidAskQuantityTriggeredStopOrder(SCStudyInterfaceRef sc)
 			if (Input_DebuggingOutput.GetYesNo())
 				sc.AddMessageToLog("Sell stop is triggered. Sending sell Market order.", 0);
 
-			s_SCNewOrder Order;
+			s_ACSNewOrder Order;
 			//Need to use a market order type since the price triggering is determined within this function and to avoid possible rejection of a stop order by the external trading service based upon the price.
 			Order.OrderType = SCT_ORDERTYPE_MARKET;
 			Order.OrderQuantity = sc.TradeWindowOrderQuantity;
@@ -279,22 +283,22 @@ SCSFExport scsf_BidAskQuantityTriggeredStopOrder(SCStudyInterfaceRef sc)
 			if (Input_DebuggingOutput.GetYesNo() && r_OrderEvaluationCount % 10 == 0)
 			{
 				SCString MessageText;
-				MessageText.Format( "Sell stop order not triggered. Bid=%f, OrderPrice=%f, BidQuantity=%d, BidQuantityThreshold=%d.", sc.Bid, r_OrderPrice, sc.BidSize , Input_BidAskQuantityThreshold.GetInt());
+				MessageText.Format("Sell stop order not triggered. Bid=%f, OrderPrice=%f, BidQuantity=%d, BidQuantityThreshold=%d.", sc.SymbolData->Bid, r_OrderPrice, sc.SymbolData->BidQuantity, Input_BidAskQuantityThreshold.GetInt());
 				sc.AddMessageToLog(MessageText, 0);
 			}
 		}
 	}
 
 	// Check for buy stop order trigger conditions. Best Ask Quantity if it is a buy stop
-	if (r_StopOrderActive != 0 && r_OrderType == 1   && sc.Ask != 0.0)
+	if (r_StopOrderActive != 0 && r_OrderType == 1   && sc.SymbolData->Ask != 0.0)
 	{
-		float CurrentPriceToOrderPriceDifference = sc.Ask - static_cast<float>(r_OrderPrice);
+		double CurrentPriceToOrderPriceDifference = sc.SymbolData->Ask - r_OrderPrice;
 
-		if ((sc.FormattedEvaluate( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat,  EQUAL_OPERATOR, 0.0 , sc.BaseGraphValueFormat)
-			&& sc.AskSize <= Input_BidAskQuantityThreshold.GetInt())
+		if ((sc.FormattedEvaluateUsingDoubles( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat,  EQUAL_OPERATOR, 0.0 , sc.BaseGraphValueFormat)
+			&& sc.SymbolData->AskQuantity <= Input_BidAskQuantityThreshold.GetInt())
 
-			|| (sc.FormattedEvaluate( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat,  GREATER_OPERATOR, 0.0 , sc.BaseGraphValueFormat)
-			&& sc.FormattedEvaluate( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, static_cast<float>(8) * sc.TickSize , sc.BaseGraphValueFormat))
+			|| (sc.FormattedEvaluateUsingDoubles( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat,  GREATER_OPERATOR, 0.0 , sc.BaseGraphValueFormat)
+			&& sc.FormattedEvaluateUsingDoubles( CurrentPriceToOrderPriceDifference, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, 8.0 * sc.TickSize , sc.BaseGraphValueFormat))
 
 			) 
 		{
@@ -302,7 +306,7 @@ SCSFExport scsf_BidAskQuantityTriggeredStopOrder(SCStudyInterfaceRef sc)
 			if (Input_DebuggingOutput.GetYesNo())
 				sc.AddMessageToLog("Buy stop is triggered. Sending buy Market order.", 0);
 
-			s_SCNewOrder Order;
+			s_ACSNewOrder Order;
 			Order.OrderType = SCT_ORDERTYPE_MARKET;
 			Order.OrderQuantity = sc.TradeWindowOrderQuantity;
 
@@ -322,7 +326,7 @@ SCSFExport scsf_BidAskQuantityTriggeredStopOrder(SCStudyInterfaceRef sc)
 			if (Input_DebuggingOutput.GetYesNo() && r_OrderEvaluationCount % 10 == 0)
 			{
 				SCString MessageText;
-				MessageText.Format( "Buy stop order not triggered. Ask=%f, OrderPrice=%f, AskQuantity=%d, AskQuantityThreshold=%d.", sc.Ask, r_OrderPrice, sc.AskSize , Input_BidAskQuantityThreshold.GetInt());
+				MessageText.Format("Buy stop order not triggered. Ask=%f, OrderPrice=%f, AskQuantity=%d, AskQuantityThreshold=%d.", sc.SymbolData->Ask, r_OrderPrice, sc.SymbolData->AskQuantity, Input_BidAskQuantityThreshold.GetInt());
 				sc.AddMessageToLog(MessageText, 0);
 			}
 		}
@@ -492,7 +496,7 @@ SCSFExport scsf_MarketIfTouchedOrder(SCStudyInterfaceRef sc)
 
 	for (int BarIndex = StartingOutputIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		Subgraph_OrderLine[BarIndex] = static_cast<float>(r_OrderPrice);
+		Subgraph_OrderLine[BarIndex] = static_cast<t_ChartArrayDataType>(r_OrderPrice);
 	}
 
 
@@ -504,7 +508,7 @@ SCSFExport scsf_MarketIfTouchedOrder(SCStudyInterfaceRef sc)
 
 
 	// If the order is zero there is nothing to do
-	if (r_OrderPrice == 0.0 || sc.LastTradePrice == 0.0) 
+	if (r_OrderPrice == 0.0 || sc.SymbolData->LastTradePrice == 0.0)
 		return;
 
 
@@ -514,10 +518,10 @@ SCSFExport scsf_MarketIfTouchedOrder(SCStudyInterfaceRef sc)
 
 	// check for sell order trigger conditions
 	if (r_OrderType == -1 
-		&& sc.FormattedEvaluate( sc.LastTradePrice, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, static_cast<float>(r_OrderPrice), sc.BaseGraphValueFormat))
+		&& sc.FormattedEvaluateUsingDoubles(sc.SymbolData->LastTradePrice, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, r_OrderPrice, sc.BaseGraphValueFormat))
 	{
 
-		s_SCNewOrder Order;
+		s_ACSNewOrder Order;
 		Order.OrderType = SCT_ORDERTYPE_MARKET;
 		Order.OrderQuantity = sc.TradeWindowOrderQuantity;
 
@@ -529,10 +533,10 @@ SCSFExport scsf_MarketIfTouchedOrder(SCStudyInterfaceRef sc)
 
 	// check for buy order trigger conditions
 	if (r_OrderType == 1
-		&& sc.FormattedEvaluate(sc.LastTradePrice, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, static_cast<float>(r_OrderPrice), sc.BaseGraphValueFormat))
+		&& sc.FormattedEvaluateUsingDoubles(sc.SymbolData->LastTradePrice, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, r_OrderPrice, sc.BaseGraphValueFormat))
 	{
 
-		s_SCNewOrder Order;
+		s_ACSNewOrder Order;
 		Order.OrderType = SCT_ORDERTYPE_MARKET;
 		Order.OrderQuantity = sc.TradeWindowOrderQuantity;
 
@@ -703,8 +707,8 @@ SCSFExport scsf_TradingTriggeredStopOrderEntry(SCStudyInterfaceRef sc)
 
 	for (int BarIndex = StartingOutputIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		Subgraph_TriggerLine[BarIndex] = static_cast<float>(r_TriggerPrice);
-		Subgraph_OrderLine[BarIndex] = static_cast<float>(r_OrderPrice);
+		Subgraph_TriggerLine[BarIndex] = static_cast<t_ChartArrayDataType>(r_TriggerPrice);
+		Subgraph_OrderLine[BarIndex] = static_cast<t_ChartArrayDataType>(r_OrderPrice);
 	}
 
 	if (r_OrderType == -1)
@@ -728,10 +732,10 @@ SCSFExport scsf_TradingTriggeredStopOrderEntry(SCStudyInterfaceRef sc)
 
 	// check for sell order trigger conditions
 	if (r_OrderType == -1 
-		&& sc.FormattedEvaluate(sc.LastTradePrice, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, static_cast<float>(r_TriggerPrice), sc.BaseGraphValueFormat))
+		&& sc.FormattedEvaluateUsingDoubles(sc.SymbolData->LastTradePrice, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, r_TriggerPrice, sc.BaseGraphValueFormat))
 	{
 
-		s_SCNewOrder Order;
+		s_ACSNewOrder Order;
 		Order.Price1 = r_OrderPrice;
 		Order.OrderType = SCT_ORDERTYPE_STOP;
 		Order.OrderQuantity = sc.TradeWindowOrderQuantity;
@@ -743,10 +747,10 @@ SCSFExport scsf_TradingTriggeredStopOrderEntry(SCStudyInterfaceRef sc)
 
 	// check for buy order trigger conditions
 	if (r_OrderType == 1 
-		&& sc.FormattedEvaluate( sc.LastTradePrice, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, static_cast<float>(r_TriggerPrice), sc.BaseGraphValueFormat))
+		&& sc.FormattedEvaluateUsingDoubles( sc.SymbolData->LastTradePrice, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, r_TriggerPrice, sc.BaseGraphValueFormat))
 	{
 
-		s_SCNewOrder Order;
+		s_ACSNewOrder Order;
 		Order.Price1 = r_OrderPrice;
 		Order.OrderType = SCT_ORDERTYPE_STOP;
 		Order.OrderQuantity = sc.TradeWindowOrderQuantity;

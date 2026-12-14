@@ -70,6 +70,12 @@ Decisions:
 Verified 2026-09-28 against `sierrachart.h` (`SC_DLL_VERSION` 2876 and 2882) and the
 sierrachart.com ACSIL docs.
 
+Headers refreshed 2026-12-14 from Sierra Chart 2991 (`SC_DLL_VERSION` 2989); every member in the
+table still compiles. Two type changes in that version (new `ACSILTypes.h`): chart and study arrays
+(`SCFloatArray`, `ActiveToolYValue`) hold `double` instead of `float`, and
+`s_SCOrderFillData::InternalOrderID` is `uint64_t`. The adapter still narrows array values to
+`float`; `internalOrderId` is carried as 64-bit. Not yet checked live in 2991.
+
 | Need | ACSIL | Notes |
 |---|---|---|
 | Enumerate charts | `GetHighestChartNumberUsedInChartBook()`, `GetChartName`, `GetChartSymbol`, `ChartbookName()`, `GetChartTimeZone` | Caller's chartbook only; covered by decision 2 |

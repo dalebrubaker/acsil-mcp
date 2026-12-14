@@ -188,8 +188,8 @@ SCSFExport scsf_Envelope(SCStudyInterfaceRef sc)
 		Input_Data.SetInputDataIndex(SC_LAST);
 
 		Input_Value.Name = "Percentage/Fixed Value/Ticks";
-		Input_Value.SetFloat(0.05f);
-		Input_Value.SetFloatLimits(0.00001f, static_cast<float>(MAX_STUDY_LENGTH));
+		Input_Value.SetDouble(0.05);
+		Input_Value.SetDoubleLimits(0.00001, static_cast<double>(MAX_STUDY_LENGTH));
 
 		Input_BandsType.Name = "Bands Type";
 		Input_BandsType.SetCustomInputStrings("Percentage;Fixed Value;Number of Ticks");
@@ -208,17 +208,17 @@ SCSFExport scsf_Envelope(SCStudyInterfaceRef sc)
 
 	if(Input_BandsType.GetIndex() == 0)
 	{
-		sc.EnvelopePct(In, Subgraph_TopBand, Input_Value.GetFloat());
+		sc.EnvelopePct(In, Subgraph_TopBand, static_cast<t_ChartArrayDataType>(Input_Value.GetDouble()));
 		Subgraph_BottomBand[sc.Index] = Subgraph_TopBand.Arrays[0][sc.Index];
 	}
 	else if(Input_BandsType.GetIndex() == 1)
 	{
-		sc.EnvelopeFixed(In, Subgraph_TopBand, Input_Value.GetFloat());
+		sc.EnvelopeFixed(In, Subgraph_TopBand, static_cast<t_ChartArrayDataType>(Input_Value.GetDouble()));
 		Subgraph_BottomBand[sc.Index] = Subgraph_TopBand.Arrays[0][sc.Index];
 	}
 	else
 	{
-		sc.EnvelopeFixed(In, Subgraph_TopBand, Input_Value.GetFloat() * sc.TickSize);
+		sc.EnvelopeFixed(In, Subgraph_TopBand, static_cast<t_ChartArrayDataType>(Input_Value.GetDouble()) * sc.TickSize);
 		Subgraph_BottomBand[sc.Index] = Subgraph_TopBand.Arrays[0][sc.Index];
 	}
 }
@@ -510,7 +510,7 @@ SCSFExport scsf_IslandReversal(SCStudyInterfaceRef sc)
 		{
 			Subgraph_GapUp[sc.Index] = 1;
 			Subgraph_GapDown[sc.Index] = Subgraph_GapDown[sc.Index - 1];
-			Subgraph_GapUpIndex[sc.Index] = static_cast<float>(sc.Index);
+			Subgraph_GapUpIndex[sc.Index] = static_cast<t_ChartArrayDataType>(sc.Index);
 			Subgraph_GapDownIndex[sc.Index] = Subgraph_GapDownIndex[sc.Index - 1];
 		}
 
@@ -520,7 +520,7 @@ SCSFExport scsf_IslandReversal(SCStudyInterfaceRef sc)
 			Subgraph_GapUp[sc.Index] = Subgraph_GapUp[sc.Index - 1];
 			Subgraph_GapDown[sc.Index] = 1;
 			Subgraph_GapUpIndex[sc.Index] = Subgraph_GapUpIndex[sc.Index - 1];
-			Subgraph_GapDownIndex[sc.Index] = static_cast<float>(sc.Index);
+			Subgraph_GapDownIndex[sc.Index] = static_cast<t_ChartArrayDataType>(sc.Index);
 		}
 
 		//No Gap (Overlapping Bars)
@@ -539,7 +539,7 @@ SCSFExport scsf_IslandReversal(SCStudyInterfaceRef sc)
 		//Gap Up occurs before Gap Down
 		if (Subgraph_GapUpIndex[sc.Index] <= Subgraph_GapDownIndex[sc.Index] - 1)
 		{
-			float GapLevel = max(sc.High[static_cast<int>(Subgraph_GapUpIndex[sc.Index]) - 1], sc.High[static_cast<int>(Subgraph_GapDownIndex[sc.Index])]);
+			t_ChartArrayDataType GapLevel = max(sc.High[static_cast<int>(Subgraph_GapUpIndex[sc.Index]) - 1], sc.High[static_cast<int>(Subgraph_GapDownIndex[sc.Index])]);
 			int AreBarsAboveGapLevel = 1;
 
 			//Check each bar between Up Gap and Down Gap to make sure it does not go below the Gap Up Level
@@ -568,7 +568,7 @@ SCSFExport scsf_IslandReversal(SCStudyInterfaceRef sc)
 		//Gap Down occurs before Gap Up
 		else if (Subgraph_GapDownIndex[sc.Index] <= Subgraph_GapUpIndex[sc.Index] - 1)
 		{
-			float GapLevel = min(sc.Low[static_cast<int>(Subgraph_GapDownIndex[sc.Index]) - 1], sc.Low[static_cast<int>(Subgraph_GapUpIndex[sc.Index])]);
+			t_ChartArrayDataType GapLevel = min(sc.Low[static_cast<int>(Subgraph_GapDownIndex[sc.Index]) - 1], sc.Low[static_cast<int>(Subgraph_GapUpIndex[sc.Index])]);
 			int AreBarsBelowGapLevel = 1;
 
 			//Check each bar between Down Gap and Up Gap to make sure it does not go above the Gap Down Level
@@ -1014,22 +1014,22 @@ SCSFExport scsf_SquareOfNine(SCStudyInterfaceRef sc)
 		Input_NumberOfDaysToCalculate.SetInt(10);
 		Input_NumberOfDaysToCalculate.SetIntLimits(1, MAX_STUDY_LENGTH);
 
-		Input_AnchorValue.SetFloat(0);
+		Input_AnchorValue.SetDouble(0);
 		Input_AnchorValue.Name = "Anchor Value";
-		Input_AnchorValue.SetFloatLimits(0, static_cast<float>(MAX_STUDY_LENGTH));
+		Input_AnchorValue.SetDoubleLimits(0, static_cast<double>(MAX_STUDY_LENGTH));
 
-		Input_Degree.SetFloat(22.5);    
+		Input_Degree.SetDouble(22.5);
 		Input_Degree.Name = "Degrees";
-		Input_Degree.SetFloatLimits(0,360);
+		Input_Degree.SetDoubleLimits(0,360);
 
-		Input_Level.SetFloat(1);    
+		Input_Level.SetDouble(1);
 		Input_Level.Name = "Level";
-		Input_Level.SetFloatLimits(1,10);
+		Input_Level.SetDoubleLimits(1,10);
 
 		Input_AutoAdjust.SetYesNo(false);
 		Input_AutoAdjust.Name = "Auto Adjust";
 
-		Input_InMultiplier.SetFloat(1.0f);
+		Input_InMultiplier.SetDouble(1.0);
 		Input_InMultiplier.Name = "Price Multiplier";
 
 		sc.ScaleRangeType = SCALE_SAMEASREGION;
@@ -1042,17 +1042,17 @@ SCSFExport scsf_SquareOfNine(SCStudyInterfaceRef sc)
 	}
 
 
-	float MultiplierValue = Input_InMultiplier.GetFloat();
+	double MultiplierValue = Input_InMultiplier.GetFloat();
 	if (MultiplierValue == 0)
 		MultiplierValue = 1;
 
 
-	if (Input_AnchorValue.GetFloat() == 0)
+	if (Input_AnchorValue.GetDouble() == 0)
 	{
-		Input_AnchorValue.SetFloat(sc.Close[sc.ArraySize - 1]*MultiplierValue);
+		Input_AnchorValue.SetDouble(sc.Close[sc.ArraySize - 1]*MultiplierValue);
 	}
 
-	int LevelInput = static_cast<int>(Input_Level.GetFloat() + 0.5f);
+	int LevelInput = static_cast<int>(Input_Level.GetDouble() + 0.5);
 
 	if (sc.BaseDateTimeIn[sc.Index].GetDate() < sc.BaseDateTimeIn[sc.ArraySize - 1].GetDate() - Input_NumberOfDaysToCalculate.GetInt() + 1)
 		return;
@@ -1060,23 +1060,23 @@ SCSFExport scsf_SquareOfNine(SCStudyInterfaceRef sc)
 
 	if (Input_AutoAdjust.GetYesNo())
 	{
-		float SquareRoot = sqrt(Input_AnchorValue.GetFloat());
+		double SquareRoot = sqrt(Input_AnchorValue.GetDouble());
 
-		float Offset = 0.0f;
-		float Mid = 0.0f;
-		float BaseUpper = 0.0f;
-		float BaseLower = 0.0f;
-		float Upper = 0.0f;
-		float Lower = 0.0f;
+		double Offset = 0.0;
+		double Mid = 0.0;
+		double BaseUpper = 0.0;
+		double BaseLower = 0.0;
+		double Upper = 0.0;
+		double Lower = 0.0;
 
 		if(sc.Index == 0)
 		{
 			Offset = 0;
-			BaseUpper = (SquareRoot + Input_Degree.GetFloat()/180) * (SquareRoot + Input_Degree.GetFloat()/180);
-			BaseLower = (SquareRoot - Input_Degree.GetFloat()/180) * (SquareRoot - Input_Degree.GetFloat()/180);
-			Mid = Input_AnchorValue.GetFloat();
-			Upper = (SquareRoot + LevelInput * Input_Degree.GetFloat()/180) * (SquareRoot + LevelInput * Input_Degree.GetFloat()/180);
-			Lower = (SquareRoot - LevelInput * Input_Degree.GetFloat()/180) * (SquareRoot - LevelInput * Input_Degree.GetFloat()/180);
+			BaseUpper = (SquareRoot + Input_Degree.GetDouble()/180) * (SquareRoot + Input_Degree.GetDouble()/180);
+			BaseLower = (SquareRoot - Input_Degree.GetDouble()/180) * (SquareRoot - Input_Degree.GetDouble()/180);
+			Mid = Input_AnchorValue.GetDouble();
+			Upper = (SquareRoot + LevelInput * Input_Degree.GetDouble()/180) * (SquareRoot + LevelInput * Input_Degree.GetDouble()/180);
+			Lower = (SquareRoot - LevelInput * Input_Degree.GetDouble()/180) * (SquareRoot - LevelInput * Input_Degree.GetDouble()/180);
 		}
 		else
 		{
@@ -1091,56 +1091,56 @@ SCSFExport scsf_SquareOfNine(SCStudyInterfaceRef sc)
 
 
 		SCString TempStr;
-		TempStr.Format("+%g deg", LevelInput * Input_Degree.GetFloat());
+		TempStr.Format("+%g deg", LevelInput * Input_Degree.GetDouble());
 
 		Subgraph_L1Plus.Name = TempStr;
 
-		TempStr.Format("-%g deg", LevelInput * Input_Degree.GetFloat());
+		TempStr.Format("-%g deg", LevelInput * Input_Degree.GetDouble());
 		Subgraph_L1Minus.Name = TempStr;
 
 		Subgraph_L1.Name = "Mid";
 
-		float PriceInput = sc.Close[sc.Index] * MultiplierValue;
+		double PriceInput = sc.Close[sc.Index] * MultiplierValue;
 
 
 		while (PriceInput > BaseUpper)
 		{
-			Offset += Input_Degree.GetFloat();
-			BaseUpper = (SquareRoot + (Offset + Input_Degree.GetFloat())/180) * (SquareRoot + (Offset + Input_Degree.GetFloat())/180);
-			BaseLower = (SquareRoot + (Offset - Input_Degree.GetFloat())/180) * (SquareRoot + (Offset - Input_Degree.GetFloat())/180);
-			Upper = (SquareRoot + (Offset + LevelInput * Input_Degree.GetFloat())/180) * (SquareRoot + (Offset + LevelInput * Input_Degree.GetFloat())/180);
-			Lower = (SquareRoot + (Offset - LevelInput * Input_Degree.GetFloat())/180) * (SquareRoot + (Offset - LevelInput * Input_Degree.GetFloat())/180);
+			Offset += Input_Degree.GetDouble();
+			BaseUpper = (SquareRoot + (Offset + Input_Degree.GetDouble())/180) * (SquareRoot + (Offset + Input_Degree.GetDouble())/180);
+			BaseLower = (SquareRoot + (Offset - Input_Degree.GetDouble())/180) * (SquareRoot + (Offset - Input_Degree.GetDouble())/180);
+			Upper = (SquareRoot + (Offset + LevelInput * Input_Degree.GetDouble())/180) * (SquareRoot + (Offset + LevelInput * Input_Degree.GetDouble())/180);
+			Lower = (SquareRoot + (Offset - LevelInput * Input_Degree.GetDouble())/180) * (SquareRoot + (Offset - LevelInput * Input_Degree.GetDouble())/180);
 			Mid = (SquareRoot + Offset/180) * (SquareRoot + Offset/180);
 		}
 		while (PriceInput < BaseLower)
 		{
-			Offset -= Input_Degree.GetFloat();
-			BaseUpper = (SquareRoot + (Offset + Input_Degree.GetFloat())/180) * (SquareRoot + (Offset + Input_Degree.GetFloat())/180);
-			BaseLower = (SquareRoot + (Offset - Input_Degree.GetFloat())/180) * (SquareRoot + (Offset - Input_Degree.GetFloat())/180);
-			Upper = (SquareRoot + (Offset + LevelInput * Input_Degree.GetFloat())/180) * (SquareRoot + (Offset + LevelInput * Input_Degree.GetFloat())/180);
-			Lower = (SquareRoot + (Offset - LevelInput * Input_Degree.GetFloat())/180) * (SquareRoot + (Offset - LevelInput * Input_Degree.GetFloat())/180);
+			Offset -= Input_Degree.GetDouble();
+			BaseUpper = (SquareRoot + (Offset + Input_Degree.GetDouble())/180) * (SquareRoot + (Offset + Input_Degree.GetDouble())/180);
+			BaseLower = (SquareRoot + (Offset - Input_Degree.GetDouble())/180) * (SquareRoot + (Offset - Input_Degree.GetDouble())/180);
+			Upper = (SquareRoot + (Offset + LevelInput * Input_Degree.GetDouble())/180) * (SquareRoot + (Offset + LevelInput * Input_Degree.GetDouble())/180);
+			Lower = (SquareRoot + (Offset - LevelInput * Input_Degree.GetDouble())/180) * (SquareRoot + (Offset - LevelInput * Input_Degree.GetDouble())/180);
 
 			Mid = (SquareRoot + Offset/180) * (SquareRoot + Offset/180);
 		}
 
-		Subgraph_Anchor[sc.Index] = Input_AnchorValue.GetFloat() / MultiplierValue;
-		Subgraph_L1Plus[sc.Index] = Upper / MultiplierValue;
-		Subgraph_L1Minus[sc.Index] = Lower / MultiplierValue;
-		Subgraph_L1[sc.Index] = Mid / MultiplierValue;
-		Array_BaseUpper[sc.Index] = BaseUpper;
-		Array_BaseLower[sc.Index] = BaseLower;
-		Array_Offset[sc.Index] = Offset;
+		Subgraph_Anchor[sc.Index] = static_cast<t_ChartArrayDataType>(Input_AnchorValue.GetDouble() / MultiplierValue);
+		Subgraph_L1Plus[sc.Index] = static_cast<t_ChartArrayDataType>(Upper / MultiplierValue);
+		Subgraph_L1Minus[sc.Index] = static_cast<t_ChartArrayDataType>(Lower / MultiplierValue);
+		Subgraph_L1[sc.Index] = static_cast<t_ChartArrayDataType>(Mid / MultiplierValue);
+		Array_BaseUpper[sc.Index] = static_cast<t_ChartArrayDataType>(BaseUpper);
+		Array_BaseLower[sc.Index] = static_cast<t_ChartArrayDataType>(BaseLower);
+		Array_Offset[sc.Index] = static_cast<t_ChartArrayDataType>(Offset);
 
 	}
 	else
 	{
-		float L1 = 0.0f;
-		float L2 = 0.0f;
+		double L1 = 0.0;
+		double L2 = 0.0;
 		SCString PositiveDegrees; 
 		SCString NegativeDegrees;
 
-		float squareRoot = sqrt(Input_AnchorValue.GetFloat());
-		float localDegree = Input_Degree.GetFloat() * LevelInput;
+		double squareRoot = sqrt(Input_AnchorValue.GetDouble());
+		double localDegree = Input_Degree.GetDouble() * LevelInput;
 
 		PositiveDegrees.Format("+%g deg", localDegree);
 		NegativeDegrees.Format("-%g deg", localDegree);
@@ -1148,9 +1148,9 @@ SCSFExport scsf_SquareOfNine(SCStudyInterfaceRef sc)
 		L1 = (squareRoot + localDegree/180) * (squareRoot + localDegree/180);
 		L2 = (squareRoot - localDegree/180) * (squareRoot - localDegree/180);
 
-		Subgraph_Anchor[sc.Index] = Input_AnchorValue.GetFloat() / MultiplierValue;
-		Subgraph_L1Plus[sc.Index] = L1 / MultiplierValue;
-		Subgraph_L1Minus[sc.Index] = L2 / MultiplierValue;
+		Subgraph_Anchor[sc.Index] = static_cast<t_ChartArrayDataType>(Input_AnchorValue.GetDouble() / MultiplierValue);
+		Subgraph_L1Plus[sc.Index] = static_cast<t_ChartArrayDataType>(L1 / MultiplierValue);
+		Subgraph_L1Minus[sc.Index] = static_cast<t_ChartArrayDataType>(L2 / MultiplierValue);
 	}
 }
 
@@ -1214,14 +1214,14 @@ SCSFExport scsf_LinearRegressionEndChannel(SCStudyInterfaceRef sc)
 		Input_NumberOfBarsToCalculate.SetIntLimits(1, MAX_BARS_TO_CALCULATE);
 
 		Input_NumberDeviations.Name = "Number of Deviations";
-		Input_NumberDeviations.SetFloat(2.0f);
-		Input_NumberDeviations.SetFloatLimits(0.001f, 2000);
+		Input_NumberDeviations.SetDouble(2.0);
+		Input_NumberDeviations.SetDoubleLimits(0.001, 2000);
 
 		//UseStartDateTime.Name = "Use Start Date-Time instead of Number of Bars";
 		Input_UseStartDateTime.SetYesNo(false);
 
 		Input_StartDateTime.Name = "Start Date and Time";
-		Input_StartDateTime.SetDateTime(0);
+		Input_StartDateTime.SetDateTime(SCDateTime());
 
 		Input_CalculateOnBarClose.Name = "Calculate On Bar Close";
 		Input_CalculateOnBarClose.SetYesNo(false);
@@ -1249,12 +1249,12 @@ SCSFExport scsf_LinearRegressionEndChannel(SCStudyInterfaceRef sc)
 	// Formula is  y= a+bx
 	// a= (sumY-(b)sumX)/n
 	// b= ((n)sumXY-sumX*sumY)/((n)sumXX-(sumY)(sumY))
-	float sumY = 0;
-	float sumX = 0;
-	float sumXY = 0;
-	float sumXX = 0;
-	float StandardDev = 0;
-	float tempY = 0, a = 0, b = 0;
+	t_ChartArrayDataType sumY = 0;
+	t_ChartArrayDataType sumX = 0;
+	t_ChartArrayDataType sumXY = 0;
+	t_ChartArrayDataType sumXX = 0;
+	double StandardDev = 0;
+	t_ChartArrayDataType tempY = 0, a = 0, b = 0;
 	int NumberOfBars = 0;	
 
 	int StartIndex = 0;
@@ -1269,7 +1269,7 @@ SCSFExport scsf_LinearRegressionEndChannel(SCStudyInterfaceRef sc)
 		{
 			NumberOfBarsToCalculate = MAX_BARS_TO_CALCULATE;
 
-			StartIndex = sc.GetContainingIndexForSCDateTime(sc.ChartNumber, Input_StartDateTime.GetDateTime().GetAsDouble());
+			StartIndex = sc.GetContainingIndexForSCDateTime(sc.ChartNumber, Input_StartDateTime.GetDateTime());
 
 			if (StartIndex < BaseDataArraySize - MAX_BARS_TO_CALCULATE)
 				StartIndex = BaseDataArraySize - MAX_BARS_TO_CALCULATE;
@@ -1308,10 +1308,10 @@ SCSFExport scsf_LinearRegressionEndChannel(SCStudyInterfaceRef sc)
 	a = (sumY - (b*sumX))/NumberOfBars;
 
 	// Solve StandardDev sqrt( sum((Xi-Xbar)^2)/n )
-	float tempX = 0;
+	double tempX = 0;
 	for (int Index = StartIndex; Index < StartIndex + NumberOfBarsToCalculate && Index < BaseDataArraySize; Index++)
 	{
-		float diff = sc.BaseDataIn[Input_Data.GetInputDataIndex()][Index] - (a + b * (Index-StartIndex+1));
+		double diff = sc.BaseDataIn[Input_Data.GetInputDataIndex()][Index] - (a + b * (Index-StartIndex+1));
 		tempX += (diff * diff);
 	}
 
@@ -1325,9 +1325,9 @@ SCSFExport scsf_LinearRegressionEndChannel(SCStudyInterfaceRef sc)
 	{
 		Subgraph_LinearRegression[StartIndex + BarIndex] = a + b * (BarIndex + 1);
 	
-		Subgraph_StdDevHigh[StartIndex + BarIndex] = Subgraph_LinearRegression[StartIndex + BarIndex] + (StandardDev * Input_NumberDeviations.GetFloat());
+		Subgraph_StdDevHigh[StartIndex + BarIndex] = Subgraph_LinearRegression[StartIndex + BarIndex] + static_cast<t_ChartArrayDataType>(StandardDev * Input_NumberDeviations.GetDouble());
 	
-		Subgraph_StdDevLow[StartIndex + BarIndex] = Subgraph_LinearRegression[StartIndex + BarIndex] - (StandardDev * Input_NumberDeviations.GetFloat());
+		Subgraph_StdDevLow[StartIndex + BarIndex] = Subgraph_LinearRegression[StartIndex + BarIndex] - static_cast<t_ChartArrayDataType>(StandardDev * Input_NumberDeviations.GetDouble());
 	}
 
 	if (!Input_UseStartDateTime.GetYesNo())
@@ -1426,8 +1426,8 @@ SCSFExport scsf_StandardDeviationBands(SCStudyInterfaceRef sc)
 		Input_Length.SetIntLimits(1,MAX_STUDY_LENGTH);
 
 		Input_MultFactor.Name = "Multiplication Factor";
-		Input_MultFactor.SetFloat(1.8f);
-		Input_MultFactor.SetFloatLimits(0.1f, 20.0f);
+		Input_MultFactor.SetDouble(1.8);
+		Input_MultFactor.SetDoubleLimits(0.1, 20.0);
 
 		Input_MovAvgType.Name = "Moving Average Type";
 		Input_MovAvgType.SetMovAvgType(MOVAVGTYPE_SIMPLE);
@@ -1456,8 +1456,8 @@ SCSFExport scsf_StandardDeviationBands(SCStudyInterfaceRef sc)
 		sc.StdDeviation(HighArray, Subgraph_Temp4, BarIndex, Input_Length.GetInt());
 		sc.StdDeviation(LowArray, Subgraph_Temp5, BarIndex, Input_Length.GetInt());
 
-		Subgraph_TopBand[BarIndex] = (Subgraph_Temp4[BarIndex] * Input_MultFactor.GetFloat()) + Subgraph_TopMovAvg[BarIndex];
-		Subgraph_BottomBand[BarIndex] = (Subgraph_Temp5[BarIndex] * -Input_MultFactor.GetFloat()) + Subgraph_BottomMovAvg[BarIndex];
+		Subgraph_TopBand[BarIndex] = static_cast<t_ChartArrayDataType>(Subgraph_Temp4[BarIndex] * Input_MultFactor.GetDouble()) + Subgraph_TopMovAvg[BarIndex];
+		Subgraph_BottomBand[BarIndex] = static_cast<t_ChartArrayDataType>(Subgraph_Temp5[BarIndex] * -Input_MultFactor.GetDouble()) + Subgraph_BottomMovAvg[BarIndex];
 	}
 }
 
@@ -1507,8 +1507,8 @@ SCSFExport scsf_HighestLowestBars(SCStudyInterfaceRef sc)
 
 	sc.DataStartIndex = max(Input_HighestLength.GetInt(), Input_LowestLength.GetInt()) - 1;
 
-	Subgraph_Highest[sc.Index] = static_cast<float>(sc.NumberOfBarsSinceHighestValue(In, sc.Index, Input_HighestLength.GetInt()));
-	Subgraph_Lowest[sc.Index] = static_cast<float>(sc.NumberOfBarsSinceLowestValue(In, sc.Index, Input_LowestLength.GetInt()));
+	Subgraph_Highest[sc.Index] = static_cast<t_ChartArrayDataType>(sc.NumberOfBarsSinceHighestValue(In, sc.Index, Input_HighestLength.GetInt()));
+	Subgraph_Lowest[sc.Index] = static_cast<t_ChartArrayDataType>(sc.NumberOfBarsSinceLowestValue(In, sc.Index, Input_LowestLength.GetInt()));
 }
 
 /*==========================================================================*/
@@ -1644,7 +1644,7 @@ SCSFExport scsf_BarEndTime(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	Subgraph_BET[sc.Index] =  static_cast<float>(sc.BaseDataEndDateTime[sc.Index].GetTimeAsSCDateTimeMS().GetAsDouble());
+	Subgraph_BET[sc.Index] =  static_cast<t_ChartArrayDataType>(sc.BaseDataEndDateTime[sc.Index].GetTimeAsSCDateTimeMS().GetAsDouble());
 }
 
 /*==========================================================================*/
@@ -1831,8 +1831,8 @@ SCSFExport scsf_SierraSqueeze(SCStudyInterfaceRef sc)
 	sc.ExponentialMovAvg(close, Subgraph_MomentumHistUpColors, Input_HistogramLenSecondData.GetInt());  // Note: EMA returns close when index is < HistogramLenSecondData.GetInt()
 	sc.MovingAverage(close,  Subgraph_MomentumHistUpColors, Input_FirstMovAvgType.GetMovAvgType(), Input_HistogramLenFirstData.GetInt());
 
-	float hlh = sc.GetHighest(sc.High, Input_HistogramLenSecondData.GetInt());
-	float lll = sc.GetLowest(sc.Low, Input_HistogramLenSecondData.GetInt());
+	t_ChartArrayDataType hlh = sc.GetHighest(sc.High, Input_HistogramLenSecondData.GetInt());
+	t_ChartArrayDataType lll = sc.GetLowest(sc.Low, Input_HistogramLenSecondData.GetInt());
 
 	SCFloatArrayRef price = sc.Open;
 
@@ -1885,13 +1885,13 @@ SCSFExport scsf_SierraSqueeze(SCStudyInterfaceRef sc)
 		Input_NK.GetFloat()
 		);
 
-	float TopBandOut = Subgraph_Temp8.Arrays[0][sc.Index];
-	float BottomBandOut = Subgraph_Temp8.Arrays[1][sc.Index];
+	t_ChartArrayDataType TopBandOut = Subgraph_Temp8.Arrays[0][sc.Index];
+	t_ChartArrayDataType BottomBandOut = Subgraph_Temp8.Arrays[1][sc.Index];
 
 	sc.BollingerBands(sc.Close, Subgraph_Temp4, Input_SqueezeLength.GetInt(), Input_NB.GetFloat(), MOVAVGTYPE_SMOOTHED);
 
-	float BU =Subgraph_Temp4.Arrays[0][sc.Index];
-	float BL =Subgraph_Temp4.Arrays[1][sc.Index];
+	t_ChartArrayDataType BU =Subgraph_Temp4.Arrays[0][sc.Index];
+	t_ChartArrayDataType BL =Subgraph_Temp4.Arrays[1][sc.Index];
 
 	if (
 		(BU < TopBandOut)
@@ -1952,10 +1952,10 @@ SCSFExport scsf_R_Squared(SCStudyInterfaceRef sc)
 	SCFloatArrayRef PriceData = sc.BaseData[Input_Data.GetInputDataIndex()];
 
 	//The following is a cumulative calculation.  It sums up a count of 1 for each bar.  It is then used to correlate data against    
-	Subgraph_RSquared.Arrays[0][sc.Index] = static_cast<float>(sc.Index + 1);
+	Subgraph_RSquared.Arrays[0][sc.Index] = static_cast<t_ChartArrayDataType>(sc.Index + 1);
 
 	//Get the correlation coefficient. Correlate Price Data against the cumulation
-	float coef = sc.GetCorrelationCoefficient(Subgraph_RSquared.Arrays[0], PriceData, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType coef = sc.GetCorrelationCoefficient(Subgraph_RSquared.Arrays[0], PriceData, sc.Index, Input_Length.GetInt());
 
 	// Calculate and Draw R squared
 	//Pwr(Corr(Cum( 1 ),C,14,0),2) or Correlation_Coefficient^2
@@ -2167,15 +2167,15 @@ SCSFExport scsf_SineWaveWMA(SCStudyInterfaceRef sc)
 	
 	int InputDataIndex = Input_Data.GetInputDataIndex();
 
-	const float SD = static_cast<float>(M_PI/6);  // Note: the sin function takes radians, not degrees
-	float S1 = sin(1*SD) * sc.BaseData[InputDataIndex][sc.Index - 0];
-	float S2 = sin(2*SD) * sc.BaseData[InputDataIndex][sc.Index - 1];
-	float S3 = sin(3*SD) * sc.BaseData[InputDataIndex][sc.Index - 2];
-	float S4 = sin(4*SD) * sc.BaseData[InputDataIndex][sc.Index - 3];
-	float S5 = sin(5*SD) * sc.BaseData[InputDataIndex][sc.Index - 4];
+	const t_ChartArrayDataType SD = static_cast<t_ChartArrayDataType>(M_PI/6);  // Note: the sin function takes radians, not degrees
+	t_ChartArrayDataType S1 = sin(1*SD) * sc.BaseData[InputDataIndex][sc.Index - 0];
+	t_ChartArrayDataType S2 = sin(2*SD) * sc.BaseData[InputDataIndex][sc.Index - 1];
+	t_ChartArrayDataType S3 = sin(3*SD) * sc.BaseData[InputDataIndex][sc.Index - 2];
+	t_ChartArrayDataType S4 = sin(4*SD) * sc.BaseData[InputDataIndex][sc.Index - 3];
+	t_ChartArrayDataType S5 = sin(5*SD) * sc.BaseData[InputDataIndex][sc.Index - 4];
 
-	float Num = S1 + S2 + S3 + S4 + S5;
-	float Den = sin(1*SD) + sin(2*SD) + sin(3*SD) + sin(4*SD) + sin(5*SD);
+	t_ChartArrayDataType Num = S1 + S2 + S3 + S4 + S5;
+	t_ChartArrayDataType Den = sin(1*SD) + sin(2*SD) + sin(3*SD) + sin(4*SD) + sin(5*SD);
 
 	Subgraph_WMA[sc.Index] = Num / Den;
 }
@@ -2262,11 +2262,11 @@ SCSFExport scsf_BollingerSqueeze(SCStudyInterfaceRef sc)
 	sc.Keltner( sc.BaseData,sc.BaseData[Input_Data.GetInputDataIndex()],Subgraph_Keltner,Input_KeltnerBandsLength.GetInt(), Input_InternalMovAvgType.GetMovAvgType(),Input_BollingerBandsLength.GetInt(),Input_InternalMovAvgType.GetMovAvgType(), Input_KeltnerBandsMultiplier.GetFloat(),Input_KeltnerBandsMultiplier.GetFloat());
 
 
-	float KUp = Subgraph_Keltner.Arrays[0][sc.CurrentIndex];
-	float KDown = Subgraph_Keltner.Arrays[1][sc.CurrentIndex];
+	t_ChartArrayDataType KUp = Subgraph_Keltner.Arrays[0][sc.CurrentIndex];
+	t_ChartArrayDataType KDown = Subgraph_Keltner.Arrays[1][sc.CurrentIndex];
 
-	float UBB = Subgraph_BollingerBands.Arrays[0][sc.CurrentIndex];
-	float LBB = Subgraph_BollingerBands.Arrays[1][sc.CurrentIndex];
+	t_ChartArrayDataType UBB = Subgraph_BollingerBands.Arrays[0][sc.CurrentIndex];
+	t_ChartArrayDataType LBB = Subgraph_BollingerBands.Arrays[1][sc.CurrentIndex];
 
 	if ((UBB > KUp) && (LBB < KDown)) 
 		Subgraph_SqueezeIndicator.DataColor[sc.CurrentIndex] = Subgraph_SqueezeIndicator.PrimaryColor;    
@@ -2351,8 +2351,8 @@ SCSFExport scsf_StudySubgraphsDifference(SCStudyInterfaceRef sc)
 
 	for (int Index = CalculationStartIndex; Index < sc.ArraySize; Index++)
 	{
-		float Value1 = Study1Array[Index];
-		float Value2 = Study2Array[Index - labs(Input_Study2SubgraphOffset.GetInt())];
+		t_ChartArrayDataType Value1 = Study1Array[Index];
+		t_ChartArrayDataType Value2 = Study2Array[Index - labs(Input_Study2SubgraphOffset.GetInt())];
 
 		if (Input_PerformSubtractWithZeroValue.GetYesNo()
 			|| (Value1 != 0.0 && Value2 != 0.0))
@@ -2422,7 +2422,7 @@ SCSFExport scsf_LRS(SCStudyInterfaceRef sc)
 	double Sum2 = SumBars * SumY;
 	double Num1 = Len*Sum1 - Sum2;
 	double Num2 = SumBars*SumBars - Len*SumSqrBars;
-	Subgraph_LRS[sc.Index] = static_cast<float>(Num1 / Num2);
+	Subgraph_LRS[sc.Index] = static_cast<t_ChartArrayDataType>(Num1 / Num2);
 
 
 	return;
@@ -2616,8 +2616,8 @@ SCSFExport scsf_PeriodOHLCVariablePeriod(SCStudyInterfaceRef sc)
 		Input_AutoSkipPeriodOfNoTrading.DisplayOrder = DisplayOrder++;
 
 		Input_MinimumRequiredTimePeriodAsPercent.Name = "Minimum Required Time Period as %";
-		Input_MinimumRequiredTimePeriodAsPercent.SetFloat(5.0f);
-		Input_MinimumRequiredTimePeriodAsPercent.SetFloatLimits(1.0f, 100.0f);
+		Input_MinimumRequiredTimePeriodAsPercent.SetDouble(5.0);
+		Input_MinimumRequiredTimePeriodAsPercent.SetDoubleLimits(1.0, 100.0);
 		Input_MinimumRequiredTimePeriodAsPercent.DisplayOrder = DisplayOrder++;
 
 		Input_ForwardProjectLines.Name = "Forward Project OHLC Lines";
@@ -2675,7 +2675,7 @@ SCSFExport scsf_PeriodOHLCVariablePeriod(SCStudyInterfaceRef sc)
 	SCDateTimeMS FirstDateToCalculate = sc.GetTradingDayDate(sc.BaseDateTimeIn[sc.ArraySize - 1]);
 	FirstDateToCalculate.SubtractDays(Input_NumberOfDaysToCalculate.GetInt() - 1);
 
-	float Open = 0, High = 0, Low = 0, Close = 0, NextOpen = 0;
+	t_ChartArrayDataType Open = 0, High = 0, Low = 0, Close = 0, NextOpen = 0;
 
 	SCDateTimeMS BeginOfRefDateTime;
 	SCDateTimeMS EndOfRefDateTime;
@@ -2688,7 +2688,7 @@ SCSFExport scsf_PeriodOHLCVariablePeriod(SCStudyInterfaceRef sc)
 	{
 		const SCDateTimeMS CurrentBarDateTime = sc.BaseDateTimeIn[BarIndex];
 
-		if (sc.GetTradingDayDate(CurrentBarDateTime) < FirstDateToCalculate)
+		if (SCDateTime::DAYS(sc.GetTradingDayDate(CurrentBarDateTime)) < FirstDateToCalculate)
 			continue;
 
 		bool GetReferenceData = true;
@@ -2810,7 +2810,7 @@ SCSFExport scsf_PeriodOHLCVariablePeriod(SCStudyInterfaceRef sc)
 				if (!Result)
 					continue;
 
-				SCDateTimeMS MinimumTimeSpan = (TimeIncrement.GetAsDouble() * Input_MinimumRequiredTimePeriodAsPercent.GetFloat() / 100.0);
+				SCDateTimeMS MinimumTimeSpan = (TimeIncrement.GetAsDouble() * Input_MinimumRequiredTimePeriodAsPercent.GetDouble() / 100.0);
 
 				if (TotalTimeSpan >= MinimumTimeSpan)
 					break;
@@ -2972,8 +2972,8 @@ SCSFExport scsf_RenkoChart(SCStudyInterfaceRef sc)
 		Subgraph_AskVol.DrawZeros = false;
 
 		Input_RenkoBoxSize.Name = "Renko Box Size";
-		Input_RenkoBoxSize.SetFloat(0.0f);
-		Input_RenkoBoxSize.SetFloatLimits(0.0f, static_cast<float>(MAX_STUDY_LENGTH));
+		Input_RenkoBoxSize.SetDouble(0.0);
+		Input_RenkoBoxSize.SetDoubleLimits(0.0, static_cast<double>(MAX_STUDY_LENGTH));
 
 		Input_UseHighLowInsteadOfLast.Name = "Use High/Low Values instead of Last Value";
 		Input_UseHighLowInsteadOfLast.SetYesNo(0);
@@ -2989,26 +2989,26 @@ SCSFExport scsf_RenkoChart(SCStudyInterfaceRef sc)
 	sc.ValueFormat = sc.BaseGraphValueFormat;
 	int ValueFormat = sc.BaseGraphValueFormat;
 
-	if (Input_RenkoBoxSize.GetFloat() == 0.0f)
+	if (Input_RenkoBoxSize.GetDouble() == 0.0)
 	{
-		Input_RenkoBoxSize.SetFloat(sc.TickSize*4);
+		Input_RenkoBoxSize.SetDouble(static_cast<double>(sc.TickSize*4));
 	}
 
 	sc.GraphName.Format("%s Renko - BoxSize: %s", 
 		sc.GetStudyName(0).GetChars(), 
-		sc.FormatGraphValue(Input_RenkoBoxSize.GetFloat(), ValueFormat).GetChars());
+		sc.FormatGraphValue(Input_RenkoBoxSize.GetDouble(), ValueFormat).GetChars());
 
 	int BaseGraphIndex = sc.UpdateStartIndex;
 
 	if (Input_IgnoreLatestBarUntilClose.GetYesNo() != false && (sc.UpdateStartIndex == sc.ArraySize - 1))
 		return; // No need to process last underlying bar.  However, during a full recalculation, the last bar will be processed. This is OK.
 
-	float UpperBox = 0;
-	float LowerBox = 0;
-	float CumulativeVolume = 0;
-	float CumulativeOIOrNT = 0;
-	float CumulativeAskVolume = 0;
-	float CumulativeBidVolume = 0;
+	t_ChartArrayDataType UpperBox = 0;
+	t_ChartArrayDataType LowerBox = 0;
+	t_ChartArrayDataType CumulativeVolume = 0;
+	t_ChartArrayDataType CumulativeOIOrNT = 0;
+	t_ChartArrayDataType CumulativeAskVolume = 0;
+	t_ChartArrayDataType CumulativeBidVolume = 0;
 
 	if (BaseGraphIndex == 0)
 	{
@@ -3066,14 +3066,14 @@ SCSFExport scsf_RenkoChart(SCStudyInterfaceRef sc)
 		if (Subgraph_RenkoUpDownTrend[RenkoIndex] > 0) // Uptrend Box
 		{
 			UpperBox = Subgraph_RenkoLast[RenkoIndex];
-			LowerBox = UpperBox - Input_RenkoBoxSize.GetFloat();
-			LowerBox = static_cast<float>(sc.RoundToTickSize(LowerBox, Input_RenkoBoxSize.GetFloat()));
+			LowerBox = UpperBox - static_cast<t_ChartArrayDataType>(Input_RenkoBoxSize.GetDouble());
+			LowerBox = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(static_cast<double>(LowerBox), Input_RenkoBoxSize.GetDouble()));
 		}
 		else
 		{
 			LowerBox = Subgraph_RenkoLast[RenkoIndex];
-			UpperBox = LowerBox + Input_RenkoBoxSize.GetFloat();
-			UpperBox = static_cast<float>(sc.RoundToTickSize(UpperBox, Input_RenkoBoxSize.GetFloat()));
+			UpperBox = LowerBox + static_cast<t_ChartArrayDataType>(Input_RenkoBoxSize.GetDouble());
+			UpperBox = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(static_cast<double>(UpperBox), Input_RenkoBoxSize.GetDouble()));
 		}
 
 		// Calculate Cumulative Volume/OpenInterest/Number Of Trades for current index
@@ -3111,8 +3111,8 @@ SCSFExport scsf_RenkoChart(SCStudyInterfaceRef sc)
 
 		int NewEntry = 0;
 		int UpperOrLowerTrend = 0;
-		float HigherPrice = sc.Close[BaseGraphIndex];
-		float LowerPrice = sc.Close[BaseGraphIndex];
+		t_ChartArrayDataType HigherPrice = sc.Close[BaseGraphIndex];
+		t_ChartArrayDataType LowerPrice = sc.Close[BaseGraphIndex];
 
 		if (Input_UseHighLowInsteadOfLast.GetYesNo() != 0)
 		{
@@ -3120,12 +3120,12 @@ SCSFExport scsf_RenkoChart(SCStudyInterfaceRef sc)
 			LowerPrice = sc.Low[BaseGraphIndex];
 		}
 
-		if (sc.FormattedEvaluateUsingDoubles(static_cast<double>(HigherPrice), ValueFormat, GREATER_EQUAL_OPERATOR, static_cast<double>(UpperBox + Input_RenkoBoxSize.GetFloat()), ValueFormat))
+		if (sc.FormattedEvaluateUsingDoubles(HigherPrice, ValueFormat, GREATER_EQUAL_OPERATOR, UpperBox + Input_RenkoBoxSize.GetDouble(), ValueFormat))
 		{
 			NewEntry = 1;
 			UpperOrLowerTrend = 1;
 		}
-		else if (sc.FormattedEvaluateUsingDoubles(static_cast<double>(LowerPrice), ValueFormat, LESS_EQUAL_OPERATOR, static_cast<double>(LowerBox - Input_RenkoBoxSize.GetFloat()), ValueFormat))
+		else if (sc.FormattedEvaluateUsingDoubles(LowerPrice, ValueFormat, LESS_EQUAL_OPERATOR, LowerBox - Input_RenkoBoxSize.GetDouble(), ValueFormat))
 		{
 			NewEntry = 1;
 			UpperOrLowerTrend = -1;
@@ -3159,38 +3159,38 @@ SCSFExport scsf_RenkoChart(SCStudyInterfaceRef sc)
 			CumulativeAskVolume = sc.AskVolume[BaseGraphIndex];
 			CumulativeBidVolume = sc.BidVolume[BaseGraphIndex];
 
-			float NewLast = 0;
-			float NewOtherBound = 0;
+			t_ChartArrayDataType NewLast = 0;
+			t_ChartArrayDataType NewOtherBound = 0;
 
 			if (UpperOrLowerTrend == 1) // Upper Trend
 			{
 				LowerBox = UpperBox;
-				UpperBox += Input_RenkoBoxSize.GetFloat();
-				UpperBox = static_cast<float>(sc.RoundToTickSize(UpperBox, Input_RenkoBoxSize.GetFloat()));
+				UpperBox += static_cast<t_ChartArrayDataType>(Input_RenkoBoxSize.GetDouble());
+				UpperBox = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(static_cast<double>(UpperBox), Input_RenkoBoxSize.GetDouble()));
 
 				NewLast = UpperBox;
 				NewOtherBound = LowerBox;
 
-				if (sc.FormattedEvaluateUsingDoubles(static_cast<double>(HigherPrice), ValueFormat, GREATER_EQUAL_OPERATOR, static_cast<double>(UpperBox + Input_RenkoBoxSize.GetFloat()), ValueFormat))
+				if (sc.FormattedEvaluateUsingDoubles(HigherPrice, ValueFormat, GREATER_EQUAL_OPERATOR, UpperBox + Input_RenkoBoxSize.GetDouble(), ValueFormat))
 					NewEntry = 1;
 			}
 			else
 			{
 				UpperBox = LowerBox;
-				LowerBox -= Input_RenkoBoxSize.GetFloat();
-				LowerBox = static_cast<float>(sc.RoundToTickSize(LowerBox, Input_RenkoBoxSize.GetFloat()));
+				LowerBox -= static_cast<t_ChartArrayDataType>(Input_RenkoBoxSize.GetDouble());
+				LowerBox = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(static_cast<double>(LowerBox), Input_RenkoBoxSize.GetDouble()));
 
 				NewLast = LowerBox;
 				NewOtherBound = UpperBox;
 
-				if (sc.FormattedEvaluateUsingDoubles(static_cast<double>(LowerPrice), ValueFormat, LESS_EQUAL_OPERATOR, static_cast<double>(LowerBox - Input_RenkoBoxSize.GetFloat()), ValueFormat))
+				if (sc.FormattedEvaluateUsingDoubles(LowerPrice, ValueFormat, LESS_EQUAL_OPERATOR, LowerBox - Input_RenkoBoxSize.GetDouble(), ValueFormat))
 					NewEntry = 1;
 			}
 
 			Subgraph_Low[NewBoxIndex] = LowerBox;
 			Subgraph_High[NewBoxIndex] = UpperBox;
 			Subgraph_RenkoLast[NewBoxIndex] = NewLast;
-			Subgraph_RenkoUpDownTrend[NewBoxIndex] = static_cast<float>(UpperOrLowerTrend);
+			Subgraph_RenkoUpDownTrend[NewBoxIndex] = static_cast<t_ChartArrayDataType>(UpperOrLowerTrend);
 			if (UpperOrLowerTrend == 1)
 			{
 				Subgraph_Open[NewBoxIndex] = LowerBox;
@@ -3336,7 +3336,7 @@ SCSFExport scsf_RelativeVigorIndex1(SCStudyInterfaceRef sc)
 
 	sc.DataStartIndex = max(Input_SmoothedRVILength.GetInt(), Input_SignalLength.GetInt()) - 1;
 
-	float BarRange = (sc.High[sc.Index] - sc.Low[sc.Index]);
+	t_ChartArrayDataType BarRange = (sc.High[sc.Index] - sc.Low[sc.Index]);
 	if (BarRange != 0)
 		Subgraph_RVI[sc.Index] = (sc.Close[sc.Index] - sc.Open[sc.Index]) / BarRange;
 	else
@@ -3345,7 +3345,7 @@ SCSFExport scsf_RelativeVigorIndex1(SCStudyInterfaceRef sc)
 	sc.MovingAverage(Subgraph_RVI, Subgraph_SmoothedRVI, Input_SmoothedRVIAvgType.GetMovAvgType(), Input_SmoothedRVILength.GetInt());
 	sc.MovingAverage(Subgraph_RVI, Subgraph_Signal, Input_SignalAvgType.GetMovAvgType(), Input_SignalLength.GetInt());
 
-	float OffsetPercent = Input_OffsetPercentInput.GetFloat() * 0.01f;
+	t_ChartArrayDataType OffsetPercent = Input_OffsetPercentInput.GetFloat() * 0.01f;
 
 	if (sc.CrossOver(Subgraph_SmoothedRVI, Subgraph_Signal) == CROSS_FROM_BOTTOM)
 	{
@@ -3442,7 +3442,7 @@ SCSFExport scsf_RelativeVigorIndex2(SCStudyInterfaceRef sc)
 
 	Array_HighLowAvg[sc.Index] = ((sc.High[sc.Index - 3] - sc.Low[sc.Index - 3]) + 2 * (sc.High[sc.Index - 2] - sc.Low[sc.Index - 2]) + 2 * (sc.High[sc.Index - 1] - sc.Low[sc.Index - 1]) + (sc.High[sc.Index] - sc.Low[sc.Index])) / 6;
 
-	float BarRange = (sc.High[sc.Index] - sc.Low[sc.Index]);
+	t_ChartArrayDataType BarRange = (sc.High[sc.Index] - sc.Low[sc.Index]);
 	if (BarRange != 0)
 		Subgraph_RVI[sc.Index] = (sc.Close[sc.Index] - sc.Open[sc.Index]) / BarRange;
 	else
@@ -3458,7 +3458,7 @@ SCSFExport scsf_RelativeVigorIndex2(SCStudyInterfaceRef sc)
 
 	Subgraph_Signal[sc.Index] = (Subgraph_SmoothedRVI[sc.Index - 3] + 2 * Subgraph_SmoothedRVI[sc.Index - 2] + 2 * Subgraph_SmoothedRVI[sc.Index - 1] + Subgraph_SmoothedRVI[sc.Index]) / 6;
 
-	float OffsetPercent = Input_OffsetPercentInput.GetFloat() * 0.01f;
+	t_ChartArrayDataType OffsetPercent = Input_OffsetPercentInput.GetFloat() * 0.01f;
 
 	if (sc.CrossOver(Subgraph_SmoothedRVI, Subgraph_Signal) == CROSS_FROM_BOTTOM)
 	{
@@ -3482,15 +3482,14 @@ SCSFExport scsf_RelativeVigorIndex2(SCStudyInterfaceRef sc)
 /*==========================================================================*/
 SCSFExport scsf_GetStudyPersistentVariableFromChartExample(SCStudyInterfaceRef sc)
 {
-	SCInputRef  Input_ChartStudyReference = sc.Input[0];
+	SCInputRef Input_ChartStudyReference = sc.Input[0];
 
 	if (sc.SetDefaults)
 	{
 		// Set the configuration and defaults
 
 		sc.GraphName = "Get Study Persistent Variable from Chart Example";
-		sc.AutoLoop = 1;
-		
+		sc.AutoLoop = 1;		
 
 		Input_ChartStudyReference.Name = "Chart Study Reference";
 		Input_ChartStudyReference.SetChartStudyValues(1, 0);
@@ -3498,15 +3497,15 @@ SCSFExport scsf_GetStudyPersistentVariableFromChartExample(SCStudyInterfaceRef s
 		return;
 	}
 
-	//Set persistent float variable with a value of 100 using integer key 1.
-	float& r_PersistentFloat = sc.GetPersistentFloat(1);
-	r_PersistentFloat = 100;
+	//Set persistent double variable with a value of 100 using integer key 1.
+	double& r_PersistentDouble = sc.GetPersistentDouble(1);
+	r_PersistentDouble = 100;
 
 	// Get a reference to a persistent variable with key value 1 in the chart
 	// and study specified by the "Chart Study Reference" input. Assuming the 
 	// "Chart Study Reference" input is referencing this particular chart and 
 	// study instance, then this function will return 100.
-	const float PersistentValue = sc.GetPersistentFloatFromChartStudy(Input_ChartStudyReference.GetChartNumber(), Input_ChartStudyReference.GetStudyID(), 1);
+	const double PersistentValue = sc.GetPersistentDoubleFromChartStudy(Input_ChartStudyReference.GetChartNumber(), Input_ChartStudyReference.GetStudyID(), 1);
 
 	if (sc.Index == sc.ArraySize - 1)
 	{
@@ -3544,8 +3543,11 @@ SCSFExport scsf_ResetScalesExample(SCStudyInterfaceRef sc)
 /*==========================================================================*/
 SCSFExport scsf_BidAndAskPrices(SCStudyInterfaceRef sc)
 {
+	SCInputRef Input_UseCurrentBidAskPricesForLastBar = sc.Input[0];
+
 	SCSubgraphRef Subgraph_BidPrices = sc.Subgraph[0];
 	SCSubgraphRef Subgraph_AskPrices = sc.Subgraph[1];
+
 
 	if (sc.SetDefaults)
 	{
@@ -3553,14 +3555,16 @@ SCSFExport scsf_BidAndAskPrices(SCStudyInterfaceRef sc)
 		
 		sc.GraphName = "Bid & Ask Prices";
 		
-		sc.StudyDescription = "This study requires 1-tick data in the intraday data file.";
+		sc.StudyDescription = "This study requires 1-tick data in the Intraday data file.";
 		
-		sc.AutoLoop = 1;
-		sc.MaintainAdditionalChartDataArrays = 1;
-		
-		
+		sc.AutoLoop = 0;
+		sc.MaintainAdditionalChartDataArrays = 1;		
 
 		sc.GraphRegion = 0;
+
+		Input_UseCurrentBidAskPricesForLastBar.Name = "Use Current Bid Ask Prices for Last Bar";
+		Input_UseCurrentBidAskPricesForLastBar.SetYesNo(true);
+
 
 		Subgraph_BidPrices.Name = "Bid";
 		Subgraph_BidPrices.DrawStyle = DRAWSTYLE_LINE;
@@ -3574,18 +3578,23 @@ SCSFExport scsf_BidAndAskPrices(SCStudyInterfaceRef sc)
 
 		return;
 	}
-	
-	
-	// Do data processing
-	if ((sc.Index  < sc.ArraySize -1) || sc.IsReplayRunning())
+
+	for (int BarIndex = sc.UpdateStartIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		Subgraph_BidPrices[sc.Index] = sc.BaseData[SC_BID_PRICE][sc.Index];
-		Subgraph_AskPrices[sc.Index] = sc.BaseData[SC_ASK_PRICE][sc.Index];
-	}
-	else
-	{
-		Subgraph_BidPrices[sc.Index] = sc.Bid;
-		Subgraph_AskPrices[sc.Index] = sc.Ask;
+		bool IsLastBar = (BarIndex == sc.ArraySize - 1);
+
+
+		// Do data processing
+		if (!IsLastBar || !Input_UseCurrentBidAskPricesForLastBar.GetYesNo() || sc.IsReplayRunning())
+		{
+			Subgraph_BidPrices[BarIndex] = sc.BaseData[SC_BID_PRICE][BarIndex];
+			Subgraph_AskPrices[BarIndex] = sc.BaseData[SC_ASK_PRICE][BarIndex];
+		}
+		else
+		{
+			Subgraph_BidPrices[BarIndex] = sc.SymbolData->Bid;
+			Subgraph_AskPrices[BarIndex] = sc.SymbolData->Ask;
+		}
 	}
 }
 
@@ -3706,12 +3715,12 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 		Input_Period.SetIntLimits(1, 10000);
 
 		Input_StdDev1.Name = "Standard Deviation Level 1";
-		Input_StdDev1.SetFloat(1.618f);
-		Input_StdDev1.SetFloatLimits(0, 1000);
+		Input_StdDev1.SetDouble(1.618);
+		Input_StdDev1.SetDoubleLimits(0, 1000);
 
 		Input_StdDev2.Name = "Standard Deviation Level 2";
-		Input_StdDev2.SetFloat(2.0);
-		Input_StdDev2.SetFloatLimits(0, 1000);
+		Input_StdDev2.SetDouble(2.0);
+		Input_StdDev2.SetDoubleLimits(0, 1000);
 
 		Input_Redraw.Name = "Use Redraw";
 		Input_Redraw.SetYesNo(1);
@@ -3764,8 +3773,8 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 	};
 
 
-	int&  lastIndex = sc.GetPersistentInt(1);
-	int&  nn        = sc.GetPersistentInt(2);
+	int&  r_lastIndex = sc.GetPersistentInt(1);
+	int&  r_nn        = sc.GetPersistentInt(2);
 	s_PRCData *p_PRCMemory = (s_PRCData *) sc.GetPersistentPointer(1);
 
 	if (sc.LastCallToFunction)
@@ -3783,7 +3792,7 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 
 	if (sc.Index == 0)
 	{
-		lastIndex = -1;
+		r_lastIndex = -1;
 		sc.ValueFormat = sc.BaseGraphValueFormat;
 
 		if (p_PRCMemory != 0)
@@ -3800,11 +3809,11 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 		// set up static vars
 		s_PRCData& PRCData = *p_PRCMemory;
 
-		nn = Input_PolyDegree.GetInt() + 1;
+		r_nn = Input_PolyDegree.GetInt() + 1;
 
 		//----------------------sx------------
 		PRCData.sx[1] = Input_Period.GetInt() + 1;
-		for(int i=1;i<=nn*2-2;i++) {
+		for(int i=1;i<=r_nn*2-2;i++) {
 			double sum = 0.0;
 			for(int n=0;n<=Input_Period.GetInt();n++) {
 				sum+=pow(static_cast<double>(n),i);
@@ -3818,9 +3827,9 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 		return;
 
 	// erase old data on new bar
-	if (sc.Index != lastIndex)
+	if (sc.Index != r_lastIndex)
 	{
-		lastIndex = sc.Index;
+		r_lastIndex = sc.Index;
 		if (Input_Redraw.GetYesNo())
 		{
 			Subgraph_Fx[sc.Index-Input_Period.GetInt()-1] = 0;
@@ -3838,7 +3847,7 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 	s_PRCData& PRCData = *p_PRCMemory;
 
 	//----------------------syx-----------
-	for(int i=1;i<=nn;i++) {
+	for(int i=1;i<=r_nn;i++) {
 		double sum=0.0;
 		for(int n=0;n<=Input_Period.GetInt();n++) {
 			if(i==1) sum+=sc.Close[sc.Index-n];
@@ -3847,17 +3856,17 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 		PRCData.b[i]=sum;
 	} 
 	//===============Matrix===============
-	for(int j=1;j<=nn;j++) {
-		for(int i=1; i<=nn; i++)	{
+	for(int j=1;j<=r_nn;j++) {
+		for(int i=1; i<=r_nn; i++)	{
 			int k=i+j-1;
 			PRCData.ai[i][j]=PRCData.sx[k];  // reset ai matrix
 		}
 	}  
 	//===============Gauss================
-	for(int k=1; k<=nn-1; k++) {
+	for(int k=1; k<=r_nn-1; k++) {
 		int    l=0;
 		double m=0.0;
-		for(int i=k; i<=nn; i++) {
+		for(int i=k; i<=r_nn; i++) {
 			if(abs(PRCData.ai[i][k])>m) {
 				m=abs(PRCData.ai[i][k]);
 				l=i;
@@ -3866,7 +3875,7 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 		if(l==0) return;   
 		if (l!=k)	{
 			double tt = 0.0;
-			for(int j=1; j<=nn; j++)	{
+			for(int j=1; j<=r_nn; j++)	{
 				tt=PRCData.ai[k][j];
 				PRCData.ai[k][j]=PRCData.ai[l][j];
 				PRCData.ai[l][j]=tt;
@@ -3875,19 +3884,19 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 			PRCData.b[k]=PRCData.b[l];
 			PRCData.b[l]=tt;
 		}  
-		for(int i=k+1;i<=nn;i++) {
+		for(int i=k+1;i<=r_nn;i++) {
 			double qq=PRCData.ai[i][k]/PRCData.ai[k][k];
-			for(int j=1;j<=nn;j++) {
+			for(int j=1;j<=r_nn;j++) {
 				if(j==k) PRCData.ai[i][j]=0;
 				else PRCData.ai[i][j]=PRCData.ai[i][j]-qq*PRCData.ai[k][j];
 			}
 			PRCData.b[i]=PRCData.b[i]-qq*PRCData.b[k];
 		}
 	}  
-	PRCData.x[nn]=PRCData.b[nn]/PRCData.ai[nn][nn];
-	for(int i=nn-1;i>=1;i--)	{
+	PRCData.x[r_nn]=PRCData.b[r_nn]/PRCData.ai[r_nn][r_nn];
+	for(int i=r_nn-1;i>=1;i--)	{
 		double tt=0.0;
-		for(int j=1;j<=nn-i;j++) {
+		for(int j=1;j<=r_nn-i;j++) {
 			tt=tt+PRCData.ai[i][i+j]*PRCData.x[i+j];
 			PRCData.x[i]=(1/PRCData.ai[i][i])*(PRCData.b[i]-tt);
 		}
@@ -3899,7 +3908,7 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 			sum+=PRCData.x[k+1]*pow(static_cast<double>(n),k);
 		}
 		if (n==0 || Input_Redraw.GetYesNo())
-			Subgraph_Fx[sc.Index-n] = static_cast<float>(PRCData.x[1]+sum);
+			Subgraph_Fx[sc.Index-n] = static_cast<t_ChartArrayDataType>(PRCData.x[1]+sum);
 	} 
 	//-------------------Std--------------
 	double sq=0.0, sq1=0.0, sq2=0.0;
@@ -3907,16 +3916,16 @@ SCSFExport scsf_PolynomialRegressionChannel(SCStudyInterfaceRef sc)
 		sq+=pow(sc.Close[sc.Index-n]-Subgraph_Fx[sc.Index-n],2);
 	}
 	sq=sqrt(sq/(Input_Period.GetInt()+1));
-	sq1=sq*Input_StdDev1.GetFloat();
-	sq2=sq*Input_StdDev2.GetFloat();
+	sq1=sq*Input_StdDev1.GetDouble();
+	sq2=sq*Input_StdDev2.GetDouble();
 
 	for(int n=0;n<=Input_Period.GetInt();n++) {
 		if (n==0 || Input_Redraw.GetYesNo())
 		{
-			Subgraph_Upper1[sc.Index-n] = static_cast<float>(Subgraph_Fx[sc.Index-n]+sq1);
-			Subgraph_Lower1[sc.Index-n] = static_cast<float>(Subgraph_Fx[sc.Index-n]-sq1);
-			Subgraph_Upper2[sc.Index-n] = static_cast<float>(Subgraph_Fx[sc.Index-n]+sq2);
-			Subgraph_Lower2[sc.Index-n] = static_cast<float>(Subgraph_Fx[sc.Index-n]-sq2);
+			Subgraph_Upper1[sc.Index-n] = static_cast<t_ChartArrayDataType>(Subgraph_Fx[sc.Index-n]+sq1);
+			Subgraph_Lower1[sc.Index-n] = static_cast<t_ChartArrayDataType>(Subgraph_Fx[sc.Index-n]-sq1);
+			Subgraph_Upper2[sc.Index-n] = static_cast<t_ChartArrayDataType>(Subgraph_Fx[sc.Index-n]+sq2);
+			Subgraph_Lower2[sc.Index-n] = static_cast<t_ChartArrayDataType>(Subgraph_Fx[sc.Index-n]-sq2);
 		}
 	}
 }
@@ -4100,7 +4109,7 @@ SCSFExport scsf_SymbolDisplay(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	SCString& PriorTextToDisplay = sc.GetPersistentSCString(1);
+	SCString& r_PriorTextToDisplay = sc.GetPersistentSCString(1);
 
 	SCString SymbolDescription;
 	sc.GetSymbolDescription(SymbolDescription);
@@ -4122,12 +4131,12 @@ SCSFExport scsf_SymbolDisplay(SCStudyInterfaceRef sc)
 		TextToDisplay += sc.TradeAndCurrentQuoteSymbol;
 	}
 
-	bool TextHasChanged = PriorTextToDisplay != TextToDisplay;
+	bool TextHasChanged = r_PriorTextToDisplay != TextToDisplay;
 
 	if (!TextHasChanged && !sc.IsFullRecalculation && !sc.LastCallToFunction)
 		return;
 
-	PriorTextToDisplay = TextToDisplay;
+	r_PriorTextToDisplay = TextToDisplay;
 
 	int HorizontalPosition = Input_HorizontalPosition.GetInt();
 	int VerticalPosition = Input_VerticalPosition.GetInt();
@@ -4198,7 +4207,7 @@ SCSFExport scsf_BarOrDailyPriceChangeDisplay(SCStudyInterfaceRef sc)
 	if (sc.ArraySize <= 1)
 		return;
 
-	SCString& PriorTextToDisplay = sc.GetPersistentSCString(1);
+	SCString& r_PriorTextToDisplay = sc.GetPersistentSCString(1);
 
 	double PriceChange = 0.0;
 
@@ -4221,12 +4230,12 @@ SCSFExport scsf_BarOrDailyPriceChangeDisplay(SCStudyInterfaceRef sc)
 
 	const SCString TextToDisplay = sc.FormatGraphValue(PriceChange, sc.BaseGraphValueFormat);
 
-	bool TextHasChanged = PriorTextToDisplay != TextToDisplay;
+	bool TextHasChanged = r_PriorTextToDisplay != TextToDisplay;
 
 	if (!TextHasChanged && !sc.IsFullRecalculation && !sc.LastCallToFunction)
 		return;
 
-	PriorTextToDisplay = TextToDisplay;
+	r_PriorTextToDisplay = TextToDisplay;
 
 	int HorizontalPosition = Input_HorizontalPosition.GetInt();
 	int VerticalPosition = Input_VerticalPosition.GetInt();
@@ -4326,11 +4335,11 @@ SCSFExport scsf_TimeAndSalesIterationExample(SCStudyInterfaceRef sc)
 
 	//This code depends upon manual looping being set
 	
-	int64_t& LastProcessedSequence = sc.GetPersistentInt64(1);
+	int64_t& r_LastProcessedSequence = sc.GetPersistentInt64(1);
 
 	//reset the sequence number on a full recalculation so we start fresh for each full recalculation.
 	if (sc.IsFullRecalculation && sc.UpdateStartIndex == 0)
-		LastProcessedSequence = 0;
+		r_LastProcessedSequence = 0;
 
 	// Get the Time and Sales
 	c_SCTimeAndSalesArray TimeSales;
@@ -4339,25 +4348,25 @@ SCSFExport scsf_TimeAndSalesIterationExample(SCStudyInterfaceRef sc)
 		return;  // No Time and Sales data available for the symbol
 
 	//Set the initial sequence number
-	if (LastProcessedSequence == 0)
-		LastProcessedSequence = TimeSales[TimeSales.Size() - 1].Sequence;
+	if (r_LastProcessedSequence == 0)
+		r_LastProcessedSequence = TimeSales[TimeSales.Size() - 1].Sequence;
 
 	// Loop through the Time and Sales.
-	for (int TSIndex = 0; TSIndex < TimeSales.Size(); ++TSIndex)
+	for (unsigned int TSIndex = 0; TSIndex < TimeSales.Size(); ++TSIndex)
 	{
 		//do not reprocess previously processed sequence numbers.
-		if (TimeSales[TSIndex].Sequence <= LastProcessedSequence)
+		if (TimeSales[TSIndex].Sequence <= r_LastProcessedSequence)
 			continue;
 
-		LastProcessedSequence = TimeSales[TSIndex].Sequence;
+		r_LastProcessedSequence = TimeSales[TSIndex].Sequence;
 			
 		//only interested in trade records
 		if (TimeSales[TSIndex].Type == SC_TS_BID || TimeSales[TSIndex].Type == SC_TS_ASK)
 		{
 
-			float TradePrice = TimeSales[TSIndex].Price;
-			float BidPrice = TimeSales[TSIndex].Bid;
-			float AskPrice = TimeSales[TSIndex].Ask;
+			double TradePrice = TimeSales[TSIndex].GetPrice();
+			double BidPrice = TimeSales[TSIndex].GetBid();
+			double AskPrice = TimeSales[TSIndex].GetAsk();
 
 			SCDateTime RecordAdjustedDateTime = TimeSales[TSIndex].DateTime;
 			// Apply the time zone offset for the chart. This will result in the actual date-time of the record in the charts time zone.
@@ -4452,8 +4461,8 @@ SCSFExport scsf_StudySubgraphDailyHighLow(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	float& r_CurrentDailyHigh = sc.GetPersistentFloat(1);
-	float& r_CurrentDailyLow = sc.GetPersistentFloat(2);
+	double& r_CurrentDailyHigh = sc.GetPersistentDouble(1);
+	double& r_CurrentDailyLow = sc.GetPersistentDouble(2);
 
 	//Loop
 	for (int BarIndex = sc.UpdateStartIndex; BarIndex < sc.ArraySize; BarIndex++ )
@@ -4489,8 +4498,8 @@ SCSFExport scsf_StudySubgraphDailyHighLow(SCStudyInterfaceRef sc)
 		if (r_CurrentDailyLow == 0 || r_CurrentDailyLow > StudySubgraph[BarIndex])
 			r_CurrentDailyLow = StudySubgraph[BarIndex];
 
-		Subgraph_HighOfDay[BarIndex] = r_CurrentDailyHigh;
-		Subgraph_LowOfDay[BarIndex] = r_CurrentDailyLow;
+		Subgraph_HighOfDay[BarIndex] = static_cast<t_ChartArrayDataType>(r_CurrentDailyHigh);
+		Subgraph_LowOfDay[BarIndex] = static_cast<t_ChartArrayDataType>(r_CurrentDailyLow);
 	}
 }
 
@@ -4547,7 +4556,7 @@ SCSFExport scsf_TimeSeriesForecast(SCStudyInterfaceRef sc)
 	double Sum2 = SumBars * SumY;
 	double Num1 = CalculationLength*Sum1 - Sum2;
 	double Num2 = SumBars*SumBars - CalculationLength*SumSqrBars;
-	Array_LinearRegressionSlope[sc.Index] = static_cast<float>(Num1 / Num2);
+	Array_LinearRegressionSlope[sc.Index] = static_cast<t_ChartArrayDataType>(Num1 / Num2);
 
 	sc.LinearRegressionIndicator(sc.BaseData[Input_Data.GetInputDataIndex()], Array_LinearRegressionIndicator, CalculationLength);
 
@@ -4607,7 +4616,7 @@ SCSFExport scsf_ExtendClosesUntilFutureIntersection(SCStudyInterfaceRef sc)
 	if (!IsNewDay)
 		return;
 
-	const float ClosePriceOfPriorBar = sc.Close[sc.Index - 1];
+	const t_ChartArrayDataType ClosePriceOfPriorBar = sc.Close[sc.Index - 1];
 	const char* NameLabelString = Input_NameLabel.GetString();
 
 	bool DisplayNameLabel = false;
@@ -4738,17 +4747,17 @@ SCSFExport scsf_ExtendBarGapUntilFutureIntersection(SCStudyInterfaceRef sc)
 	if (sc.Index == 0)
 		return;
 
-	float ExtendPrice = 0.0;
+	t_ChartArrayDataType ExtendPrice = 0.0;
 
 	if (!Input_CompareToOpentoCloseRangeOnly.GetYesNo())
 	{
 		//Check for up gap
-		if (sc.FormattedEvaluate(sc.High[sc.Index - 1], sc.BaseGraphValueFormat, LESS_OPERATOR, sc.Low[sc.Index], sc.BaseGraphValueFormat))
+		if (sc.FormattedEvaluateUsingDoubles(sc.High[sc.Index - 1], sc.BaseGraphValueFormat, LESS_OPERATOR, sc.Low[sc.Index], sc.BaseGraphValueFormat))
 		{
 			ExtendPrice = sc.High[sc.Index - 1];
 		}
 		//Check for  down gap
-		else if (sc.FormattedEvaluate(sc.Low[sc.Index - 1], sc.BaseGraphValueFormat, GREATER_OPERATOR, sc.High[sc.Index], sc.BaseGraphValueFormat))
+		else if (sc.FormattedEvaluateUsingDoubles(sc.Low[sc.Index - 1], sc.BaseGraphValueFormat, GREATER_OPERATOR, sc.High[sc.Index], sc.BaseGraphValueFormat))
 		{
 			ExtendPrice = sc.Low[sc.Index - 1];
 		}
@@ -4759,18 +4768,18 @@ SCSFExport scsf_ExtendBarGapUntilFutureIntersection(SCStudyInterfaceRef sc)
 	}
 	else
 	{
-		float PriorMaxValue = max(sc.Open[sc.Index - 1], sc.Close[sc.Index - 1]);
-		float PriorMinValue = min(sc.Open[sc.Index - 1], sc.Close[sc.Index - 1]);
-		float MaxValue = max(sc.Open[sc.Index], sc.Close[sc.Index]);
-		float MinValue = min(sc.Open[sc.Index], sc.Close[sc.Index]);
+		t_ChartArrayDataType PriorMaxValue = max(sc.Open[sc.Index - 1], sc.Close[sc.Index - 1]);
+		t_ChartArrayDataType PriorMinValue = min(sc.Open[sc.Index - 1], sc.Close[sc.Index - 1]);
+		t_ChartArrayDataType MaxValue = max(sc.Open[sc.Index], sc.Close[sc.Index]);
+		t_ChartArrayDataType MinValue = min(sc.Open[sc.Index], sc.Close[sc.Index]);
 
 		//Check for up gap
-		if (sc.FormattedEvaluate(PriorMaxValue, sc.BaseGraphValueFormat, LESS_OPERATOR, MinValue, sc.BaseGraphValueFormat))
+		if (sc.FormattedEvaluateUsingDoubles(PriorMaxValue, sc.BaseGraphValueFormat, LESS_OPERATOR, MinValue, sc.BaseGraphValueFormat))
 		{
 			ExtendPrice = PriorMaxValue;
 		}
 		//Check for  down gap
-		else if (sc.FormattedEvaluate(PriorMinValue, sc.BaseGraphValueFormat, GREATER_OPERATOR, MaxValue, sc.BaseGraphValueFormat))
+		else if (sc.FormattedEvaluateUsingDoubles(PriorMinValue, sc.BaseGraphValueFormat, GREATER_OPERATOR, MaxValue, sc.BaseGraphValueFormat))
 		{
 			ExtendPrice = PriorMinValue;
 		}
@@ -4828,8 +4837,8 @@ SCSFExport scsf_MarketDepthPullingStackingValuesExample(SCStudyInterfaceRef sc)
 
 
 	//The following two functions will return 0 if there is no pulling and stacking value at the specified price
-	Subgraph_BidPullingStacking[sc.ArraySize - 1] = static_cast<float>(sc.GetBidMarketDepthStackPullValueAtPrice(sc.Bid));
-	Subgraph_AskPullingStacking[sc.ArraySize - 1] = static_cast<float>(sc.GetAskMarketDepthStackPullValueAtPrice(sc.Ask));
+	Subgraph_BidPullingStacking[sc.ArraySize - 1] = static_cast<t_ChartArrayDataType>(sc.GetBidMarketDepthStackPullValueAtPrice(sc.SymbolData->Bid));
+	Subgraph_AskPullingStacking[sc.ArraySize - 1] = static_cast<t_ChartArrayDataType>(sc.GetAskMarketDepthStackPullValueAtPrice(sc.SymbolData->Ask));
 }
 
 /*==========================================================================*/
@@ -5085,11 +5094,11 @@ SCSFExport scsf_MACDBollingerBandsImproved(SCStudyInterfaceRef sc)
 
 	sc.MovingAverage(Subgraph_MACD.Arrays[6], Subgraph_MACD.Arrays[7], Input_MovingAverageType.GetMovAvgType(), Input_MACDLength.GetInt());
 
-	float MovAvgAbsValMACDDiff = Subgraph_MACD.Arrays[7][sc.Index];
+	t_ChartArrayDataType MovAvgAbsValMACDDiff = Subgraph_MACD.Arrays[7][sc.Index];
 
 	sc.StdDeviation(Subgraph_MACD.Arrays[6], Subgraph_MACD.Arrays[8], Input_MACDLength.GetInt());
 
-	float StdDevAbsValMACDDiff = Subgraph_MACD.Arrays[8][sc.Index];
+	t_ChartArrayDataType StdDevAbsValMACDDiff = Subgraph_MACD.Arrays[8][sc.Index];
 
 	Subgraph_TopBand[sc.Index] = Subgraph_MovAvgOfMACD[sc.Index] + MovAvgAbsValMACDDiff + Input_NumberOfStdDevs.GetInt()*StdDevAbsValMACDDiff;
 	Subgraph_BottomBand[sc.Index] = Subgraph_MovAvgOfMACD[sc.Index] - MovAvgAbsValMACDDiff - Input_NumberOfStdDevs.GetInt()*StdDevAbsValMACDDiff;
@@ -5172,7 +5181,7 @@ SCSFExport scsf_MACDBollingerBandsStandard(SCStudyInterfaceRef sc)
 	Subgraph_MovAvgOfMACD[sc.Index] = Subgraph_MACD.Arrays[2][sc.Index];
 
 	sc.StdDeviation(Subgraph_MACD, Subgraph_MACD.Arrays[6], Input_MACDLength.GetInt());
-	float StdDevOfMACD = Subgraph_MACD.Arrays[6][sc.Index];
+	t_ChartArrayDataType StdDevOfMACD = Subgraph_MACD.Arrays[6][sc.Index];
 
 	Subgraph_TopBand[sc.Index] = Subgraph_MovAvgOfMACD[sc.Index] + Input_NumberOfStdDevs.GetInt()*StdDevOfMACD;
 	Subgraph_BottomBand[sc.Index] = Subgraph_MovAvgOfMACD[sc.Index] - Input_NumberOfStdDevs.GetInt()*StdDevOfMACD;
@@ -5230,7 +5239,7 @@ SCSFExport scsf_GreatestSwingValue(SCStudyInterfaceRef sc)
 	}
 
 	int Length = Input_Length.GetInt();
-	float Multiplier = Input_Multiplier.GetFloat();
+	t_ChartArrayDataType Multiplier = Input_Multiplier.GetFloat();
 
 	sc.DataStartIndex = Input_Length.GetInt() - 1;
 
@@ -5558,10 +5567,10 @@ SCSFExport scsf_DeMarkerOscillatorTypeI(SCStudyInterfaceRef sc)
 	if (sc.Index >= Input_DeMLength1.GetInt())
 	{
 		// Compute Max DeMarker I and Min Demarker I.
-		float High = sc.BaseData[Input_InputDataHigh.GetInputDataIndex()][sc.Index];
-		float PrevHigh = sc.BaseData[Input_InputDataHigh.GetInputDataIndex()][sc.Index - Input_DeMLength1.GetInt()];
-		float Low = sc.BaseData[Input_InputDataLow.GetInputDataIndex()][sc.Index];
-		float PrevLow = sc.BaseData[Input_InputDataLow.GetInputDataIndex()][sc.Index - Input_DeMLength1.GetInt()];
+		t_ChartArrayDataType High = sc.BaseData[Input_InputDataHigh.GetInputDataIndex()][sc.Index];
+		t_ChartArrayDataType PrevHigh = sc.BaseData[Input_InputDataHigh.GetInputDataIndex()][sc.Index - Input_DeMLength1.GetInt()];
+		t_ChartArrayDataType Low = sc.BaseData[Input_InputDataLow.GetInputDataIndex()][sc.Index];
+		t_ChartArrayDataType PrevLow = sc.BaseData[Input_InputDataLow.GetInputDataIndex()][sc.Index - Input_DeMLength1.GetInt()];
 
 		if (High > PrevHigh)
 			Subgraph_DeMaxI[sc.Index] = High - PrevHigh;
@@ -5573,8 +5582,8 @@ SCSFExport scsf_DeMarkerOscillatorTypeI(SCStudyInterfaceRef sc)
 	if (sc.Index > 0)
 	{
 		// Compute DeM-I.
-		float SumDeMaxI = 0.0f;
-		float SumDeMinI = 0.0f;
+		t_ChartArrayDataType SumDeMaxI = 0.0f;
+		t_ChartArrayDataType SumDeMinI = 0.0f;
 
 		for (int Index = sc.Index - Input_DeMLength2.GetInt() + 1; Index <= sc.Index; Index++)
 		{
@@ -5656,7 +5665,7 @@ SCSFExport scsf_DeMarkerOscillatorTypeI(SCStudyInterfaceRef sc)
 				Subgraph_DurationExceededOversold[sc.Index] =
 					Subgraph_DeMI[sc.Index] - (Input_OffsetPercentage.GetFloat() / 100.0f) *
 					Subgraph_DeMI[sc.Index];
-				float MyNum = Subgraph_DurationExceededOversold[sc.Index];
+				t_ChartArrayDataType MyNum = Subgraph_DurationExceededOversold[sc.Index];
 			}
 		}
 
@@ -5813,10 +5822,10 @@ SCSFExport scsf_DeMarkerOscillatorTypeII(SCStudyInterfaceRef sc)
 	if (sc.Index >= Input_DeMLength1.GetInt())
 	{
 		// Compute Max DeMarker II and Min Demarker II.
-		float High = sc.BaseData[Input_InputDataHigh.GetInputDataIndex()][sc.Index];
-		float Low = sc.BaseData[Input_InputDataLow.GetInputDataIndex()][sc.Index];
-		float Close = sc.BaseData[Input_InputDataClose.GetInputDataIndex()][sc.Index];
-		float PrevClose = sc.BaseData[Input_InputDataClose.GetInputDataIndex()][sc.Index - Input_DeMLength1.GetInt()];
+		t_ChartArrayDataType High = sc.BaseData[Input_InputDataHigh.GetInputDataIndex()][sc.Index];
+		t_ChartArrayDataType Low = sc.BaseData[Input_InputDataLow.GetInputDataIndex()][sc.Index];
+		t_ChartArrayDataType Close = sc.BaseData[Input_InputDataClose.GetInputDataIndex()][sc.Index];
+		t_ChartArrayDataType PrevClose = sc.BaseData[Input_InputDataClose.GetInputDataIndex()][sc.Index - Input_DeMLength1.GetInt()];
 
 		if (High - PrevClose + Close - Low > 0)
 			Subgraph_DeMaxII[sc.Index] = High - PrevClose + Close - Low;
@@ -5828,8 +5837,8 @@ SCSFExport scsf_DeMarkerOscillatorTypeII(SCStudyInterfaceRef sc)
 	if (sc.Index > 0)
 	{
 		// Compute DeM-II.
-		float SumDeMaxII = 0.0f;
-		float SumDeMinII = 0.0f;
+		t_ChartArrayDataType SumDeMaxII = 0.0f;
+		t_ChartArrayDataType SumDeMinII = 0.0f;
 
 		for (int Index = sc.Index - Input_DeMLength2.GetInt() + 1; Index <= sc.Index; Index++)
 		{
@@ -6068,8 +6077,8 @@ SCSFExport scsf_CyberCycle(SCStudyInterfaceRef sc)
 
 	sc.CyberCycle(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Array_SmoothedData, Subgraph_CC, sc.Index, Input_Length.GetInt());
 
-	float lag = static_cast<float>(Input_Lag.GetInt());
-	float b = 1 / (lag + 1);
+	t_ChartArrayDataType lag = static_cast<t_ChartArrayDataType>(Input_Lag.GetInt());
+	t_ChartArrayDataType b = 1 / (lag + 1);
 
 	Subgraph_Trigger[sc.Index] = b * Subgraph_CC[sc.Index] + (1 - b) * Subgraph_Trigger[sc.Index - 1];
 
@@ -6134,15 +6143,15 @@ SCSFExport scsf_StochasticCyberCycle(SCStudyInterfaceRef sc)
 	sc.CyberCycle(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Array_SmoothedData, Subgraph_CC, sc.Index, Input_Length.GetInt());
 
 	// Compute Stochastic Cyber Cycle
-	float MaxCC = sc.GetHighest(Subgraph_CC, sc.Index, Input_Length.GetInt());
-	float MinCC = sc.GetLowest(Subgraph_CC, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MaxCC = sc.GetHighest(Subgraph_CC, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MinCC = sc.GetLowest(Subgraph_CC, sc.Index, Input_Length.GetInt());
 
 	if (MaxCC - MinCC != 0.0f)
 		Array_Ratio[sc.Index] = (Subgraph_CC[sc.Index] - MinCC) / (MaxCC - MinCC);
 	else
 		Array_Ratio[sc.Index] = 0.0f;
 
-	float SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
+	t_ChartArrayDataType SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
 
 	Subgraph_SCC[sc.Index] = 2.0f * (SmoothedRatio - 0.5f);
 
@@ -6217,21 +6226,21 @@ SCSFExport scsf_FisherCyberCycle(SCStudyInterfaceRef sc)
 	sc.CyberCycle(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Array_SmoothedData, Subgraph_CC, sc.Index, Input_Length.GetInt());
 
 	// Compute Stochastic Cyber Cycle
-	float MaxCC = sc.GetHighest(Subgraph_CC, sc.Index, Input_Length.GetInt());
-	float MinCC = sc.GetLowest(Subgraph_CC, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MaxCC = sc.GetHighest(Subgraph_CC, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MinCC = sc.GetLowest(Subgraph_CC, sc.Index, Input_Length.GetInt());
 
 	if (MaxCC - MinCC != 0.0f)
 		Array_Ratio[sc.Index] = (Subgraph_CC[sc.Index] - MinCC) / (MaxCC - MinCC);
 	else
 		Array_Ratio[sc.Index] = 0.0f;
 
-	float SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
+	t_ChartArrayDataType SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
 
 	Subgraph_SCC[sc.Index] = 2.0f * (SmoothedRatio - 0.5f);
 
 	// Compute Fisher Cyber Cycle
-	float LogArgument = (1 + 1.98f * (Subgraph_SCC[sc.Index] - 0.5f)) / (1 - 1.98f * (Subgraph_SCC[sc.Index] - 0.5f));
-	float LogArgumentDenom = 1 - 1.98f * (Subgraph_SCC[sc.Index] - 0.5f);
+	t_ChartArrayDataType LogArgument = (1 + 1.98f * (Subgraph_SCC[sc.Index] - 0.5f)) / (1 - 1.98f * (Subgraph_SCC[sc.Index] - 0.5f));
+	t_ChartArrayDataType LogArgumentDenom = 1 - 1.98f * (Subgraph_SCC[sc.Index] - 0.5f);
 
 	const int SelectedIndex = Input_UseAbsoluteValueWhenLogArgumentIsZero.GetYesNo();
 
@@ -6240,7 +6249,7 @@ SCSFExport scsf_FisherCyberCycle(SCStudyInterfaceRef sc)
 	case 0:
 	{
 		if (LogArgument > 0.0f && LogArgumentDenom != 0.0f)
-			Subgraph_FCC[sc.Index] = 0.5f * logf(LogArgument);
+			Subgraph_FCC[sc.Index] = 0.5f * log(LogArgument);
 		else
 			Subgraph_FCC[sc.Index] = 0.0f;
 	}
@@ -6250,7 +6259,7 @@ SCSFExport scsf_FisherCyberCycle(SCStudyInterfaceRef sc)
 	{
 		if (LogArgument != 0.0f && LogArgumentDenom != 0.0f)
 		{
-			Subgraph_FCC[sc.Index] = 0.5f * logf(fabs(LogArgument));
+			Subgraph_FCC[sc.Index] = 0.5f * log(fabs(LogArgument));
 		}
 		else
 			Subgraph_FCC[sc.Index] = 0.0f;
@@ -6309,8 +6318,8 @@ SCSFExport scsf_CGOscillator(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	float Num = 0;
-	float Den = 0;
+	t_ChartArrayDataType Num = 0;
+	t_ChartArrayDataType Den = 0;
 
 	for (int j = 0; j < Input_Length.GetInt(); j++)
 	{
@@ -6318,7 +6327,7 @@ SCSFExport scsf_CGOscillator(SCStudyInterfaceRef sc)
 		Den += sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - j];
 	}
 
-	float Length = static_cast<float>(Input_Length.GetInt());
+	t_ChartArrayDataType Length = static_cast<t_ChartArrayDataType>(Input_Length.GetInt());
 
 	if (Den != 0.0f)
 		Subgraph_CG[sc.Index] = -1.0f * Num / Den + (Length + 1.0f) / 2.0f;
@@ -6384,8 +6393,8 @@ SCSFExport scsf_StochasticCGOscillator(SCStudyInterfaceRef sc)
 
 	// Compute Center of Gravity Oscillator
 
-	float Num = 0;
-	float Den = 0;
+	t_ChartArrayDataType Num = 0;
+	t_ChartArrayDataType Den = 0;
 
 	for (int j = 0; j < Input_Length.GetInt(); j++)
 	{
@@ -6393,7 +6402,7 @@ SCSFExport scsf_StochasticCGOscillator(SCStudyInterfaceRef sc)
 		Den += sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - j];
 	}
 
-	float Length = static_cast<float>(Input_Length.GetInt());
+	t_ChartArrayDataType Length = static_cast<t_ChartArrayDataType>(Input_Length.GetInt());
 
 	if (Den != 0.0f)
 		Subgraph_CG[sc.Index] = -1.0f * Num / Den + (Length + 1.0f) / 2.0f;
@@ -6401,15 +6410,15 @@ SCSFExport scsf_StochasticCGOscillator(SCStudyInterfaceRef sc)
 		Subgraph_CG[sc.Index] = 0.0f;
 
 	// Compute Stochastic Center of Gravity Oscillator
-	float MaxCG = sc.GetHighest(Subgraph_CG, sc.Index, Input_Length.GetInt());
-	float MinCG = sc.GetLowest(Subgraph_CG, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MaxCG = sc.GetHighest(Subgraph_CG, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MinCG = sc.GetLowest(Subgraph_CG, sc.Index, Input_Length.GetInt());
 
 	if (MaxCG - MinCG != 0.0f)
 		Array_Ratio[sc.Index] = (Subgraph_CG[sc.Index] - MinCG) / (MaxCG - MinCG);
 	else
 		Array_Ratio[sc.Index] = 0.0f;
 
-	float SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
+	t_ChartArrayDataType SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
 
 	Subgraph_SCG[sc.Index] = 2.0f * (SmoothedRatio - 0.5f);
 
@@ -6479,8 +6488,8 @@ SCSFExport scsf_FisherCGOscillator(SCStudyInterfaceRef sc)
 	}
 
 	// Compute Center of Gravity Oscillator
-	float Num = 0;
-	float Den = 0;
+	t_ChartArrayDataType Num = 0;
+	t_ChartArrayDataType Den = 0;
 
 	for (int j = 0; j < Input_Length.GetInt(); j++)
 	{
@@ -6488,7 +6497,7 @@ SCSFExport scsf_FisherCGOscillator(SCStudyInterfaceRef sc)
 		Den += sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - j];
 	}
 
-	float Length = static_cast<float>(Input_Length.GetInt());
+	t_ChartArrayDataType Length = static_cast<t_ChartArrayDataType>(Input_Length.GetInt());
 
 	if (Den != 0.0f)
 		Subgraph_CG[sc.Index] = -1.0f * Num / Den + (Length + 1.0f) / 2.0f;
@@ -6496,21 +6505,21 @@ SCSFExport scsf_FisherCGOscillator(SCStudyInterfaceRef sc)
 		Subgraph_CG[sc.Index] = 0.0f;
 
 	// Compute Stochastic Center of Gravity Oscillator
-	float MaxCG = sc.GetHighest(Subgraph_CG, sc.Index, Input_Length.GetInt());
-	float MinCG = sc.GetLowest(Subgraph_CG, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MaxCG = sc.GetHighest(Subgraph_CG, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MinCG = sc.GetLowest(Subgraph_CG, sc.Index, Input_Length.GetInt());
 
 	if (MaxCG - MinCG != 0.0f)
 		Array_Ratio[sc.Index] = (Subgraph_CG[sc.Index] - MinCG) / (MaxCG - MinCG);
 	else
 		Array_Ratio[sc.Index] = 0.0f;
 
-	float SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
+	t_ChartArrayDataType SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
 
 	Subgraph_SCG[sc.Index] = 2.0f * (SmoothedRatio - 0.5f);
 
 	// Compute Fisher Center of Gravity Oscillator
-	float LogArgument = (1 + 1.98f * (Subgraph_SCG[sc.Index] - 0.5f)) / (1 - 1.98f * (Subgraph_SCG[sc.Index] - 0.5f));
-	float LogArgumentDenom = 1 - 1.98f * (Subgraph_SCG[sc.Index] - 0.5f);
+	t_ChartArrayDataType LogArgument = (1 + 1.98f * (Subgraph_SCG[sc.Index] - 0.5f)) / (1 - 1.98f * (Subgraph_SCG[sc.Index] - 0.5f));
+	t_ChartArrayDataType LogArgumentDenom = 1 - 1.98f * (Subgraph_SCG[sc.Index] - 0.5f);
 
 	const int SelectedIndex = Input_UseAbsoluteValueWhenLogArgumentIsZero.GetYesNo();
 
@@ -6519,7 +6528,7 @@ SCSFExport scsf_FisherCGOscillator(SCStudyInterfaceRef sc)
 	case 0:
 	{
 		if (LogArgument > 0.0f && LogArgumentDenom != 0.0f)
-			Subgraph_FCG[sc.Index] = 0.5f * logf(LogArgument);
+			Subgraph_FCG[sc.Index] = 0.5f * log(LogArgument);
 		else
 			Subgraph_FCG[sc.Index] = 0.0f;
 	}
@@ -6529,7 +6538,7 @@ SCSFExport scsf_FisherCGOscillator(SCStudyInterfaceRef sc)
 	{
 		if (LogArgument != 0.0f && LogArgumentDenom != 0.0f)
 		{
-			Subgraph_FCG[sc.Index] = 0.5f * logf(fabs(LogArgument));
+			Subgraph_FCG[sc.Index] = 0.5f * log(fabs(LogArgument));
 		}
 		else
 			Subgraph_FCG[sc.Index] = 0.0f;
@@ -6590,8 +6599,8 @@ SCSFExport scsf_RelativeVigorIndex3(SCStudyInterfaceRef sc)
 
 	Array_HighLowAvg[sc.Index] = ((sc.High[sc.Index - 3] - sc.Low[sc.Index - 3]) + 2 * (sc.High[sc.Index - 2] - sc.Low[sc.Index - 2]) + 2 * (sc.High[sc.Index - 1] - sc.Low[sc.Index - 1]) + (sc.High[sc.Index] - sc.Low[sc.Index])) / 6;
 
-	float Numerator = 0.0f;
-	float Denominator = 0.0f;
+	t_ChartArrayDataType Numerator = 0.0f;
+	t_ChartArrayDataType Denominator = 0.0f;
 
 	for (int i = 0; i < Input_Length.GetInt(); i++)
 	{
@@ -6665,8 +6674,8 @@ SCSFExport scsf_StochasticRelativeVigorIndex3(SCStudyInterfaceRef sc)
 
 	Array_HighLowAvg[sc.Index] = ((sc.High[sc.Index - 3] - sc.Low[sc.Index - 3]) + 2 * (sc.High[sc.Index - 2] - sc.Low[sc.Index - 2]) + 2 * (sc.High[sc.Index - 1] - sc.Low[sc.Index - 1]) + (sc.High[sc.Index] - sc.Low[sc.Index])) / 6;
 
-	float Numerator = 0.0f;
-	float Denominator = 0.0f;
+	t_ChartArrayDataType Numerator = 0.0f;
+	t_ChartArrayDataType Denominator = 0.0f;
 
 	for (int i = 0; i < Input_Length.GetInt(); i++)
 	{
@@ -6680,15 +6689,15 @@ SCSFExport scsf_StochasticRelativeVigorIndex3(SCStudyInterfaceRef sc)
 		Subgraph_RVI[sc.Index] = 0.0f;
 
 	// Compute Stochastic RVI
-	float MaxRVI = sc.GetHighest(Subgraph_RVI, sc.Index, Input_Length.GetInt());
-	float MinRVI = sc.GetLowest(Subgraph_RVI, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MaxRVI = sc.GetHighest(Subgraph_RVI, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MinRVI = sc.GetLowest(Subgraph_RVI, sc.Index, Input_Length.GetInt());
 
 	if (MaxRVI - MinRVI != 0.0f)
 		Array_Ratio[sc.Index] = (Subgraph_RVI[sc.Index] - MinRVI) / (MaxRVI - MinRVI);
 	else
 		Array_Ratio[sc.Index] = 0.0f;
 
-	float SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
+	t_ChartArrayDataType SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
 
 	Subgraph_SRVI[sc.Index] = 2.0f * (SmoothedRatio - 0.5f);
 
@@ -6761,8 +6770,8 @@ SCSFExport scsf_FisherRelativeVigorIndex3(SCStudyInterfaceRef sc)
 
 	Array_HighLowAvg[sc.Index] = ((sc.High[sc.Index - 3] - sc.Low[sc.Index - 3]) + 2 * (sc.High[sc.Index - 2] - sc.Low[sc.Index - 2]) + 2 * (sc.High[sc.Index - 1] - sc.Low[sc.Index - 1]) + (sc.High[sc.Index] - sc.Low[sc.Index])) / 6;
 
-	float Numerator = 0.0f;
-	float Denominator = 0.0f;
+	t_ChartArrayDataType Numerator = 0.0f;
+	t_ChartArrayDataType Denominator = 0.0f;
 
 	for (int i = 0; i < Input_Length.GetInt(); i++)
 	{
@@ -6776,21 +6785,21 @@ SCSFExport scsf_FisherRelativeVigorIndex3(SCStudyInterfaceRef sc)
 		Subgraph_RVI[sc.Index] = 0.0f;
 
 	// Compute Stochastic RVI
-	float MaxRVI = sc.GetHighest(Subgraph_RVI, sc.Index, Input_Length.GetInt());
-	float MinRVI = sc.GetLowest(Subgraph_RVI, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MaxRVI = sc.GetHighest(Subgraph_RVI, sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MinRVI = sc.GetLowest(Subgraph_RVI, sc.Index, Input_Length.GetInt());
 
 	if (MaxRVI - MinRVI != 0.0f)
 		Array_Ratio[sc.Index] = (Subgraph_RVI[sc.Index] - MinRVI) / (MaxRVI - MinRVI);
 	else
 		Array_Ratio[sc.Index] = 0.0f;
 
-	float SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
+	t_ChartArrayDataType SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
 
 	Subgraph_SRVI[sc.Index] = 2.0f * (SmoothedRatio - 0.5f);
 
 	// Compute Fisher RVI
-	float LogArgument = (1 + 1.98f * (Subgraph_SRVI[sc.Index] - 0.5f)) / (1 - 1.98f * (Subgraph_SRVI[sc.Index] - 0.5f));
-	float LogArgumentDenom = 1 - 1.98f * (Subgraph_SRVI[sc.Index] - 0.5f);
+	t_ChartArrayDataType LogArgument = (1 + 1.98f * (Subgraph_SRVI[sc.Index] - 0.5f)) / (1 - 1.98f * (Subgraph_SRVI[sc.Index] - 0.5f));
+	t_ChartArrayDataType LogArgumentDenom = 1 - 1.98f * (Subgraph_SRVI[sc.Index] - 0.5f);
 
 	const int SelectedIndex = Input_UseAbsoluteValueWhenLogArgumentIsZero.GetYesNo();
 
@@ -6855,10 +6864,10 @@ SCSFExport scsf_KaufmanEfficiencyRatio(SCStudyInterfaceRef sc)
 	}
 
 	// Compute Direction
-	float Direction = fabs(sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index] - sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - Input_Length.GetInt()]);
+	t_ChartArrayDataType Direction = fabs(sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index] - sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - Input_Length.GetInt()]);
 
 	// Compute Volatility
-	float Volatility = 0.0f;
+	t_ChartArrayDataType Volatility = 0.0f;
 
 	for (int i = 0; i < Input_Length.GetInt(); i++)
 		Volatility += fabs(sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - i] - sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - i - 1]);
@@ -6919,15 +6928,15 @@ SCSFExport scsf_StochasticFunction(SCStudyInterfaceRef sc)
 	}
 
 	// Compute Stochastic Function
-	float MaxOsc = sc.GetHighest(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], sc.Index, Input_Length.GetInt());
-	float MinOsc = sc.GetLowest(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MaxOsc = sc.GetHighest(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MinOsc = sc.GetLowest(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], sc.Index, Input_Length.GetInt());
 
 	if (MaxOsc - MinOsc != 0.0f)
 		Array_Ratio[sc.Index] = (sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index] - MinOsc) / (MaxOsc - MinOsc);
 	else
 		Array_Ratio[sc.Index] = 0.0f;
 
-	float SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
+	t_ChartArrayDataType SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
 
 	Subgraph_Stochastic[sc.Index] = 2.0f * (SmoothedRatio - 0.5f);
 
@@ -6993,21 +7002,21 @@ SCSFExport scsf_FisherFunction(SCStudyInterfaceRef sc)
 	}
 
 	// Compute Stochastic Function
-	float MaxOsc = sc.GetHighest(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], sc.Index, Input_Length.GetInt());
-	float MinOsc = sc.GetLowest(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MaxOsc = sc.GetHighest(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], sc.Index, Input_Length.GetInt());
+	t_ChartArrayDataType MinOsc = sc.GetLowest(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], sc.Index, Input_Length.GetInt());
 
 	if (MaxOsc - MinOsc != 0.0f)
 		Array_Ratio[sc.Index] = (sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index] - MinOsc) / (MaxOsc - MinOsc);
 	else
 		Array_Ratio[sc.Index] = 0.0f;
 
-	float SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
+	t_ChartArrayDataType SmoothedRatio = (4.0f * Array_Ratio[sc.Index] + 3.0f * Array_Ratio[sc.Index - 1] + 2.0f * Array_Ratio[sc.Index - 2] + Array_Ratio[sc.Index - 3]) / 10.0f;
 
 	Subgraph_Stochastic[sc.Index] = 2.0f * (SmoothedRatio - 0.5f);
 
 	// Compute Fisher Function
-	float LogArgument = (1 + 1.98f * (Subgraph_Stochastic[sc.Index] - 0.5f)) / (1 - 1.98f * (Subgraph_Stochastic[sc.Index] - 0.5f));
-	float LogArgumentDenom = 1 - 1.98f * (Subgraph_Stochastic[sc.Index] - 0.5f);
+	t_ChartArrayDataType LogArgument = (1 + 1.98f * (Subgraph_Stochastic[sc.Index] - 0.5f)) / (1 - 1.98f * (Subgraph_Stochastic[sc.Index] - 0.5f));
+	t_ChartArrayDataType LogArgumentDenom = 1 - 1.98f * (Subgraph_Stochastic[sc.Index] - 0.5f);
 
 	const int SelectedIndex = Input_UseAbsoluteValueWhenLogArgumentIsZero.GetYesNo();
 
@@ -7016,7 +7025,7 @@ SCSFExport scsf_FisherFunction(SCStudyInterfaceRef sc)
 	case 0:
 	{
 		if (LogArgument > 0.0f && LogArgumentDenom != 0.0f)
-			Subgraph_Fisher[sc.Index] = 0.5f * logf(LogArgument);
+			Subgraph_Fisher[sc.Index] = 0.5f * log(LogArgument);
 		else
 			Subgraph_Fisher[sc.Index] = 0.0f;
 	}
@@ -7026,7 +7035,7 @@ SCSFExport scsf_FisherFunction(SCStudyInterfaceRef sc)
 	{
 		if (LogArgument != 0.0f && LogArgumentDenom != 0.0f)
 		{
-			Subgraph_Fisher[sc.Index] = 0.5f * logf(fabs(LogArgument));
+			Subgraph_Fisher[sc.Index] = 0.5f * log(fabs(LogArgument));
 		}
 		else
 			Subgraph_Fisher[sc.Index] = 0.0f;

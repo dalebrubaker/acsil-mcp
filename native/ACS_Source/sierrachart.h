@@ -1,5 +1,7 @@
 
 // File Name: sierrachart.h
+// 
+//2026-10-06: Quantity, Volume, Size names checked and verified using double instead of float, or integer where needed.
 
 #ifndef _SIERRACHART_H_
 #define _SIERRACHART_H_
@@ -7,10 +9,9 @@
 // SC_DLL_VERSION gets updated only when there have been changes to the DLL
 // study interface.  This will be set to the Sierra Chart version number
 // that includes the changes made to the interface.
-#define SC_DLL_VERSION 2882
+#define SC_DLL_VERSION 2989
 
-
-const int MINIMUM_DLL_VERSION = 2155;
+const int MINIMUM_DLL_VERSION = 2969;
 
 #ifndef _CRT_SECURE_NO_WARNINGS
 #define  _CRT_SECURE_NO_WARNINGS
@@ -20,6 +21,7 @@ const int MINIMUM_DLL_VERSION = 2155;
 // Note: Sierra Chart expects a default packing of 8 bytes.
 #pragma pack(push, 8)
 
+#include "ACSILTypes.h"
 #include "scstructures.h"
 #include "ACSILDepthBars.h"
 #include "IntradayRecord.h"
@@ -44,14 +46,14 @@ struct s_sc
 	void SetFunctionPointers();//Only implemented internally within Sierra Chart
 
 	//Non static functions
-	int CompareOpenToHighLow(float Open, float High, float Low, int ValueFormat)
+	int CompareOpenToHighLow(t_ChartArrayDataType Open, t_ChartArrayDataType High, t_ChartArrayDataType Low, int ValueFormat)
 	{
-		float OpenToHighDiff = High - Open;
-		float OpenToLowDiff = Open - Low;
+		t_ChartArrayDataType OpenToHighDiff = High - Open;
+		t_ChartArrayDataType OpenToLowDiff = Open - Low;
 
-		if (FormattedEvaluate(OpenToHighDiff, ValueFormat, LESS_OPERATOR, OpenToLowDiff, ValueFormat))
+		if (FormattedEvaluateUsingDoubles(OpenToHighDiff, ValueFormat, LESS_OPERATOR, OpenToLowDiff, ValueFormat))
 			return 1; //Open closer to High
-		else if (FormattedEvaluate(OpenToHighDiff, ValueFormat, GREATER_OPERATOR, OpenToLowDiff, ValueFormat))
+		else if (FormattedEvaluateUsingDoubles(OpenToHighDiff, ValueFormat, GREATER_OPERATOR, OpenToLowDiff, ValueFormat))
 			return -1; //Open closer to Low
 
 		return 0; //must be equal distance
@@ -112,9 +114,9 @@ struct s_sc
 			return BHCS_BAR_HAS_NOT_CLOSED;
 	}
 
-	float GetHighest(SCFloatArrayRef In, int Index, int Length)
+	t_ChartArrayDataType GetHighest(SCFloatArrayRef In, int Index, int Length)
 	{
-		float High = -FLT_MAX;
+		t_ChartArrayDataType High = -MAX_CHART_DATA_VALUE;
 
 		// Get the high starting at Index going back by Length in the In array
 		for (int SrcIndex = Index; SrcIndex > Index - Length; --SrcIndex)
@@ -129,14 +131,14 @@ struct s_sc
 		return High;
 	}
 
-	float GetHighest(SCFloatArrayRef In, int Length)
+	t_ChartArrayDataType GetHighest(SCFloatArrayRef In, int Length)
 	{
 		return GetHighest( In, Index,  Length);
 	}
 
-	float GetLowest(SCFloatArrayRef In, int Index, int Length)
+	t_ChartArrayDataType GetLowest(SCFloatArrayRef In, int Index, int Length)
 	{
-		float Low = FLT_MAX;
+		t_ChartArrayDataType Low = MAX_CHART_DATA_VALUE;
 
 		// Get the low starting at Index going back by Length in the In array
 		for (int SrcIndex = Index; SrcIndex > Index - Length; --SrcIndex)
@@ -150,14 +152,14 @@ struct s_sc
 
 		return Low;
 	}
-	float GetLowest(SCFloatArrayRef In,int Length)
+	t_ChartArrayDataType GetLowest(SCFloatArrayRef In,int Length)
 	{
 		return GetLowest( In, Index, Length);
 	}
 
 	int GetIndexOfHighestValue(SCFloatArrayRef In, int Index, int Length)
 	{
-		float High = -FLT_MAX;
+		t_ChartArrayDataType High = -MAX_CHART_DATA_VALUE;
 
 		int IndexAtHighest = 0;
 		// Get the high starting at Index going back by Length in the In array
@@ -184,7 +186,7 @@ struct s_sc
 
 	int GetIndexOfLowestValue(SCFloatArrayRef In, int Index, int Length)
 	{
-		float Low = FLT_MAX;
+		t_ChartArrayDataType Low = MAX_CHART_DATA_VALUE;
 
 		int IndexAtLowest = 0;
 		// Get the high starting at Index going back by Length in the In array
@@ -215,10 +217,10 @@ struct s_sc
 
 	int CrossOver(SCFloatArrayRef First, SCFloatArrayRef Second, int Index)
 	{
-		float X1 = First[Index-1];
-		float X2 = First[Index];
-		float Y1 = Second[Index-1];
-		float Y2 = Second[Index];
+		t_ChartArrayDataType X1 = First[Index-1];
+		t_ChartArrayDataType X2 = First[Index];
+		t_ChartArrayDataType Y1 = Second[Index-1];
+		t_ChartArrayDataType Y2 = Second[Index];
 
 		if (X2 != Y2)  // The following is not useful if X2 and Y2 are equal
 		{
@@ -251,13 +253,13 @@ struct s_sc
 		return p_AddElements(NumElements);
 	}
 
-	int FormattedEvaluate(float Value1, unsigned int Value1Format,
+	int FormattedEvaluate(double Value1, unsigned int Value1Format,
 		OperatorEnum Operator,
-		float Value2, unsigned int Value2Format,
-		float PrevValue1 = 0.0f, float PrevValue2 = 0.0f,
+		double Value2, unsigned int Value2Format,
+		double PrevValue1 = 0.0f, double PrevValue2 = 0.0f,
 		int* CrossDirection = nullptr)
 	{
-		return InternalFormattedEvaluate(Value1, Value1Format, Operator, Value2, Value2Format, PrevValue1, PrevValue2, CrossDirection)?1:0;
+		return InternalFormattedEvaluateUsingDoubles(Value1, Value1Format, Operator, Value2, Value2Format, PrevValue1, PrevValue2, CrossDirection) ? 1 : 0;
 	}
 
 	int FormattedEvaluateUsingDoubles(double Value1, unsigned int Value1Format,
@@ -266,7 +268,7 @@ struct s_sc
 		double PrevValue1 = 0.0f, double PrevValue2 = 0.0f,
 		int* CrossDirection = nullptr)
 	{
-		return InternalFormattedEvaluateUsingDoubles(Value1, Value1Format, Operator, Value2, Value2Format, PrevValue1, PrevValue2, CrossDirection)?1:0;
+		return InternalFormattedEvaluateUsingDoubles(Value1, Value1Format, Operator, Value2, Value2Format, PrevValue1, PrevValue2, CrossDirection) ? 1 : 0;
 	}
 
 	int PlaySound(int AlertNumber)
@@ -331,22 +333,22 @@ struct s_sc
 		return Temp;
 	}
 
-	SCFloatArrayRef CCI(SCFloatArrayRef In, SCFloatArrayRef SMAOut, SCFloatArrayRef CCIOut, int Index, int Length, float Multiplier, unsigned int MovingAverageType = MOVAVGTYPE_SIMPLE)
+	SCFloatArrayRef CCI(SCFloatArrayRef In, SCFloatArrayRef SMAOut, SCFloatArrayRef CCIOut, int Index, int Length, t_ChartArrayDataType Multiplier, unsigned int MovingAverageType = MOVAVGTYPE_SIMPLE)
 	{
 		return InternalCCI(In, SMAOut, CCIOut, Index, Length, Multiplier, MovingAverageType);
 	}
 
-	SCFloatArrayRef CCI(SCFloatArrayRef In, SCFloatArrayRef SMAOut, SCFloatArrayRef CCIOut, int Length, float Multiplier, unsigned int MovingAverageType = MOVAVGTYPE_SIMPLE)
+	SCFloatArrayRef CCI(SCFloatArrayRef In, SCFloatArrayRef SMAOut, SCFloatArrayRef CCIOut, int Length, t_ChartArrayDataType Multiplier, unsigned int MovingAverageType = MOVAVGTYPE_SIMPLE)
 	{
 		return InternalCCI(In, SMAOut, CCIOut, Index, Length, Multiplier, MovingAverageType);
 	}
 
-	SCFloatArrayRef CCI(SCFloatArrayRef In, SCSubgraphRef Out, int Index, int Length, float Multiplier, unsigned int MovingAverageType = MOVAVGTYPE_SIMPLE)
+	SCFloatArrayRef CCI(SCFloatArrayRef In, SCSubgraphRef Out, int Index, int Length, t_ChartArrayDataType Multiplier, unsigned int MovingAverageType = MOVAVGTYPE_SIMPLE)
 	{
 		return InternalCCI(In, Out.Arrays[0], Out, Index, Length, Multiplier, MovingAverageType);
 	}
 
-	SCFloatArrayRef CCI(SCFloatArrayRef In, SCSubgraphRef Out, int Length, float Multiplier, unsigned int MovingAverageType = MOVAVGTYPE_SIMPLE)
+	SCFloatArrayRef CCI(SCFloatArrayRef In, SCSubgraphRef Out, int Length, t_ChartArrayDataType Multiplier, unsigned int MovingAverageType = MOVAVGTYPE_SIMPLE)
 	{
 		return InternalCCI(In, Out.Arrays[0], Out, Index, Length, Multiplier, MovingAverageType);
 	}
@@ -519,25 +521,25 @@ struct s_sc
 							InternalTrueRangeSummation, InternalPosDM, InternalNegDM, InternalDX, InternalADX);
 	}
 
-	SCFloatArrayRef Ergodic(SCFloatArrayRef In, SCSubgraphRef Out, int Index, int LongEMALength, int ShortEMALength, float Multiplier)
+	SCFloatArrayRef Ergodic(SCFloatArrayRef In, SCSubgraphRef Out, int Index, int LongEMALength, int ShortEMALength, t_ChartArrayDataType Multiplier)
 	{
 		return Internal_Ergodic( In,  Out,  Index,  LongEMALength,  ShortEMALength,  Multiplier,
 			Out.Arrays[0],  Out.Arrays[1],  Out.Arrays[2],  Out.Arrays[3],  Out.Arrays[4],  Out.Arrays[5]);
 	}
 
-	SCFloatArrayRef Ergodic(SCFloatArrayRef In, SCSubgraphRef Out, int LongEMALength, int ShortEMALength, float Multiplier)
+	SCFloatArrayRef Ergodic(SCFloatArrayRef In, SCSubgraphRef Out, int LongEMALength, int ShortEMALength, t_ChartArrayDataType Multiplier)
 	{
 		return Internal_Ergodic( In,  Out,  Index,  LongEMALength,  ShortEMALength,  Multiplier,
 			Out.Arrays[0],  Out.Arrays[1],  Out.Arrays[2],  Out.Arrays[3],  Out.Arrays[4],  Out.Arrays[5]);
 	}
 
 
-	SCFloatArrayRef Keltner(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef In, SCSubgraphRef Out, int Index, int KeltnerMALength, unsigned int KeltnerMAType, int TrueRangeMALength, unsigned int TrueRangeMAType, float TopBandMultiplier, float BottomBandMultiplier)
+	SCFloatArrayRef Keltner(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef In, SCSubgraphRef Out, int Index, int KeltnerMALength, unsigned int KeltnerMAType, int TrueRangeMALength, unsigned int TrueRangeMAType, t_ChartArrayDataType TopBandMultiplier, t_ChartArrayDataType BottomBandMultiplier)
 	{
 		return Internal_Keltner( ChartBaseDataIn,  In,  Out, Out.Arrays[0], Out.Arrays[1], Index,  KeltnerMALength, KeltnerMAType,  TrueRangeMALength, TrueRangeMAType,  TopBandMultiplier, BottomBandMultiplier,  Out.Arrays[2], Out.Arrays[3]);
 	}
 
-	SCFloatArrayRef Keltner(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef In, SCSubgraphRef Out, int KeltnerMALength, unsigned int KeltnerMAType, int TrueRangeMALength, unsigned int TrueRangeMAType, float TopBandMultiplier, float BottomBandMultiplier)
+	SCFloatArrayRef Keltner(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef In, SCSubgraphRef Out, int KeltnerMALength, unsigned int KeltnerMAType, int TrueRangeMALength, unsigned int TrueRangeMAType, t_ChartArrayDataType TopBandMultiplier, t_ChartArrayDataType BottomBandMultiplier)
 	{
 		return Internal_Keltner(ChartBaseDataIn, In, Out, Out.Arrays[0], Out.Arrays[1], Index, KeltnerMALength, KeltnerMAType, TrueRangeMALength, TrueRangeMAType, TopBandMultiplier, BottomBandMultiplier, Out.Arrays[2], Out.Arrays[3]);
 	}
@@ -648,13 +650,13 @@ struct s_sc
 		return InternalTEMA( In,  Out, Out.Arrays[0],Out.Arrays[1],Out.Arrays[2],  Index,   Length);
 	}
 
-	SCFloatArrayRef BollingerBands(SCFloatArrayRef In, SCSubgraphRef Out, int Index, int  Length, float Multiplier, int MovingAverageType)
+	SCFloatArrayRef BollingerBands(SCFloatArrayRef In, SCSubgraphRef Out, int Index, int  Length, t_ChartArrayDataType Multiplier, int MovingAverageType)
 	{
 		InternalBollingerBands(In, Out,  Out.Arrays[0], Out.Arrays[1], Out.Arrays[2], Index, Length, Multiplier, MovingAverageType);
 		return Out;
 	}
 
-	SCFloatArrayRef BollingerBands(SCFloatArrayRef In, SCSubgraphRef Out, int  Length, float Multiplier, int MovingAverageType)
+	SCFloatArrayRef BollingerBands(SCFloatArrayRef In, SCSubgraphRef Out, int  Length, t_ChartArrayDataType Multiplier, int MovingAverageType)
 	{
 		InternalBollingerBands(In, Out,  Out.Arrays[0], Out.Arrays[1], Out.Arrays[2], Index, Length, Multiplier, MovingAverageType);
 		return Out;
@@ -712,7 +714,7 @@ struct s_sc
 	}
 
 
-	int GetOHLCOfTimePeriod(const SCDateTime& StartDateTime, const SCDateTime& EndDateTime, float& Open, float& High, float& Low, float& Close, float& NextOpen, int& NumberOfBars, SCDateTime& r_TotalTimeSpan)
+	int GetOHLCOfTimePeriod(const SCDateTime& StartDateTime, const SCDateTime& EndDateTime, t_ChartArrayDataType& Open, t_ChartArrayDataType& High, t_ChartArrayDataType& Low, t_ChartArrayDataType& Close, t_ChartArrayDataType& NextOpen, int& NumberOfBars, SCDateTime& r_TotalTimeSpan)
 	{
 		s_GetOHLCOfTimePeriod GetOHLCOfTimePeriodData(StartDateTime, EndDateTime, Open, High, Low, Close, NextOpen, NumberOfBars, r_TotalTimeSpan);
 
@@ -720,7 +722,7 @@ struct s_sc
 
 	}
 
-	int GetOHLCOfTimePeriod(const SCDateTime& StartDateTime, const SCDateTime& EndDateTime, float& Open, float& High, float& Low, float& Close, float& NextOpen)
+	int GetOHLCOfTimePeriod(const SCDateTime& StartDateTime, const SCDateTime& EndDateTime, t_ChartArrayDataType& Open, t_ChartArrayDataType& High, t_ChartArrayDataType& Low, t_ChartArrayDataType& Close, t_ChartArrayDataType& NextOpen)
 	{
 		int NumberOfBars = 0;
 		SCDateTime TotalTimeSpan;
@@ -731,19 +733,19 @@ struct s_sc
 
 	}
 
-	int GetOHLCForDate(const SCDateTime& Date, float& Open, float& High, float& Low, float& Close)
+	int GetOHLCForDate(const SCDateTime& Date, t_ChartArrayDataType& Open, t_ChartArrayDataType& High, t_ChartArrayDataType& Low, t_ChartArrayDataType& Close)
 	{
 		return Internal_GetOHLCForDate(Date, Open, High, Low, Close);
 	}
 	
 	//Parameters reviewed for safety with different compilers
-	int GetOpenHighLowCloseVolumeForDate(const SCDateTime& Date, float& r_Open, float& r_High, float& r_Low, float& r_Close, float& r_Volume)
+	int GetOpenHighLowCloseVolumeForDate(const SCDateTime& Date, t_ChartArrayDataType& r_Open, t_ChartArrayDataType& r_High, t_ChartArrayDataType& r_Low, t_ChartArrayDataType& r_Close, t_ChartArrayDataType& r_Volume)
 	{
 		return Internal_GetOpenHighLowCloseVolumeForDate(Date, r_Open, r_High, r_Low, r_Close, r_Volume);
 	}
 
 	//Parameters reviewed for safety with different compilers
-	int GetOpenHighLowCloseVolumeForDate(const SCDateTime& Date, float& r_Open, float& r_High, float& r_Low, float& r_Close, float& r_Volume, int IncludeFridayEveningSessionWithSundayEveningSession)
+	int GetOpenHighLowCloseVolumeForDate(const SCDateTime& Date, t_ChartArrayDataType& r_Open, t_ChartArrayDataType& r_High, t_ChartArrayDataType& r_Low, t_ChartArrayDataType& r_Close, t_ChartArrayDataType& r_Volume, int IncludeFridayEveningSessionWithSundayEveningSession)
 	{
 		return Internal_GetOpenHighLowCloseVolumeForDate2(Date, r_Open, r_High, r_Low, r_Close, r_Volume, IncludeFridayEveningSessionWithSundayEveningSession);
 	}
@@ -808,22 +810,22 @@ struct s_sc
 		return InternalChaikinMoneyFlow(ChartBaseDataIn, Out, Out.Arrays[0], Index, Length);
 	}
 
-	SCFloatArrayRef EnvelopePct(SCFloatArrayRef In, SCSubgraphRef Out, float pct, int Index)
+	SCFloatArrayRef EnvelopePct(SCFloatArrayRef In, SCSubgraphRef Out, t_ChartArrayDataType pct, int Index)
 	{
 		return InternalEnvelopePercent(In, Out, Out.Arrays[0], pct, Index);
 	}
 
-	SCFloatArrayRef EnvelopePct(SCFloatArrayRef In, SCSubgraphRef Out, float pct)
+	SCFloatArrayRef EnvelopePct(SCFloatArrayRef In, SCSubgraphRef Out, t_ChartArrayDataType pct)
 	{
 		return InternalEnvelopePercent(In, Out, Out.Arrays[0], pct, Index);
 	}
 
-	SCFloatArrayRef EnvelopeFixed(SCFloatArrayRef In, SCSubgraphRef Out, float FixedValue, int Index)
+	SCFloatArrayRef EnvelopeFixed(SCFloatArrayRef In, SCSubgraphRef Out, t_ChartArrayDataType FixedValue, int Index)
 	{
 		return InternalEnvelopeFixed(In, Out, Out.Arrays[0], FixedValue, Index);
 	}
 
-	SCFloatArrayRef EnvelopeFixed(SCFloatArrayRef In, SCSubgraphRef Out, float FixedValue)
+	SCFloatArrayRef EnvelopeFixed(SCFloatArrayRef In, SCSubgraphRef Out, t_ChartArrayDataType FixedValue)
 	{
 		return InternalEnvelopeFixed(In, Out, Out.Arrays[0], FixedValue, Index);
 	}
@@ -888,9 +890,9 @@ struct s_sc
 		return InternalOscillator(In1, In2, Out, Index);
 	}
 
-	int UseTool(s_UseTool& ToolDetails)
+	int UseTool(s_UseTool& r_UseTool)
 	{
-		return Internal_UseDrawingTool(ToolDetails);
+		return Internal_UseDrawingTool(r_UseTool);
 	}
 
 	void CalculateRegressionStatistics(SCFloatArrayRef In, double &Slope, double &Y_Intercept,  int Index, int Length)
@@ -915,79 +917,79 @@ struct s_sc
 
 	SCFloatArrayRef LinearRegressionIndicatorAndStdErr(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef StdErr, int Index, int Length)
 	{
-		return  InternalLinearRegressionIndicatorAndStdErr( In,  Out,  StdErr, Index, Length);
+		return  InternalLinearRegressionIndicatorAndStdErr(In, Out, StdErr, Index, Length);
 	}
 
 	SCFloatArrayRef LinearRegressionIndicatorAndStdErr(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef StdErr, int Length)
 	{
-		return InternalLinearRegressionIndicatorAndStdErr( In,  Out,  StdErr, Index, Length);
+		return InternalLinearRegressionIndicatorAndStdErr(In, Out, StdErr, Index, Length);
 	}
 
 	SCFloatArrayRef PriceVolumeTrend(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef Out, int Index)
 	{
-		return InternalPriceVolumeTrend( ChartBaseDataIn,  Out,  Index);
+		return InternalPriceVolumeTrend(ChartBaseDataIn, Out, Index);
 	}
 
 	SCFloatArrayRef PriceVolumeTrend(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef Out)
 	{
-		return InternalPriceVolumeTrend( ChartBaseDataIn,  Out,  Index);
+		return InternalPriceVolumeTrend(ChartBaseDataIn, Out, Index);
 	}
 
-	int NumberOfBarsSinceLowestValue(SCFloatArrayRef in, int Index, int Length)
+	int NumberOfBarsSinceLowestValue(SCFloatArrayRef InputArray, int Index, int Length)
 	{
-		return InternalNumberOfBarsSinceLowestValue( in,  Index,  Length);
+		return InternalNumberOfBarsSinceLowestValue(InputArray,  Index,  Length);
 	}
-	int NumberOfBarsSinceLowestValue(SCFloatArrayRef in, int Length)
+	int NumberOfBarsSinceLowestValue(SCFloatArrayRef InputArray, int Length)
 	{
-		return InternalNumberOfBarsSinceLowestValue( in,  Index,  Length);
-	}
-
-	int NumberOfBarsSinceHighestValue(SCFloatArrayRef in, int Index, int Length)
-	{
-		return InternalNumberOfBarsSinceHighestValue( in,  Index,  Length);
+		return InternalNumberOfBarsSinceLowestValue(InputArray,  Index,  Length);
 	}
 
-	int NumberOfBarsSinceHighestValue(SCFloatArrayRef in, int Length)
+	int NumberOfBarsSinceHighestValue(SCFloatArrayRef InputArray, int Index, int Length)
 	{
-		return InternalNumberOfBarsSinceHighestValue( in,  Index,  Length);
+		return InternalNumberOfBarsSinceHighestValue(InputArray,  Index,  Length);
 	}
 
-	float GetCorrelationCoefficient(SCFloatArrayRef In1, SCFloatArrayRef In2, int Index, int Length)
+	int NumberOfBarsSinceHighestValue(SCFloatArrayRef InputArray, int Length)
 	{
-		float value;
-		value = InternalGetCorrelationCoefficient( In1,  In2,  Index,  Length);
-		return value;
-	}
-	float GetCorrelationCoefficient(SCFloatArrayRef In1, SCFloatArrayRef In2, int Length)
-	{
-		float value;
-		value = InternalGetCorrelationCoefficient( In1,  In2,  Index,  Length);
-		return value;
+		return InternalNumberOfBarsSinceHighestValue(InputArray,  Index,  Length);
 	}
 
-	float GetTrueRange(SCBaseDataRef ChartBaseDataIn, int Index)
+	t_ChartArrayDataType GetCorrelationCoefficient(SCFloatArrayRef In1, SCFloatArrayRef In2, int Index, int Length)
+	{
+		t_ChartArrayDataType Value;
+		Value = InternalGetCorrelationCoefficient( In1,  In2,  Index,  Length);
+		return Value;
+	}
+	t_ChartArrayDataType GetCorrelationCoefficient(SCFloatArrayRef In1, SCFloatArrayRef In2, int Length)
+	{
+		t_ChartArrayDataType Value;
+		Value = InternalGetCorrelationCoefficient( In1,  In2,  Index,  Length);
+		return Value;
+	}
+
+	t_ChartArrayDataType GetTrueRange(SCBaseDataRef ChartBaseDataIn, int Index)
 	{
 		return InternalGetTrueRange( ChartBaseDataIn,  Index);
 	}
-	float GetTrueRange(SCBaseDataRef ChartBaseDataIn)
+	t_ChartArrayDataType GetTrueRange(SCBaseDataRef ChartBaseDataIn)
 	{
 		return InternalGetTrueRange( ChartBaseDataIn,  Index);
 	}
 
-	float GetTrueLow(SCBaseDataRef ChartBaseDataIn, int Index)
+	t_ChartArrayDataType GetTrueLow(SCBaseDataRef ChartBaseDataIn, int Index)
 	{
 		return InternalGetTrueLow( ChartBaseDataIn,  Index);
 	}
-	float GetTrueLow(SCBaseDataRef ChartBaseDataIn)
+	t_ChartArrayDataType GetTrueLow(SCBaseDataRef ChartBaseDataIn)
 	{
 		return InternalGetTrueLow( ChartBaseDataIn,  Index);
 	}
 
-	float GetTrueHigh(SCBaseDataRef ChartBaseDataIn, int Index)
+	t_ChartArrayDataType GetTrueHigh(SCBaseDataRef ChartBaseDataIn, int Index)
 	{
 		return InternalGetTrueHigh( ChartBaseDataIn,  Index);
 	}
-	float GetTrueHigh(SCBaseDataRef ChartBaseDataIn)
+	t_ChartArrayDataType GetTrueHigh(SCBaseDataRef ChartBaseDataIn)
 	{
 		return InternalGetTrueHigh( ChartBaseDataIn,  Index);
 	}
@@ -1003,46 +1005,46 @@ struct s_sc
 	}
 
 
-	SCFloatArrayRef Parabolic(SCBaseDataRef ChartBaseDataIn, SCDateTimeArrayRef BaseDateTimeIn, SCSubgraphRef Out,  float InStartAccelFactor, float InAccelIncrement, float InMaxAccelFactor, unsigned int InAdjustForGap, int InputDataHighIndex = SC_HIGH, int InputDataLowIndex = SC_LOW)
+	SCFloatArrayRef Parabolic(SCBaseDataRef ChartBaseDataIn, SCDateTimeArrayRef BaseDateTimeIn, SCSubgraphRef Out, t_ChartArrayDataType InStartAccelFactor, t_ChartArrayDataType InAccelIncrement, t_ChartArrayDataType InMaxAccelFactor, unsigned int InAdjustForGap, int InputDataHighIndex = SC_HIGH, int InputDataLowIndex = SC_LOW)
 	{
 		s_Parabolic ParabolicData( ChartBaseDataIn,  Out, BaseDateTimeIn, Index, InStartAccelFactor, InAccelIncrement, InMaxAccelFactor, InAdjustForGap, InputDataHighIndex, InputDataLowIndex);
 
 		return InternalParabolic(ParabolicData);
 	}
 
-	SCFloatArrayRef Parabolic(SCBaseDataRef ChartBaseDataIn, SCDateTimeArrayRef BaseDateTimeIn, SCSubgraphRef Out, int Index, float InStartAccelFactor, float InAccelIncrement, float InMaxAccelFactor, unsigned int InAdjustForGap, int InputDataHighIndex = SC_HIGH, int InputDataLowIndex = SC_LOW)
+	SCFloatArrayRef Parabolic(SCBaseDataRef ChartBaseDataIn, SCDateTimeArrayRef BaseDateTimeIn, SCSubgraphRef Out, int Index, t_ChartArrayDataType InStartAccelFactor, t_ChartArrayDataType InAccelIncrement, t_ChartArrayDataType InMaxAccelFactor, unsigned int InAdjustForGap, int InputDataHighIndex = SC_HIGH, int InputDataLowIndex = SC_LOW)
 	{
 		s_Parabolic ParabolicData( ChartBaseDataIn,  Out, BaseDateTimeIn, Index, InStartAccelFactor, InAccelIncrement, InMaxAccelFactor, InAdjustForGap, InputDataHighIndex, InputDataLowIndex);
 
 		return InternalParabolic(ParabolicData);
 	}
 
-	SCFloatArrayRef ZigZag(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, int Index, float ReversalPercent, int StartIndex = 0)
+	SCFloatArrayRef ZigZag(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, int Index, t_ChartArrayDataType ReversalPercent, int StartIndex = 0)
 	{
 		return InternalResettableZigZag(InputDataHigh, InputDataLow, Out, Out.Arrays[0], Out.Arrays[1], StartIndex, Index, ReversalPercent, 0.0f, *this);
 	}
 
-	SCFloatArrayRef ZigZag(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, float ReversalPercent, int StartIndex = 0)
+	SCFloatArrayRef ZigZag(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, t_ChartArrayDataType ReversalPercent, int StartIndex = 0)
 	{
 		return InternalResettableZigZag(InputDataHigh, InputDataLow, Out, Out.Arrays[0], Out.Arrays[1],  StartIndex, Index, ReversalPercent, 0.0f, *this);
 	}
 
-	SCFloatArrayRef ZigZag(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, int Index, float ReversalPercent, float ReversalAmount, int StartIndex = 0)
+	SCFloatArrayRef ZigZag(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, int Index, t_ChartArrayDataType ReversalPercent, t_ChartArrayDataType ReversalAmount, int StartIndex = 0)
 	{
 		return InternalResettableZigZag(InputDataHigh, InputDataLow, Out, Out.Arrays[0], Out.Arrays[1],  StartIndex, Index, ReversalPercent, ReversalAmount, *this);
 	}
 
-	SCFloatArrayRef ZigZag(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, float ReversalPercent, float ReversalAmount, int StartIndex = 0)
+	SCFloatArrayRef ZigZag(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, t_ChartArrayDataType ReversalPercent, t_ChartArrayDataType ReversalAmount, int StartIndex = 0)
 	{
 		return InternalResettableZigZag(InputDataHigh, InputDataLow, Out, Out.Arrays[0], Out.Arrays[1],  StartIndex, Index, ReversalPercent, ReversalAmount, *this);
 	}
 
-	SCFloatArrayRef ZigZag2(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, int Index, int NumberOfBars, float ReversalAmount, int StartIndex = 0)
+	SCFloatArrayRef ZigZag2(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, int Index, int NumberOfBars, t_ChartArrayDataType ReversalAmount, int StartIndex = 0)
 	{
 		return InternalResettableZigZag2(InputDataHigh, InputDataLow, Out, Out.Arrays[0], Out.Arrays[1], StartIndex, Index, NumberOfBars, ReversalAmount, *this);
 	}
 
-	SCFloatArrayRef ZigZag2(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, int NumberOfBars, float ReversalAmount, int StartIndex = 0)
+	SCFloatArrayRef ZigZag2(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCSubgraphRef Out, int NumberOfBars, t_ChartArrayDataType ReversalAmount, int StartIndex = 0)
 	{
 		return InternalResettableZigZag2(InputDataHigh, InputDataLow, Out, Out.Arrays[0], Out.Arrays[1], StartIndex, Index, NumberOfBars, ReversalAmount, *this);
 	}
@@ -1087,11 +1089,11 @@ struct s_sc
 		return InternalVHF( In,  Out,  Index,  Length);
 	}
 
-	float GetDispersion(SCFloatArrayRef In, int Index, int Length)
+	t_ChartArrayDataType GetDispersion(SCFloatArrayRef In, int Index, int Length)
 	{
 		return InternalGetDispersion( In,  Index,  Length);
 	}
-	float GetDispersion(SCFloatArrayRef In, int Length)
+	t_ChartArrayDataType GetDispersion(SCFloatArrayRef In, int Length)
 	{
 		return InternalGetDispersion( In,  Index,  Length);
 	}
@@ -1132,11 +1134,12 @@ struct s_sc
 		return InternalCumulativeSummation( In,  Out,  Index);
 	}
 
-	float GetSummation(SCFloatArrayRef In,int Index,int Length)
+	t_ChartArrayDataType GetSummation(SCFloatArrayRef In,int Index,int Length)
 	{
 		return InternalGetSummation( In, Index, Length);
 	}
-	float GetSummation(SCFloatArrayRef In,int Length)
+
+	t_ChartArrayDataType GetSummation(SCFloatArrayRef In,int Length)
 	{
 		return InternalGetSummation( In, Index, Length);
 	}
@@ -1145,6 +1148,7 @@ struct s_sc
 	{
 		return InternalVolumeWeightedMovingAverage( InData,  InVolume,  Out,  Index,  Length);
 	}
+
 	SCFloatArrayRef VolumeWeightedMovingAverage(SCFloatArrayRef InData, SCFloatArrayRef InVolume, SCFloatArrayRef Out, int Length)
 	{
 		return InternalVolumeWeightedMovingAverage( InData,  InVolume,  Out,  Index,  Length);
@@ -1217,11 +1221,12 @@ struct s_sc
 
 	SCFloatArrayRef OnBalanceVolumeShortTerm(SCBaseDataRef ChartBaseDataIn, SCSubgraphRef Out,  int Index, int Length)
 	{
-		return InternalOnBalanceVolumeShortTerm( ChartBaseDataIn,  Out,  Out.Arrays[0], Index,  Length);
+		return InternalOnBalanceVolumeShortTerm(ChartBaseDataIn, Out, Out.Arrays[0], Index, Length);
 	}
+
 	SCFloatArrayRef OnBalanceVolumeShortTerm(SCBaseDataRef ChartBaseDataIn, SCSubgraphRef Out, int Length)
 	{
-		return InternalOnBalanceVolumeShortTerm( ChartBaseDataIn,  Out,  Out.Arrays[0],  Index,  Length);
+		return InternalOnBalanceVolumeShortTerm(ChartBaseDataIn, Out, Out.Arrays[0], Index, Length);
 	}
 
 	SCFloatArrayRef OnBalanceVolume(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef Out, int Index)
@@ -1260,11 +1265,11 @@ struct s_sc
 		return InternalSimpleMovAvg( In,  Out,  Index, Length);
 	}
 
-	SCFloatArrayRef AdaptiveMovAvg(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length, float FastSmoothConst, float SlowSmoothConst)
+	SCFloatArrayRef AdaptiveMovAvg(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length, t_ChartArrayDataType FastSmoothConst, t_ChartArrayDataType SlowSmoothConst)
 	{
 		return InternalAdaptiveMovAvg( In,  Out,  Index, Length,  FastSmoothConst,  SlowSmoothConst);
 	}
-	SCFloatArrayRef AdaptiveMovAvg(SCFloatArrayRef In, SCFloatArrayRef Out, int Length, float FastSmoothConst, float SlowSmoothConst)
+	SCFloatArrayRef AdaptiveMovAvg(SCFloatArrayRef In, SCFloatArrayRef Out, int Length, t_ChartArrayDataType FastSmoothConst, t_ChartArrayDataType SlowSmoothConst)
 	{
 		return InternalAdaptiveMovAvg( In,  Out,  Index,  Length,  FastSmoothConst,  SlowSmoothConst);
 	}
@@ -1287,28 +1292,28 @@ struct s_sc
 		return InternalExponentialMovAvg( In,  Out,  Index,  Length);
 	}
 
-	float ArrayValueAtNthOccurrence (SCFloatArrayRef TrueFalseIn, SCFloatArrayRef ValueArrayIn, int Index, int NthOccurrence )
+	t_ChartArrayDataType ArrayValueAtNthOccurrence (SCFloatArrayRef TrueFalseIn, SCFloatArrayRef ValueArrayIn, int Index, int NthOccurrence )
 	{
 		return InternalArrayValueAtNthOccurrence (TrueFalseIn, ValueArrayIn, Index, NthOccurrence );
 	}
 
-	float ArrayValueAtNthOccurrence (SCFloatArrayRef TrueFalseIn, SCFloatArrayRef ValueArrayIn, int NthOccurrence )
+	t_ChartArrayDataType ArrayValueAtNthOccurrence (SCFloatArrayRef TrueFalseIn, SCFloatArrayRef ValueArrayIn, int NthOccurrence )
 	{
 		return InternalArrayValueAtNthOccurrence (TrueFalseIn, ValueArrayIn, Index, NthOccurrence );
 	}
 
 
-	double BuyEntry(s_SCNewOrder& NewOrder, int DataArrayIndex)// Manual looping
+	double BuyEntry(s_ACSNewOrder& NewOrder, int DataArrayIndex)// Manual looping
 	{
 		return InternalBuyEntry(NewOrder, DataArrayIndex);
 	}
 
-	double BuyEntry(s_SCNewOrder& NewOrder)//Automatic looping
+	double BuyEntry(s_ACSNewOrder& NewOrder)//Automatic looping
 	{
 		return InternalBuyEntry(NewOrder, Index);
 	}
 
-	double BuyOrder(s_SCNewOrder& r_NewOrder, int DataArrayIndex)//Manual looping
+	double BuyOrder(s_ACSNewOrder& r_NewOrder, int DataArrayIndex)//Manual looping
 	{
 		// For different Symbol or Trade Account
 		if ((!r_NewOrder.Symbol.IsEmpty()
@@ -1323,32 +1328,32 @@ struct s_sc
 		return InternalBuyEntry(r_NewOrder, DataArrayIndex);
 	}
 
-	double BuyOrder(s_SCNewOrder& r_NewOrder)//Automatic looping
+	double BuyOrder(s_ACSNewOrder& r_NewOrder)//Automatic looping
 	{
 		return BuyOrder(r_NewOrder, this->Index);
 	}
 
-	double BuyExit(s_SCNewOrder& NewOrder, int DataArrayIndex)// Manual looping
+	double BuyExit(s_ACSNewOrder& NewOrder, int DataArrayIndex)// Manual looping
 	{
 		return InternalBuyExit(NewOrder, DataArrayIndex);
 	}
 
-	double BuyExit(s_SCNewOrder& NewOrder)//Automatic looping
+	double BuyExit(s_ACSNewOrder& NewOrder)//Automatic looping
 	{
 		return InternalBuyExit(NewOrder, Index);
 	}
 
-	double SellEntry(s_SCNewOrder& NewOrder, int DataArrayIndex)// Manual looping
+	double SellEntry(s_ACSNewOrder& NewOrder, int DataArrayIndex)// Manual looping
 	{
 		return InternalSellEntry(NewOrder, DataArrayIndex);
 	}
 
-	double SellEntry(s_SCNewOrder& NewOrder)//Automatic looping
+	double SellEntry(s_ACSNewOrder& NewOrder)//Automatic looping
 	{
 		return InternalSellEntry(NewOrder, Index);
 	}
 
-	double SellOrder(s_SCNewOrder& r_NewOrder, int DataArrayIndex)//Manual looping
+	double SellOrder(s_ACSNewOrder& r_NewOrder, int DataArrayIndex)//Manual looping
 	{
 		// For different Symbol or Trade Account
 		if ((!r_NewOrder.Symbol.IsEmpty()
@@ -1363,22 +1368,22 @@ struct s_sc
 		return InternalSellEntry(r_NewOrder, DataArrayIndex);
 	}
 
-	double SellOrder(s_SCNewOrder& r_NewOrder)//Automatic looping
+	double SellOrder(s_ACSNewOrder& r_NewOrder)//Automatic looping
 	{
 		return SellOrder(r_NewOrder, this->Index);
 	}
 
-	double SellExit(s_SCNewOrder& NewOrder, int DataArrayIndex)// Manual looping
+	double SellExit(s_ACSNewOrder& NewOrder, int DataArrayIndex)// Manual looping
 	{
 		return InternalSellExit(NewOrder, DataArrayIndex);
 	}
 
-	double SellExit(s_SCNewOrder& NewOrder)//Automatic looping
+	double SellExit(s_ACSNewOrder& NewOrder)//Automatic looping
 	{
 		return InternalSellExit(NewOrder, Index);
 	}
 
-	double SubmitOCOOrder(s_SCNewOrder& NewOrder)//Automatic looping
+	double SubmitOCOOrder(s_ACSNewOrder& NewOrder)//Automatic looping
 	{
 		if(NewOrder.OrderType == SCT_ORDERTYPE_OCO_BUY_STOP_SELL_STOP
 			|| NewOrder.OrderType == SCT_ORDERTYPE_OCO_BUY_STOP_LIMIT_SELL_STOP_LIMIT
@@ -1395,7 +1400,7 @@ struct s_sc
 
 	}
 
-	double SubmitOCOOrder(s_SCNewOrder& NewOrder, int BarIndex)
+	double SubmitOCOOrder(s_ACSNewOrder& NewOrder, int BarIndex)
 	{
 		if (NewOrder.OrderType == SCT_ORDERTYPE_OCO_BUY_STOP_SELL_STOP
 			|| NewOrder.OrderType == SCT_ORDERTYPE_OCO_BUY_STOP_LIMIT_SELL_STOP_LIMIT
@@ -1412,7 +1417,7 @@ struct s_sc
 
 	}
 
-	int GetTradePosition(s_SCPositionData& PositionData)
+	int GetTradePosition(s_ACSPositionData& PositionData)
 	{
 		return InternalGetTradePosition(PositionData);
 	}
@@ -1422,8 +1427,8 @@ struct s_sc
 		for(int IndexOffset = 1; IndexOffset <= Length; IndexOffset++)
 		{
 
-			if (FormattedEvaluate(In[Index],  BasedOnGraphValueFormat, LESS_EQUAL_OPERATOR,In[Index - IndexOffset], BasedOnGraphValueFormat)
-				|| FormattedEvaluate(In[Index],  BasedOnGraphValueFormat, LESS_EQUAL_OPERATOR,In[Index + IndexOffset], BasedOnGraphValueFormat) )
+			if (FormattedEvaluateUsingDoubles(In[Index],  BasedOnGraphValueFormat, LESS_EQUAL_OPERATOR,In[Index - IndexOffset], BasedOnGraphValueFormat)
+				|| FormattedEvaluateUsingDoubles(In[Index],  BasedOnGraphValueFormat, LESS_EQUAL_OPERATOR,In[Index + IndexOffset], BasedOnGraphValueFormat) )
 			{
 				return 0;
 			}
@@ -1442,8 +1447,8 @@ struct s_sc
 		for(int IndexOffset = 1; IndexOffset <= Length; IndexOffset++)
 		{
 
-			if (FormattedEvaluate(In[Index],  BasedOnGraphValueFormat, GREATER_EQUAL_OPERATOR,In[Index - IndexOffset], BasedOnGraphValueFormat)
-				|| FormattedEvaluate(In[Index],  BasedOnGraphValueFormat, GREATER_EQUAL_OPERATOR,In[Index + IndexOffset], BasedOnGraphValueFormat) )
+			if (FormattedEvaluateUsingDoubles(In[Index],  BasedOnGraphValueFormat, GREATER_EQUAL_OPERATOR,In[Index - IndexOffset], BasedOnGraphValueFormat)
+				|| FormattedEvaluateUsingDoubles(In[Index],  BasedOnGraphValueFormat, GREATER_EQUAL_OPERATOR,In[Index + IndexOffset], BasedOnGraphValueFormat) )
 			{
 				return 0;
 			}
@@ -1513,13 +1518,13 @@ struct s_sc
 		return InternalCumulativeDeltaTickVolume(ChartBaseDataIn, Out.Arrays[0], Out.Arrays[1], Out.Arrays[2], Out, Index, ResetCumulativeCalculation);
 	}
 
-	int Round(float Number)
+	int Round(double Number)
 	{
 		int IntegerResult = static_cast <int>(Number);
 
-		if ((Number > 0.0f) && ((Number - IntegerResult) >= 0.5f))
+		if ((Number > 0.0) && ((Number - IntegerResult) >= 0.5))
 			return ++IntegerResult;
-		else if ((Number < 0.0f) && ((Number - IntegerResult) <= -0.5f))
+		else if ((Number < 0.0) && ((Number - IntegerResult) <= -0.5))
 			return --IntegerResult;
 
 		return IntegerResult;
@@ -1539,50 +1544,35 @@ struct s_sc
 
 	}
 
-	//rounds to the nearest TickSize
-	float RoundToTickSize(float Value)
-	{
-		return static_cast<float>(RoundToTickSize(static_cast<double>(Value), static_cast<double>(TickSize)));
-	}
-
+	// Rounds to the nearest TickSize
 	double RoundToTickSize(double Value)
 	{
 		return RoundToTickSize(Value, static_cast<double>(TickSize));
 	}
 
-	float RoundToTickSize(float Value, float TickSize)
+	double RoundToTickSize(double Value, double Increment)
+	{
+		return RoundToIncrement(Value, Increment);
+	}
+
+	double RoundToIncrement(double Value, double Increment)
 	{
 		if (isinf(Value))
 			return 0;
 
-		return static_cast<float>(RoundToTickSize(static_cast<double>(Value), static_cast<double>(TickSize)));
-	}
-
-	double RoundToTickSize(double Value, float TickSize)
-	{
-		return RoundToTickSize(Value, static_cast<double>(TickSize));
-	}
-
-	double RoundToIncrement(double Value, float TickSize)
-	{
-		return RoundToTickSize(Value, static_cast<double>(TickSize));
-	}
-
-	double RoundToTickSize(double Value, double TickSize)
-	{
-		if (TickSize == 0 || Value == DBL_MAX)
+		if (Increment == 0 || Value == DBL_MAX)
 			return Value;  // cannot round
 
-		double ClosestMult = static_cast<int>((Value / TickSize)) * TickSize;
+		double ClosestMult = static_cast<int64_t>(Value / Increment) * Increment;
 		double Diff = Value - ClosestMult;
 
-		double DifferenceFromIncrement = TickSize * 0.5 - Diff;
+		double DifferenceFromIncrement = Increment * 0.5 - Diff;
 
-		double Result;
-		if (Value > 0.0 && DifferenceFromIncrement <= TickSize * 0.001)
-			Result = ClosestMult + TickSize;
-		else if (Value < 0.0 && DifferenceFromIncrement <= TickSize * 0.001)
-			Result = ClosestMult - TickSize;
+		double Result = 0;
+		if (Value > 0.0 && DifferenceFromIncrement <= Increment * 0.001)
+			Result = ClosestMult + Increment;
+		else if (Value < 0.0 && DifferenceFromIncrement <= Increment * 0.001)
+			Result = ClosestMult - Increment;
 		else
 			Result = ClosestMult;
 
@@ -1597,27 +1587,27 @@ struct s_sc
 
 	double TicksToPriceValue(int64_t Ticks)
 	{
-
 		return Ticks * TickSize;
 	}
 
 	// This uses the Volume Value Format chart setting to determine the multiplier.  This is used when volumes have fractional values and are stored as an integer.
-	float MultiplierFromVolumeValueFormat() const
+	double MultiplierFromVolumeValueFormat() const
 	{
-		float Multiplier;
+		double Multiplier = 1.0;
 		switch (VolumeValueFormat)
 		{
 			default:
-			case 0: Multiplier = 1.0f; break;
-			case 1: Multiplier = 0.1f; break;
-			case 2: Multiplier = 0.01f; break;
-			case 3: Multiplier = 0.001f; break;
-			case 4: Multiplier = 0.0001f; break;
-			case 5: Multiplier = 0.00001f; break;
-			case 6: Multiplier = 0.000001f; break;
-			case 7: Multiplier = 0.0000001f; break;
-			case 8: Multiplier = 0.00000001f; break;
+			case 0: Multiplier = 1.0; break;
+			case 1: Multiplier = 0.1; break;
+			case 2: Multiplier = 0.01; break;
+			case 3: Multiplier = 0.001; break;
+			case 4: Multiplier = 0.0001; break;
+			case 5: Multiplier = 0.00001; break;
+			case 6: Multiplier = 0.000001; break;
+			case 7: Multiplier = 0.0000001; break;
+			case 8: Multiplier = 0.00000001; break;
 		}
+
 		return Multiplier;
 	}
 
@@ -1906,7 +1896,7 @@ struct s_sc
 
 		int NumberOfBars = IndexOfLastVisibleBar - IndexOfFirstVisibleBar + 1 + NumFillSpaceBars;
 
-		float Percent = (BarIndex - IndexOfFirstVisibleBar) / static_cast<float>(NumberOfBars);
+		double Percent = (BarIndex - IndexOfFirstVisibleBar) / static_cast<double>(NumberOfBars);
 
 		return static_cast<int>(Percent * MaxRelativeDrawingPosition);
 
@@ -1925,7 +1915,7 @@ struct s_sc
 		for (int BarIndex = BeginIndex +1; BarIndex < EndIndex; BarIndex++)
 		{
 			int Position = BarIndex - BeginIndex;
-			Subgraph[SubgraphIndex].Data[BarIndex] = static_cast<float>( Position*Increment + Subgraph[SubgraphIndex].Data[BeginIndex]);
+			Subgraph[SubgraphIndex].Data[BarIndex] = static_cast<t_ChartArrayDataType>( Position*Increment + Subgraph[SubgraphIndex].Data[BeginIndex]);
 		}
 	}
 
@@ -1959,8 +1949,10 @@ struct s_sc
 
 		SCDateTime  BarBeginDateTime = BaseDateTimeIn[BarIndex];
 		SCDateTime  BarEndDateTime = GetEndingDateTimeForBarIndex(BarIndex);
-		for (int TSIndex = TSSize - 1; TSIndex >= 0; --TSIndex)
+		for (int64_t TSIndex64 = TSSize - 1; TSIndex64 >= 0; --TSIndex64)
 		{
+			const int TSIndex = static_cast<int>(TSIndex64);
+
 			// Adjust a time and sales record date-time to the time zone of the chart
 			SCDateTime RecordDateTime = TimeAndSalesArray[TSIndex].DateTime;
 
@@ -2005,22 +1997,22 @@ struct s_sc
 		return;
 	}
 	/*==========================================================================*/
-	void T3MovingAverage(SCFloatArrayRef In, SCSubgraphRef Out, float Multiplier, int Length)
+	void T3MovingAverage(SCFloatArrayRef In, SCSubgraphRef Out, t_ChartArrayDataType Multiplier, int Length)
 	{
 		Internal_T3MovingAverage(In, Out, Out.Arrays[0], Out.Arrays[1], Out.Arrays[2], Out.Arrays[3], Out.Arrays[4], Out.Arrays[5], Multiplier, Index, Length);
 	}
 	/*==========================================================================*/
-	void T3MovingAverage(SCFloatArrayRef In, SCSubgraphRef Out, float Multiplier, int Index, int Length)
+	void T3MovingAverage(SCFloatArrayRef In, SCSubgraphRef Out, t_ChartArrayDataType Multiplier, int Index, int Length)
 	{
 		Internal_T3MovingAverage(In, Out, Out.Arrays[0], Out.Arrays[1], Out.Arrays[2], Out.Arrays[3], Out.Arrays[4], Out.Arrays[5], Multiplier, Index, Length);
 	}
 	/*==========================================================================*/
-	void CalculateAngle(SCFloatArrayRef InputArray, SCFloatArrayRef OutputArray, int Length, float ValuePerPoint)
+	void CalculateAngle(SCFloatArrayRef InputArray, SCFloatArrayRef OutputArray, int Length, t_ChartArrayDataType ValuePerPoint)
 	{
 		Internal_CalculateAngle(InputArray, OutputArray, Index, Length, ValuePerPoint);
 	}
 	/*==========================================================================*/
-	void CalculateAngle(SCFloatArrayRef InputArray, SCFloatArrayRef OutputArray, int Index, int Length, float ValuePerPoint)
+	void CalculateAngle(SCFloatArrayRef InputArray, SCFloatArrayRef OutputArray, int Index, int Length, t_ChartArrayDataType ValuePerPoint)
 	{
 		Internal_CalculateAngle(InputArray, OutputArray, Index, Length, ValuePerPoint);
 	}
@@ -2028,7 +2020,7 @@ struct s_sc
 
 	int GetBarsSinceLastTradeOrderEntry()
 	{
-		s_SCPositionData PositionData;
+		s_ACSPositionData PositionData;
 		GetTradePosition(PositionData);
 
 		if (PositionData.LastEntryDateTime.IsUnset())
@@ -2041,7 +2033,7 @@ struct s_sc
 	/*==========================================================================*/
 	int GetBarsSinceLastTradeOrderExit()
 	{
-		s_SCPositionData PositionData;
+		s_ACSPositionData PositionData;
 		GetTradePosition(PositionData);
 
 		if (PositionData.LastExitDateTime.IsUnset())
@@ -2054,7 +2046,7 @@ struct s_sc
 
 	/*==========================================================================*/
 	//Parameters reviewed for safety with different compilers.
-	bool IsSufficientTimePeriodInDate(const SCDateTime& DateTime, float Percentage)
+	bool IsSufficientTimePeriodInDate(const SCDateTime& DateTime, double Percentage)
 	{
 		SCDateTime  StartDateTime = GetTradingDayStartDateTimeOfBar(DateTime);
 		SCDateTime  EndDateTime = StartDateTime + SCDateTime::HOURS(24) - SCDateTime::SECONDS(1);
@@ -2064,7 +2056,7 @@ struct s_sc
 		const SCDateTime ActualTimeSpan = CalculateTimeSpanAcrossChartBars(FirstIndex, LastIndex);
 
 		//If there is a sufficient amount of data in this time period
-		return (ActualTimeSpan >= SCDateTime(Percentage * 0.01));
+		return (ActualTimeSpan >= SCDateTime::FromDouble(Percentage * 0.01));
 
 
 	}
@@ -2141,8 +2133,8 @@ struct s_sc
 
 		if (CreateNeeded)
 		{
-			Tool.BeginDateTime = HorizontalPosition;
-			Tool.BeginValue = static_cast<float>(VerticalPosition);
+			Tool.BeginDateTime = SCDateTime(HorizontalPosition, 0);
+			Tool.BeginValue = static_cast<t_ChartArrayDataType>(VerticalPosition);
 		}
 
 		Tool.UseRelativeVerticalValues = 1;
@@ -2197,11 +2189,11 @@ struct s_sc
 		Tool.AddMethod = UTAM_ADD_OR_ADJUST;
 
 		if (!DisplayInFillSpace)
-			Tool.BeginDateTime = HorizontalPosition;
+			Tool.BeginDateTime = SCDateTime(HorizontalPosition, 0);
 		else
-			Tool.BeginDateTime = -3;
+			Tool.BeginDateTime = SCDateTime(-3, 0);
 
-		Tool.BeginValue = static_cast<float>(VerticalPosition);
+		Tool.BeginValue = static_cast<t_ChartArrayDataType>(VerticalPosition);
 
 		Tool.UseRelativeVerticalValues = 1;
 		Tool.Color = Subgraph.PrimaryColor;
@@ -2231,15 +2223,15 @@ struct s_sc
 	}
 
 	/*==========================================================================*/
-	void OrderQuantityToString(const double Value, SCString& OutputString)
+	void OrderQuantityToString(const double Value, SCString& r_OutputString)
 	{
-		OutputString.Format("%g", Value);
+		r_OutputString.Format("%g", Value);
 	}
 
 	/*==========================================================================*/
-	double CreateDoublePrecisionPrice(const float PriceValue)
+	double CreateDoublePrecisionPrice(const double PriceValue)
 	{
-		return Round(PriceValue / TickSize)*TickSize;
+		return Round(PriceValue / TickSize) * TickSize;
 	}
 
 	/*==========================================================================*/
@@ -2253,11 +2245,11 @@ struct s_sc
 		return InternalExampleFunction(In, Out, Index, Length);
 	}
 
-	SCFloatArrayRef ArnaudLegouxMovingAverage(SCFloatArrayRef In, SCFloatArrayRef Out, int IndexParam, int Length, float Sigma, float Offset)
+	SCFloatArrayRef ArnaudLegouxMovingAverage(SCFloatArrayRef In, SCFloatArrayRef Out, int IndexParam, int Length, t_ChartArrayDataType Sigma, t_ChartArrayDataType Offset)
 	{
 		return InternalArnaudLegouxMovingAverage(In, Out, IndexParam, Length, Sigma, Offset);
 	}
-	SCFloatArrayRef ArnaudLegouxMovingAverage(SCFloatArrayRef In, SCFloatArrayRef Out, int Length, float Sigma, float Offset)
+	SCFloatArrayRef ArnaudLegouxMovingAverage(SCFloatArrayRef In, SCFloatArrayRef Out, int Length, t_ChartArrayDataType Sigma, t_ChartArrayDataType Offset)
 	{
 		return InternalArnaudLegouxMovingAverage(In, Out, Index, Length, Sigma, Offset);
 	}
@@ -2353,19 +2345,19 @@ struct s_sc
 		return InternalDominantCyclePeriod(In, Out.Arrays[0], Out.Arrays[1], Out.Arrays[2], Out.Arrays[3], Out.Arrays[4], Out.Arrays[5], Out.Arrays[6], Out.Data, Index, MedianLength);
 	}
 
-	SCFloatArrayRef LaguerreFilter(SCFloatArrayRef In, SCSubgraphRef Out, int IndexParam, float DampingFactor)
+	SCFloatArrayRef LaguerreFilter(SCFloatArrayRef In, SCSubgraphRef Out, int IndexParam, t_ChartArrayDataType DampingFactor)
 	{
 		return InternalLaguerreFilter(In, Out.Arrays[0], Out.Arrays[1], Out.Arrays[2], Out.Arrays[3], Out.Data, IndexParam, DampingFactor);
 	}
 
-	SCFloatArrayRef LaguerreFilter(SCFloatArrayRef In, SCSubgraphRef Out, float DampingFactor)
+	SCFloatArrayRef LaguerreFilter(SCFloatArrayRef In, SCSubgraphRef Out, t_ChartArrayDataType DampingFactor)
 	{
 		return InternalLaguerreFilter(In, Out.Arrays[0], Out.Arrays[1], Out.Arrays[2], Out.Arrays[3], Out.Data, Index, DampingFactor);
 	}
 
 	SCFloatArrayRef DominantCyclePhase(SCFloatArrayRef In, SCSubgraphRef Out, int IndexParam)
 	{
-		return InternalDominantCyclePhase(In, Out, Index);
+		return InternalDominantCyclePhase(In, Out, IndexParam);
 	}
 
 	SCFloatArrayRef DominantCyclePhase(SCFloatArrayRef In, SCSubgraphRef Out)
@@ -2398,7 +2390,7 @@ struct s_sc
 		if (SubGraphIndex < 0)
 			return;
 
-		if (SubGraphIndex >= MAX_STUDY_SUBGRAPHS)
+		if (SubGraphIndex >= Subgraph.GetArraySize())
 			return;
 
 		const int NumberOfBars = EndBarIndex - BeginBarIndex;
@@ -2413,7 +2405,7 @@ struct s_sc
 
 		for (int BarIndex = BeginBarIndex; BarIndex <= EndBarIndex; BarIndex++)
 		{
-			r_SubGraphDataArray[BarIndex] = static_cast<float>(StartYValue);
+			r_SubGraphDataArray[BarIndex] = static_cast<t_ChartArrayDataType>(StartYValue);
 			StartYValue += IncrementPerBar;
 		}
 	}
@@ -2444,17 +2436,16 @@ struct s_sc
 
 	int GraphRegion = 0;
 
-	int FreeDLL = 0; // Unused. Remove 
-	float Bid = 0;
-	float Ask = 0;
+	t_ChartArrayDataType Bid = 0;
+	t_ChartArrayDataType Ask = 0;
 
-	uint32_t DailyVolume = 0;
+	t_UInt32QuantityType DailyVolume = 0;
 	int ChartNumber = 0;
 	int ChartDataType = 0;  // 1 = historical daily data, 2 = intraday data
 
-	int BidSize = 0;
-	int AskSize = 0;
-	int LastSize = 0;
+	t_Int32QuantityType BidSize = 0;
+	t_Int32QuantityType AskSize = 0;
+	t_Int32QuantityType LastSize = 0;
 
 	int (SCDLLCALL* GetNearestMatchForDateTimeIndex)(int ChartNumber, int CallingChartIndex);
 
@@ -2472,8 +2463,8 @@ struct s_sc
 
 	void* StorageBlock = nullptr;  // This is a permanent storage for any data type
 
-	float DailyHigh = 0;
-	float DailyLow = 0;
+	t_ChartArrayDataType DailyHigh = 0;
+	t_ChartArrayDataType DailyLow = 0;
 
 	unsigned int NumFillSpaceBars = 0;
 	unsigned int PreserveFillSpace = 0;  // Boolean
@@ -2493,7 +2484,6 @@ struct s_sc
 
 	int IndexOfLastVisibleBar = 0;
 
-	unsigned int ChartBackgroundColor = 0;// Unused
 	SCString (SCDLLCALL* ChartTextFont)();
 	int StudyRegionTopCoordinate = 0;
 	int StudyRegionBottomCoordinate = 0;
@@ -2504,17 +2494,17 @@ struct s_sc
 	int OutArraySize = 0;
 	const char* (SCDLLCALL* InternalGetStudyName)(int StudyIndex);
 
-	int (SCDLLCALL* Internal_UseDrawingTool)(s_UseTool& ToolDetails);
+	int (SCDLLCALL* Internal_UseDrawingTool)(s_UseTool& r_UseTool);
 
 	uint16_t ScaleType = 0;  // ScaleTypeEnum
 	uint16_t ScaleRangeType = 0;  // ScaleRangeTypeEnum
-	float ScaleRangeTop = 0;
-	float ScaleRangeBottom = 0;
-	float ScaleIncrement = 0;
-	float ScaleConstRange = 0;
+	t_ChartArrayDataType ScaleRangeTop = 0;
+	t_ChartArrayDataType ScaleRangeBottom = 0;
+	t_ChartArrayDataType ScaleIncrement = 0;
+	t_ChartArrayDataType ScaleConstRange = 0;
 
-	float BaseGraphScaleIncrement = 0;
-	float BaseGraphHorizontalGridLineIncrement = 0;
+	t_ChartArrayDataType BaseGraphScaleIncrement = 0;
+	t_ChartArrayDataType BaseGraphHorizontalGridLineIncrement = 0;
 
 	SCString GraphName;
 	SCString TextInput;
@@ -2563,7 +2553,7 @@ struct s_sc
 
 	SCFloatArrayRef (SCDLLCALL* InternalLinearRegressionIndicator)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length);
 
-	SCFloatArrayRef (SCDLLCALL* InternalAdaptiveMovAvg)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length, float FastSmoothConst, float SlowSmoothConst);
+	SCFloatArrayRef (SCDLLCALL* InternalAdaptiveMovAvg)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length, t_ChartArrayDataType FastSmoothConst, t_ChartArrayDataType SlowSmoothConst);
 
 	SCFloatArrayRef (SCDLLCALL* InternalSimpleMovAvg)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length);
 
@@ -2573,7 +2563,7 @@ struct s_sc
 
 	SCFloatArrayRef (SCDLLCALL* InternalStdDeviation)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length);
 
-	SCFloatArrayRef (SCDLLCALL* InternalCCISMA)(SCFloatArrayRef In, SCFloatArrayRef SMAOut, SCFloatArrayRef CCIOut, int Index, int Length, float Multiplier);
+	SCFloatArrayRef (SCDLLCALL* InternalCCISMA)(SCFloatArrayRef In, SCFloatArrayRef SMAOut, SCFloatArrayRef CCIOut, int Index, int Length, t_ChartArrayDataType Multiplier);
 
 	SCFloatArrayRef (SCDLLCALL* InternalHighest)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length);
 
@@ -2599,10 +2589,10 @@ struct s_sc
 
 	int (SCDLLCALL* GetUserDrawnChartDrawing)(int ChartNumber, int DrawingType, s_UseTool& ChartDrawing, int DrawingIndex);
 
-	SCFloatArrayRef (SCDLLCALL* Internal_Ergodic)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int LongEMALength, int ShortEMALength, float Multiplier,
+	SCFloatArrayRef (SCDLLCALL* Internal_Ergodic)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int LongEMALength, int ShortEMALength, t_ChartArrayDataType Multiplier,
 		SCFloatArrayRef InternalArray1, SCFloatArrayRef InternalArray2, SCFloatArrayRef InternalArray3, SCFloatArrayRef InternalArray4, SCFloatArrayRef InternalArray5, SCFloatArrayRef InternalArray6);
 
-	SCFloatArrayRef (SCDLLCALL* Internal_Keltner)(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef In, SCFloatArrayRef KeltnerAverageOut, SCFloatArrayRef TopBandOut, SCFloatArrayRef BottomBandOut,	int Index, int KeltnerMALength, unsigned int KeltnerMAType, int TrueRangeMALength, unsigned int TrueRangeMAType, float TopBandMultiplier, float BottomBandMultiplier,SCFloatArrayRef InternalArray1, SCFloatArrayRef InternalArray2);
+	SCFloatArrayRef (SCDLLCALL* Internal_Keltner)(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef In, SCFloatArrayRef KeltnerAverageOut, SCFloatArrayRef TopBandOut, SCFloatArrayRef BottomBandOut,	int Index, int KeltnerMALength, unsigned int KeltnerMAType, int TrueRangeMALength, unsigned int TrueRangeMAType, t_ChartArrayDataType TopBandMultiplier, t_ChartArrayDataType BottomBandMultiplier,SCFloatArrayRef InternalArray1, SCFloatArrayRef InternalArray2);
 
 	SCFloatArrayArray BaseData;  // From the base graph
 
@@ -2634,13 +2624,13 @@ struct s_sc
 		SCFloatArrayRef Out,
 		SCFloatArrayRef InternalTrueRangeSummation, SCFloatArrayRef InternalPosDM, SCFloatArrayRef InternalNegDM, SCFloatArrayRef InternalDX, SCFloatArrayRef InternalADX);
 
-	int FileRecordIndexOfLastDataRecordInChart = 0;
+	int FileRecordIndexOfLastDataRecordInChart_Old = 0;
 
 	//The return value for this function must be implemented as a four byte integer, because a Boolean type may not be implemented the same way on all compilers and can cause corruptions.
-	int (SCDLLCALL* InternalFormattedEvaluate)(float Value1, unsigned int Value1Format,
+	int (SCDLLCALL* InternalFormattedEvaluate)(t_ChartArrayDataType Value1, unsigned int Value1Format,
 		OperatorEnum Operator,
-		float Value2, unsigned int Value2Format,
-		float PrevValue1, float PrevValue2,
+		t_ChartArrayDataType Value2, unsigned int Value2Format,
+		t_ChartArrayDataType PrevValue1, t_ChartArrayDataType PrevValue2,
 		int* CrossDirection);
 
 	int (SCDLLCALL* InternalAlertWithMessage)(int AlertNumber, const char* AlertMessage, int ShowAlertLog);
@@ -2655,7 +2645,7 @@ struct s_sc
 
 	SCSubgraph260Array Subgraph;
 
-	float TickSize = 0;
+	t_ChartArrayDataType TickSize = 0;
 
 	SCFloatArrayRef (SCDLLCALL* InternalHullMovingAverage)(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef InternalArray1, SCFloatArrayRef InternalArray2, SCFloatArrayRef InternalArray3, int Index, int Length);
 
@@ -2665,30 +2655,26 @@ struct s_sc
 
 	SCFloatArrayRef (SCDLLCALL* Internal_SmoothedMovingAverage)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length);
 
-	float (SCDLLCALL* InternalGetSummation)(SCFloatArrayRef In,int Index,int Length);
+	t_ChartArrayDataType (SCDLLCALL* InternalGetSummation)(SCFloatArrayRef In,int Index,int Length);
 
 	SCFloatArrayRef (SCDLLCALL* InternalMACD)(SCFloatArrayRef In, SCFloatArrayRef FastMAOut, SCFloatArrayRef SlowMAOut, SCFloatArrayRef MACDOut, SCFloatArrayRef MACDMAOut, SCFloatArrayRef MACDDiffOut, int Index, int FastMALength, int SlowMALength, int MACDMALength, int MovAvgType);
 
-	void (SCDLLCALL* GetMainGraphVisibleHighAndLow)(float& High, float& Low);
+	void (SCDLLCALL* GetMainGraphVisibleHighAndLow)(t_ChartArrayDataType& High, t_ChartArrayDataType& Low);
 
 	SCFloatArrayRef (SCDLLCALL* InternalTEMA)(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef InternalArray1,SCFloatArrayRef InternalArray2,SCFloatArrayRef InternalArray3, int Index, int  Length);
 
-	SCFloatArrayRef (SCDLLCALL* InternalBollingerBands)(SCFloatArrayRef In, SCFloatArrayRef Avg, SCFloatArrayRef TopBand,SCFloatArrayRef BottomBand,SCFloatArrayRef StdDev, int Index, int Length,float Multiplier,int MovAvgType);
+	SCFloatArrayRef (SCDLLCALL* InternalBollingerBands)(SCFloatArrayRef In, SCFloatArrayRef Avg, SCFloatArrayRef TopBand,SCFloatArrayRef BottomBand,SCFloatArrayRef StdDev, int Index, int Length, t_ChartArrayDataType Multiplier,int MovAvgType);
 
-	int (SCDLLCALL* Internal_GetOHLCForDate)(const SCDateTime& Date, float& Open, float& High, float& Low, float& Close);
+	int (SCDLLCALL* Internal_GetOHLCForDate)(const SCDateTime& Date, t_ChartArrayDataType& Open, t_ChartArrayDataType& High, t_ChartArrayDataType& Low, t_ChartArrayDataType& Close);
 
 	int ReplayStatus = 0;
 
 	int AdvancedFeatures = 0;
-	float PreviousClose = 0;
+	t_ChartArrayDataType PreviousClose = 0;
 
 	int BaseGraphValueFormat = 0;
 
 	SCString (SCDLLCALL* FormatGraphValue)(double Value, int ValueFormat);
-
-	int UseGlobalChartColors = 0;// Unused
-
-	unsigned int ScaleBorderColor = 0;// Unused
 
 	int (SCDLLCALL* GetStudyArrayUsingID)(unsigned int StudyID, unsigned int StudySubgraphIndex, SCFloatArrayRef SubgraphArray);
 
@@ -2704,9 +2690,9 @@ struct s_sc
 
 	SCFloatArrayRef (SCDLLCALL* InternalDispersion)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length);
 
-	float (SCDLLCALL* InternalGetDispersion)(SCFloatArrayRef In, int Index, int Length);
+	t_ChartArrayDataType (SCDLLCALL* InternalGetDispersion)(SCFloatArrayRef In, int Index, int Length);
 
-	SCFloatArrayRef (SCDLLCALL* InternalEnvelopePercent)(SCFloatArrayRef In, SCFloatArrayRef Out1, SCFloatArrayRef Out2,  float pct, int Index);
+	SCFloatArrayRef (SCDLLCALL* InternalEnvelopePercent)(SCFloatArrayRef In, SCFloatArrayRef Out1, SCFloatArrayRef Out2, t_ChartArrayDataType pct, int Index);
 	SCFloatArrayRef (SCDLLCALL* InternalVHF)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length);
 	SCFloatArrayRef (SCDLLCALL* InternalRWI)(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef Out1, SCFloatArrayRef Out2,
 		SCFloatArrayRef TrueRangeArray, SCFloatArrayRef LookBackLowArray, SCFloatArrayRef LookBackHighArray, int Index, int Length);
@@ -2732,13 +2718,13 @@ struct s_sc
 	SCFloatArrayRef (SCDLLCALL* InternalWilliamsR)(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef Out, int Index, int Length);
 	int (SCDLLCALL* InternalGetIslandReversal)(SCBaseDataRef ChartBaseDataIn, int Index);
 	SCFloatArrayRef (SCDLLCALL* InternalOscillator)(SCFloatArrayRef In1, SCFloatArrayRef In2, SCFloatArrayRef Out, int Index);
-	float (SCDLLCALL* InternalGetTrueHigh)(SCBaseDataRef ChartBaseDataIn, int Index);
-	float (SCDLLCALL* InternalGetTrueLow)(SCBaseDataRef ChartBaseDataIn, int Index);
-	float (SCDLLCALL* InternalGetTrueRange)(SCBaseDataRef ChartBaseDataIn, int Index);
-	float (SCDLLCALL* InternalGetCorrelationCoefficient)(SCFloatArrayRef In1, SCFloatArrayRef In2, int Index, int Length);
+	t_ChartArrayDataType (SCDLLCALL* InternalGetTrueHigh)(SCBaseDataRef ChartBaseDataIn, int Index);
+	t_ChartArrayDataType (SCDLLCALL* InternalGetTrueLow)(SCBaseDataRef ChartBaseDataIn, int Index);
+	t_ChartArrayDataType (SCDLLCALL* InternalGetTrueRange)(SCBaseDataRef ChartBaseDataIn, int Index);
+	t_ChartArrayDataType (SCDLLCALL* InternalGetCorrelationCoefficient)(SCFloatArrayRef In1, SCFloatArrayRef In2, int Index, int Length);
 
-	int (SCDLLCALL* InternalNumberOfBarsSinceHighestValue)(SCFloatArrayRef in, int Index, int Length);
-	int (SCDLLCALL* InternalNumberOfBarsSinceLowestValue)(SCFloatArrayRef in, int Index, int Length);
+	int (SCDLLCALL* InternalNumberOfBarsSinceHighestValue)(SCFloatArrayRef InputArray, int Index, int Length);
+	int (SCDLLCALL* InternalNumberOfBarsSinceLowestValue)(SCFloatArrayRef InputArray, int Index, int Length);
 
 	SCFloatArrayRef(SCDLLCALL* InternalPriceVolumeTrend)(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef Out, int Index);
 
@@ -2747,7 +2733,7 @@ struct s_sc
 
 	SCFloatArrayRef (SCDLLCALL* InternalLinearRegressionIndicatorAndStdErr)(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef StdErr, int Index, int Length);
 
-	float ValueIncrementPerBar = 0;
+	t_ChartArrayDataType ValueIncrementPerBar = 0;
 	SCString (SCDLLCALL* GetCountDownText)();
 
 	int GraphDrawType = 0;
@@ -2763,13 +2749,13 @@ struct s_sc
 	int SupportReversals = 0;
 	int SendOrdersToTradeService = 0;
 	int AllowOppositeEntryWithOpposingPositionOrOrders = 0;
-	double(SCDLLCALL* InternalBuyEntry)(s_SCNewOrder& NewOrder, int Index);
-	double(SCDLLCALL* InternalBuyExit)(s_SCNewOrder& NewOrder, int Index);
-	double(SCDLLCALL* InternalSellEntry)(s_SCNewOrder& NewOrder, int Index);
-	double(SCDLLCALL* InternalSellExit)(s_SCNewOrder& NewOrder, int Index);
+	double(SCDLLCALL* InternalBuyEntry)(s_ACSNewOrder& NewOrder, int Index);
+	double(SCDLLCALL* InternalBuyExit)(s_ACSNewOrder& NewOrder, int Index);
+	double(SCDLLCALL* InternalSellEntry)(s_ACSNewOrder& NewOrder, int Index);
+	double(SCDLLCALL* InternalSellExit)(s_ACSNewOrder& NewOrder, int Index);
 	int (SCDLLCALL* CancelOrder)(uint64_t InternalOrderID);
-	int (SCDLLCALL* GetOrderByOrderID)(uint64_t InternalOrderID, s_SCTradeOrder& r_SCTradeOrder);
-	int (SCDLLCALL* GetOrderByIndex)(int OrderIndex, s_SCTradeOrder& r_SCTradeOrder);
+	int (SCDLLCALL* GetOrderByOrderID)(uint64_t InternalOrderID, s_ACSTradeOrder& r_ACSTradeOrder);
+	int (SCDLLCALL* GetOrderByIndex)(int OrderIndex, s_ACSTradeOrder& r_ACSTradeOrder);
 
 	SCFloatArrayRef (SCDLLCALL* InternalTRIX)(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef InternalEma_1, SCFloatArrayRef InternalEma_2, SCFloatArrayRef InternalEma_3, int Index, int Length);
 
@@ -2788,20 +2774,21 @@ struct s_sc
 
 	int StartTimeOfDay = 0;
 
-	float (SCDLLCALL* InternalArrayValueAtNthOccurrence)(SCFloatArrayRef TrueFalseIn, SCFloatArrayRef ValueArrayIn, int Index, int NthOccurrence );
+	t_ChartArrayDataType (SCDLLCALL* InternalArrayValueAtNthOccurrence)(SCFloatArrayRef TrueFalseIn, SCFloatArrayRef ValueArrayIn, int Index, int NthOccurrence );
 
 	SCFloatArrayRef (SCDLLCALL* Internal_Demarker)(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef Out, SCFloatArrayRef DemMax, SCFloatArrayRef DemMin, SCFloatArrayRef SmaDemMax, SCFloatArrayRef SmaDemMin, int Index, int Length);
 
 	int SupportAttachedOrdersForTrading = 0;
 
 	int GlobalTradeSimulationIsOn = 0;
+
 	int ChartTradeModeEnabled = 0;
 
 	int CancelAllOrdersOnEntriesAndReversals = 0;
 
-	SCFloatArrayRef (SCDLLCALL* InternalEnvelopeFixed)(SCFloatArrayRef In, SCFloatArrayRef Out1, SCFloatArrayRef Out2,  float FixedValue, int Index);
+	SCFloatArrayRef (SCDLLCALL* InternalEnvelopeFixed)(SCFloatArrayRef In, SCFloatArrayRef Out1, SCFloatArrayRef Out2, t_ChartArrayDataType FixedValue, int Index);
 
-	float CurrencyValuePerTick = 0.0f;
+	t_ChartArrayDataType CurrencyValuePerTick = 0.0f;
 
 	SCString (SCDLLCALL* GetStudyNameFromChart)(int ChartNumber, int StudyID);
 
@@ -2810,11 +2797,12 @@ struct s_sc
 	uint16_t ChartBarSpacing = 0;
 
 	int (SCDLLCALL* InternalIsSwingHigh)(SCFloatArrayRef In, int Index, int Length);
+
 	int (SCDLLCALL* InternalIsSwingLow)(SCFloatArrayRef In, int Index, int Length);
 
-	SCFloatArrayRef (SCDLLCALL* InternalZigZag2)(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef ZigZagValues, SCFloatArrayRef ZigZagPeakType, SCFloatArrayRef ZigZagPeakIndex, int Index, int NumberOfBars, float ReversalAmount);
+	SCFloatArrayRef (SCDLLCALL* InternalZigZag2)(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef ZigZagValues, SCFloatArrayRef ZigZagPeakType, SCFloatArrayRef ZigZagPeakIndex, int Index, int NumberOfBars, t_ChartArrayDataType ReversalAmount);
 
-	int (SCDLLCALL* ModifyOrder)( s_SCNewOrder& OrderModifications);
+	int (SCDLLCALL* ModifyOrder)(s_ACSNewOrder& OrderModifications);
 
 	int AllowEntryWithWorkingOrders = 0;
 
@@ -2827,21 +2815,28 @@ struct s_sc
 	int CancelAllWorkingOrdersOnExit = 0;
 
 	int (SCDLLCALL* SessionStartTime)();
+	
 	int (SCDLLCALL* IsDateTimeInSession)(const SCDateTime& DateTime);
+	
 	int (SCDLLCALL* TradingDayStartsInPreviousDate)();
+	
 	int (SCDLLCALL* GetTradingDayDate)(const SCDateTime& DateTime);
+	
 	SCDateTime (SCDLLCALL* GetStartDateTimeForTradingDate)(const SCDateTime& TradingDate);
+	
 	SCDateTime (SCDLLCALL* GetTradingDayStartDateTimeOfBar)(const SCDateTime& BarDateTime);
+	
 	int (SCDLLCALL* SecondsSinceStartTime)(const SCDateTime& BarDateTime);
 
 	int HideStudy = 0;
 
-	float ScaleValueOffset = 0.0f;
-	float AutoScalePaddingPercentage = 0.0f;
+	t_ChartArrayDataType ScaleValueOffset = 0.0f;
+
+	t_ChartArrayDataType AutoScalePaddingPercentage = 0.0f;
 
 	SCString (SCDLLCALL* GetChartName)(int ChartNumber);
 
-	int (SCDLLCALL* InternalGetTradePosition)(s_SCPositionData& PositionData);
+	int (SCDLLCALL* InternalGetTradePosition)(s_ACSPositionData& PositionData);
 
 	void (SCDLLCALL* GetChartBaseData)(int ChartNumber, SCGraphData& BaseData);
 
@@ -2905,17 +2900,19 @@ struct s_sc
 	SCDateTime LatestDateTimeForLastBar;
 
 	int GlobalDisplayStudySubgraphsNameAndValue = 0;
+	
 	int DisplayStudyName = 0;
+	
 	int DisplayStudyInputValues = 0;
 
 	double TradeServiceAccountBalance = 0.0;
 
-	float ActiveToolYValue = 0.0f;
+	t_ChartArrayDataType ActiveToolYValue = 0.0f;
 
 	int NewBarAtSessionStart = 0;
 
 	SCDateTime (SCDLLCALL* InternalConvertDateTimeToChartTimeZone)(const SCDateTime& DateTime, const char* TimeZonePosixString);
-	float LastTradePrice = 0.0f;
+	t_ChartArrayDataType LastTradePrice = 0.0f;
 
 	SCDateTime ScrollToDateTime;
 
@@ -2929,6 +2926,7 @@ struct s_sc
 	int IsAutoTradingEnabled = 0;
 
 	int CurrentlySelectedDrawingTool = 0;
+	
 	int CurrentlySelectedDrawingToolState = 0;
 
 	int ServerConnectionState = 0;  // ServerConnectionStateEnum
@@ -2938,6 +2936,7 @@ struct s_sc
 	SCString GraphShortName;
 
 	void (SCDLLCALL* GetStudyArraysFromChartUsingID)(int ChartNumber, int StudyID, SCGraphData& GraphData);
+
 	int (SCDLLCALL* Internal_GetStudyIDByIndex)(int ChartNumber, int StudyIndex);
 
 	SCDateTime (SCDLLCALL* DateStringToSCDateTime)(const SCString& DateString);
@@ -2980,6 +2979,7 @@ struct s_sc
 	void (SCDLLCALL* RefreshTradeData)();
 
 	SCFloatArrayRef (SCDLLCALL* InternalCumulativeDeltaVolume)(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef Open, SCFloatArrayRef High, SCFloatArrayRef Low, SCFloatArrayRef Close, int Index, int ResetCumulativeCalculation);
+
 	SCFloatArrayRef (SCDLLCALL* InternalCumulativeDeltaTicks)(SCBaseDataRef ChartBaseDataIn, SCFloatArrayRef Open, SCFloatArrayRef High, SCFloatArrayRef Low, SCFloatArrayRef Close, int Index, int ResetCumulativeCalculation);
 
 	void (SCDLLCALL* GetStudyDataColorArrayFromChartUsingID)(int ChartNumber, int StudyID, int SubgraphIndex , SCColorArrayRef DataColorArray);
@@ -2988,9 +2988,9 @@ struct s_sc
 
 	void* CreateRelayServer_NoLongerUsed = nullptr;
 
-	int  (SCDLLCALL* RelayNewSymbol)(const SCString& Symbol, int ValueFormat, float TickSize, const SCString& ServiceCode);
+	int  (SCDLLCALL* RelayNewSymbol)(const SCString& Symbol, int ValueFormat, t_ChartArrayDataType TickSize, const SCString& ServiceCode);
 
-	int  (SCDLLCALL* RelayTradeUpdate)(const SCString& Symbol, const SCDateTime& DateTime, float TradeValue, unsigned int TradeVolume, int WriteRecord);
+	int  (SCDLLCALL* RelayTradeUpdate)(const SCString& Symbol, const SCDateTime& DateTime, t_ChartArrayDataType TradeValue, t_ChartArrayDataType TradeVolume, int WriteRecord);
 
 	void (SCDLLCALL* RelayDataFeedAvailable)();
 	void (SCDLLCALL* RelayDataFeedUnavailable)();
@@ -3017,8 +3017,8 @@ struct s_sc
 
 	int ProtectStudy = 0;
 
-	float RealTimePriceMultiplier = 0.0f;
-	float HistoricalPriceMultiplier = 0.0f;
+	t_ChartArrayDataType RealTimePriceMultiplier = 0.0f;
+	t_ChartArrayDataType HistoricalPriceMultiplier = 0.0f;
 
 	int (SCDLLCALL* GetTradeStatisticsForSymbol)(int Unused, int DailyStats, s_ACSTradeStatistics& TradeStats);
 
@@ -3064,14 +3064,14 @@ struct s_sc
 
 	c_VAPContainer* PullbackVolumeAtPrice = nullptr;
 
-	int (SCDLLCALL* GetNearestTargetOrder)(s_SCTradeOrder& OrderDetails);
-	int (SCDLLCALL* GetNearestStopOrder)(s_SCTradeOrder& OrderDetails);
+	int (SCDLLCALL* GetNearestTargetOrder)(s_ACSTradeOrder& OrderDetails);
+	int (SCDLLCALL* GetNearestStopOrder)(s_ACSTradeOrder& OrderDetails);
 
 	int (SCDLLCALL* FlattenPosition)();
 
 	int (SCDLLCALL* BarIndexToXPixelCoordinate)(int Index);
 
-	int (SCDLLCALL* RegionValueToYPixelCoordinate)(float RegionValue, int ChartRegionNumber);
+	int (SCDLLCALL* RegionValueToYPixelCoordinate)(t_ChartArrayDataType RegionValue, int ChartRegionNumber);
 
 	int (SCDLLCALL* SetACSChartShortcutMenuItemDisplayed)(int ChartNumber, int MenuItemID, int DisplayItem);
 	int (SCDLLCALL* SetACSChartShortcutMenuItemEnabled) (int ChartNumber, int MenuItemID, int Enabled);
@@ -3083,9 +3083,9 @@ struct s_sc
 
 	int (SCDLLCALL* GetStudyVisibilityState)(int StudyID);
 
-	double (SCDLLCALL* InternalSubmitOCOOrder)(s_SCNewOrder& NewOrder, int Index);
+	double (SCDLLCALL* InternalSubmitOCOOrder)(s_ACSNewOrder& NewOrder, int Index);
 
-	float BaseGraphScaleConstRange = 0.0f;
+	t_ChartArrayDataType BaseGraphScaleConstRange = 0.0f;
 
 	int ACSVersion = 0;  // This is set to the header version the custom study was compiled with
 
@@ -3108,10 +3108,10 @@ struct s_sc
 
 	int UsesMarketDepthData = 0;
 
-	float BaseGraphScaleRangeTop = 0.0f;
-	float BaseGraphScaleRangeBottom = 0.0f;
-	float BaseGraphScaleValueOffset = 0.0f;
-	float BaseGraphAutoScalePaddingPercentage = 0.0f;
+	t_ChartArrayDataType BaseGraphScaleRangeTop = 0.0f;
+	t_ChartArrayDataType BaseGraphScaleRangeBottom = 0.0f;
+	t_ChartArrayDataType BaseGraphScaleValueOffset = 0.0f;
+	t_ChartArrayDataType BaseGraphAutoScalePaddingPercentage = 0.0f;
 
 	int StudyRegionLeftCoordinate = 0;
 	int StudyRegionRightCoordinate = 0;
@@ -3120,9 +3120,9 @@ struct s_sc
 
 	SCString CustomChartTitleBarName;
 
-	SCFloatArrayRef (SCDLLCALL* InternalCCI)(SCFloatArrayRef In, SCFloatArrayRef SMAOut, SCFloatArrayRef CCIOut, int Index, int Length, float Multiplier, unsigned int MovingAverageType);
+	SCFloatArrayRef (SCDLLCALL* InternalCCI)(SCFloatArrayRef In, SCFloatArrayRef SMAOut, SCFloatArrayRef CCIOut, int Index, int Length, t_ChartArrayDataType Multiplier, unsigned int MovingAverageType);
 	int (SCDLLCALL* GetOrderFillArraySize)();
-	int (SCDLLCALL* GetOrderFillEntry)(unsigned int FillIndex, s_SCOrderFillData& FillData);
+	int (SCDLLCALL* GetOrderFillEntry)(unsigned int FillIndex, s_ACSOrderFillData& FillData);
 
 	int CancelAllOrdersOnReversals = 0;
 
@@ -3130,12 +3130,12 @@ struct s_sc
 
 	SCDateTime CurrentSystemDateTimeMS;
 
-	float FilterChartVolumeGreaterThanEqualTo = 0.0f;
-	float FilterChartVolumeLessThanEqualTo = 0.0f;
+	t_ChartArrayDataType FilterChartVolumeGreaterThanEqualTo = 0.0;
+	t_ChartArrayDataType FilterChartVolumeLessThanEqualTo = 0.0;
 
 	int ResetAllScales = 0;
 
-	SCString (SCDLLCALL* FormatVolumeValue)(int64_t Volume, int VolumeValueFormat, int UseLargeNumberSuffix);
+	SCString (SCDLLCALL* FormatVolumeValue)(t_Int64QuantityType Volume, int VolumeValueFormat, int UseLargeNumberSuffix);
 
 	uint8_t FilterChartVolumeTradeCompletely = 0;//Changed from bool 2023-10-17
 
@@ -3200,7 +3200,7 @@ struct s_sc
 	SCString (SCDLLCALL* GetChartTextFontFaceName)();
 
 	SCString SelectedTradeAccount;
-	float RoundTurnCommission = 0.0f;
+	t_ChartArrayDataType RoundTurnCommission = 0.0f;
 
 	SCString& (SCDLLCALL* GetPersistentSCString)(int Key);
 	SCString& (SCDLLCALL* GetPersistentSCStringFromChartStudy)(int ChartNumber, int StudyID, int Key);
@@ -3217,15 +3217,15 @@ struct s_sc
 
 	double TradeServiceAvailableFundsForNewPositions = 0.0;
 
-	void (SCDLLCALL* GetAttachedOrderIDsForParentOrder)(int ParentInternalOrderID, int& r_TargetInternalOrderID, int& r_StopInternalOrderID);
+	void (SCDLLCALL* GetAttachedOrderIDsForParentOrder)(t_InternalOrderIDType ParentInternalOrderID, t_InternalOrderIDType& r_TargetInternalOrderID, t_InternalOrderIDType& r_StopInternalOrderID);
 
 	int FlagToReloadChartData = 0;
 
-	int (SCDLLCALL* GetTradePositionForSymbolAndAccount)(s_SCPositionData& r_PositionData, const SCString& Symbol, const SCString& TradeAccount);
+	int (SCDLLCALL* GetTradePositionForSymbolAndAccount)(s_ACSPositionData& r_PositionData, const SCString& Symbol, const SCString& TradeAccount);
 
 	int ReceiveNotificationsForChangesToOrdersPositionsForAnySymbol = 0;
 
-	int (SCDLLCALL* InternalSubmitOrder)(s_SCNewOrder& r_NewOrder, int BarIndex, BuySellEnum BuySell);
+	int (SCDLLCALL* InternalSubmitOrder)(s_ACSNewOrder& r_NewOrder, int BarIndex, BuySellEnum BuySell);
 
 	int LoadChartDataByDateRange = 0;
 	int ChartDataStartDate = 0;
@@ -3237,27 +3237,25 @@ struct s_sc
 
 	int (SCDLLCALL* GetFirstNearestIndexForTradingDayDate)(int ChartNumber, int TradingDayDate);
 
-	int (SCDLLCALL* Internal_GetOpenHighLowCloseVolumeForDate)(const SCDateTime& Date, float& r_Open, float& r_High, float& r_Low, float& r_Close, float& r_Volume);
+	int (SCDLLCALL* Internal_GetOpenHighLowCloseVolumeForDate)(const SCDateTime& Date, t_ChartArrayDataType& r_Open, t_ChartArrayDataType& r_High, t_ChartArrayDataType& r_Low, t_ChartArrayDataType& r_Close, t_ChartArrayDataType& r_Volume);
 
 	const char * (SCDLLCALL* GetStudySubgraphName)(int StudyID, int SubgraphIndex);
 
 	SCDateTime (SCDLLCALL* TimeStringToSCDateTime)(const SCString& TimeString);
 
-
 	int (SCDLLCALL* ChangeACSChartShortcutMenuItemText)(int ChartNumber, int MenuIdentifier, const char* NewMenuText);
 
-	int ChartWindowIsActive = 0;
+	int (SCDLLCALL* ChartWindowIsActive)();
 
 	SCDateTime (SCDLLCALL* DateStringDDMMYYYYToSCDateTime)(const SCString& DateString);
 
-	float PointAndFigureXOGraphDrawTypeBoxSize = 0.0f;
+	t_ChartArrayDataType& (SCDLLCALL* PointAndFigureXOGraphDrawTypeBoxSizeReference)();
 
 	int (SCDLLCALL* SaveChartbook)();
 
 	c_VAPContainer* VolumeAtPriceForStudy = nullptr;
 
 	SCDateTime CurrentDateTimeForReplay;
-
 
 	void (SCDLLCALL* InternalHeikinAshi)(SCBaseDataRef ChartBaseDataIn,  int Index, int Length,  SCFloatArrayRef OpenOut, SCFloatArrayRef HighOut,  SCFloatArrayRef LowOut, SCFloatArrayRef LastOut , int SetCloseToCurrentPriceAtLastBar);
 
@@ -3291,7 +3289,7 @@ struct s_sc
 	int (SCDLLCALL* AddLineUntilFutureIntersection)
 		( int StartBarIndex
 		, int LineIDForBar
-		, float LineValue
+		, t_ChartArrayDataType LineValue
 		, uint32_t LineColor
 		, uint16_t LineWidth
 		, uint16_t LineStyle
@@ -3300,8 +3298,8 @@ struct s_sc
 		, const SCString& NameLabel
 		);
 
-	int (SCDLLCALL* GetBidMarketDepthStackPullValueAtPrice)(float Price);
-	int (SCDLLCALL* GetAskMarketDepthStackPullValueAtPrice)(float Price);
+	t_Int32QuantityType (SCDLLCALL* GetBidMarketDepthStackPullValueAtPrice)(t_ChartArrayDataType Price);
+	t_Int32QuantityType (SCDLLCALL* GetAskMarketDepthStackPullValueAtPrice)(t_ChartArrayDataType Price);
 
 	int (SCDLLCALL* SetChartWindowState)(int ChartNumber, int WindowState);
 
@@ -3319,7 +3317,6 @@ struct s_sc
 
 	void (SCDLLCALL* Internal_CalculateLogLogRegressionStatistics)(SCFloatArrayRef In, double &Slope, double &Y_Intercept, int Index, int Length);
 
-
 	void (SCDLLCALL* Internal_InverseFisherTransform)(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef CalcArray1, SCFloatArrayRef CalcArray2, int Index, int HighestLowestLength, int MovingAverageLength, int MovAvgType);
 
 	void  (SCDLLCALL* Internal_InverseFisherTransformRSI)(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef RSIArray1, SCFloatArrayRef RSIArray2, SCFloatArrayRef RSIArray3, SCFloatArrayRef RSIArray4, SCFloatArrayRef RSIArray5, SCFloatArrayRef CalcArray1, SCFloatArrayRef CalcArray2, int Index, int RSILength, int  InternalRSIMovAvgType, int RSIMovingAverageLength, int  MovingAverageOfRSIType);
@@ -3335,21 +3332,21 @@ struct s_sc
 
 	SCString (SCDLLCALL* SCDataFeedSymbol)();
 
-	unsigned int (SCDLLCALL* GetRecentBidVolumeAtPrice)(float Price);
-	unsigned int (SCDLLCALL* GetRecentAskVolumeAtPrice)(float Price);
+	t_UInt32QuantityType (SCDLLCALL* GetRecentBidVolumeAtPrice)(t_ChartArrayDataType Price);
+	t_UInt32QuantityType (SCDLLCALL* GetRecentAskVolumeAtPrice)(t_ChartArrayDataType Price);
 
-	SCFloatArrayRef(SCDLLCALL* InternalResettableZigZag)(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef  ZigZagValues, SCFloatArrayRef ZigZagPeakType, SCFloatArrayRef ZigZagPeakIndex, int StartIndex, int Index, float ReversalPercent, float ReversalAmount, SCStudyInterfaceRef sc);
-	SCFloatArrayRef(SCDLLCALL* InternalResettableZigZag2)(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef ZigZagValues, SCFloatArrayRef ZigZagPeakType, SCFloatArrayRef ZigZagPeakIndex, int StartIndex, int Index, int NumberOfBars, float ReversalAmount, SCStudyInterfaceRef sc);
+	SCFloatArrayRef(SCDLLCALL* InternalResettableZigZag)(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef  ZigZagValues, SCFloatArrayRef ZigZagPeakType, SCFloatArrayRef ZigZagPeakIndex, int StartIndex, int Index, t_ChartArrayDataType ReversalPercent, t_ChartArrayDataType ReversalAmount, SCStudyInterfaceRef sc);
+	SCFloatArrayRef(SCDLLCALL* InternalResettableZigZag2)(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef ZigZagValues, SCFloatArrayRef ZigZagPeakType, SCFloatArrayRef ZigZagPeakIndex, int StartIndex, int Index, int NumberOfBars, t_ChartArrayDataType ReversalAmount, SCStudyInterfaceRef sc);
 
 	int BaseGraphConstantRangeScaleMode = CONST_RANGE_MODE_AUTO_CENTER_LAST_BAR;
 
-	int (SCDLLCALL* GetStudyPeakValleyLine)(int ChartNumber, int StudyID, float& PeakValleyLinePrice, int& PeakValleyType, int& StartIndex, int& PeakValleyExtensionChartColumnEndIndex, int ProfileIndex, int PeakValleyIndex);
+	int (SCDLLCALL* GetStudyPeakValleyLine)(int ChartNumber, int StudyID, t_ChartArrayDataType& PeakValleyLinePrice, int& PeakValleyType, int& StartIndex, int& PeakValleyExtensionChartColumnEndIndex, int ProfileIndex, int PeakValleyIndex);
 
-	int (SCDLLCALL* GetStudyLineUntilFutureIntersection)(int ChartNumber, int StudyID, int BarIndex, int LineIndex, int& LineIDForBar, float& LineValue, int& ExtensionLineChartColumnEndIndex);
+	int (SCDLLCALL* GetStudyLineUntilFutureIntersection)(int ChartNumber, int StudyID, int BarIndex, int LineIndex, int& LineIDForBar, t_ChartArrayDataType& LineValue, int& ExtensionLineChartColumnEndIndex);
 
 	SCDateTimeArray BaseDataEndDateTime;  // From the base graph
 
-	int (SCDLLCALL* Internal_GetOpenHighLowCloseVolumeForDate2)(const SCDateTime& Date, float& r_Open, float& r_High, float& r_Low, float& r_Close, float& r_Volume, int IncludeFridayEveningSessionWithSundayEveningSession);
+	int (SCDLLCALL* Internal_GetOpenHighLowCloseVolumeForDate2)(const SCDateTime& Date, t_ChartArrayDataType& r_Open, t_ChartArrayDataType& r_High, t_ChartArrayDataType& r_Low, t_ChartArrayDataType& r_Close, t_ChartArrayDataType& r_Volume, int IncludeFridayEveningSessionWithSundayEveningSession);
 
 	int (SCDLLCALL* GetUserDrawnDrawingByLineNumber)(int ChartNumber, int LineNumber, s_UseTool& ChartDrawing);
 
@@ -3403,7 +3400,7 @@ struct s_sc
 		, SCFloatArrayRef CalcArray3
 		, SCFloatArrayRef CalcArray4
 		, SCFloatArrayRef CalcArray5
-		, float Multiplier
+		, t_ChartArrayDataType Multiplier
 		, int Index
 		, int Length
 		);
@@ -3415,8 +3412,8 @@ struct s_sc
 	int (SCDLLCALL* GetDOMColumnLeftCoordinate)(n_ACSIL::DOMColumnTypeEnum DOMColumn);
 	int (SCDLLCALL* GetDOMColumnRightCoordinate)(n_ACSIL::DOMColumnTypeEnum DOMColumn);
 
-	uint32_t (SCDLLCALL* GetCurrentTradedBidVolumeAtPrice)(float Price);
-	uint32_t (SCDLLCALL* GetCurrentTradedAskVolumeAtPrice)(float Price);
+	t_UInt32QuantityType (SCDLLCALL* GetCurrentTradedBidVolumeAtPrice)(t_ChartArrayDataType Price);
+	t_UInt32QuantityType (SCDLLCALL* GetCurrentTradedAskVolumeAtPrice)(t_ChartArrayDataType Price);
 
 	double  (SCDLLCALL* ConvertCurrencyValueToCommonCurrency)(double CurrencyValue, const SCString& SourceSymbol, SCString& OutputCurrency);
 
@@ -3428,7 +3425,7 @@ struct s_sc
 
 	int (SCDLLCALL* ReadIntradayFileRecordForBarIndexAndSubIndex)(int BarIndex, int SubRecordIndex, s_IntradayRecord& r_Record, IntradayFileLockActionEnum IntradayFileLockAction);
 
-	SCFloatArrayRef(SCDLLCALL* Internal_CalculateAngle)(SCFloatArrayRef InputArray, SCFloatArrayRef OutputArray, int Index, int Length, float ValuePerPoint);
+	SCFloatArrayRef(SCDLLCALL* Internal_CalculateAngle)(SCFloatArrayRef InputArray, SCFloatArrayRef OutputArray, int Index, int Length, t_ChartArrayDataType ValuePerPoint);
 
 	int NumberOfForwardColumns = 0;
 
@@ -3437,8 +3434,6 @@ struct s_sc
 	void (SCDLLCALL* OpenChartbook)(const SCString& ChartbookFileName);
 
 	int (SCDLLCALL* IsDateTimeInEveningSession) (const SCDateTime &DateTime);
-
-	uint16_t TransparencyLevel_Unused = 0;// Changed in revision 47616
 
 	int (SCDLLCALL* IsChartNumberExist) (int ChartNumber, const SCString& ChartbookFileName);
 
@@ -3468,14 +3463,14 @@ struct s_sc
 
 	void (SCDLLCALL* SetCustomStudyControlBarButtonColor)(int ControlBarButtonNum, const uint32_t Color);
 
-	int (SCDLLCALL* GetTradePositionByIndex)(s_SCPositionData& r_PositionData, int Index);
+	int (SCDLLCALL* GetTradePositionByIndex)(s_ACSPositionData& r_PositionData, int Index);
 
 	int CancelAllOrdersOnEntries = 0;
 
 	int (SCDLLCALL* SetHorizontalGridState)(int GridIndex, int State);
 	int (SCDLLCALL* SetVerticalGridState)(int State);
 
-	int (SCDLLCALL* GetOrderForSymbolAndAccountByIndex)(const char* Symbol, const char* TradeAccount, int OrderIndex, s_SCTradeOrder& r_SCTradeOrder);
+	int (SCDLLCALL* GetOrderForSymbolAndAccountByIndex)(const char* Symbol, const char* TradeAccount, int OrderIndex, s_ACSTradeOrder& r_ACSTradeOrder);
 
 	int (SCDLLCALL* GetBidMarketDepthNumberOfLevels)();
 	int (SCDLLCALL* GetAskMarketDepthNumberOfLevels)();
@@ -3494,6 +3489,7 @@ struct s_sc
 		, const int PriceIndex//zero-based
 		, s_VolumeAtPriceV2& r_VolumeAtPrice
 		);
+
 	int (SCDLLCALL* GetNumPriceLevelsForStudyProfile)(int StudyID, int ProfileIndex);
 
 	void (SCDLLCALL* GetTradingDayStartDateTimeOfBarForChart)(const SCDateTime& BarDateTime, SCDateTime& r_TradingDayStartDateTime, int ChartNumber);
@@ -3533,7 +3529,7 @@ struct s_sc
 
 	double (SCDLLCALL* GetTotalNetProfitLossForAllSymbols)(int DailyValues);
 
-	void (SCDLLCALL* SetAttachedOrders)(const s_SCNewOrder& AttachedOrdersConfiguration);
+	void (SCDLLCALL* SetAttachedOrders)(const s_ACSNewOrder& AttachedOrdersConfiguration);
 
 	int (SCDLLCALL* GetLineNumberOfSelectedUserDrawnDrawing)();
 
@@ -3573,7 +3569,7 @@ struct s_sc
 
 	void (SCDLLCALL* SetTradeWindowTextTag)(const SCString& TextTag);
 
-	int (SCDLLCALL* GetStudyLineUntilFutureIntersectionByIndex)(int ChartNumber, int StudyID, int Index, int& r_LineIDForBar, int& r_StartIndex, float& r_LineValue, int& r_ExtensionLineChartColumnEndIndex);
+	int (SCDLLCALL* GetStudyLineUntilFutureIntersectionByIndex)(int ChartNumber, int StudyID, int Index, int& r_LineIDForBar, int& r_StartIndex, t_ChartArrayDataType& r_LineValue, int& r_ExtensionLineChartColumnEndIndex);
 
 	int (SCDLLCALL* GetTradingKeyboardShortcutsEnableState)();
 	void (SCDLLCALL* SetTradingKeyboardShortcutsEnableState)(int State);
@@ -3581,11 +3577,11 @@ struct s_sc
 	int (SCDLLCALL* GetFlatToFlatTradeListSize)();
 	int (SCDLLCALL* GetFlatToFlatTradeListEntry)(unsigned int TradeIndex, s_ACSTrade& TradeEntry);
 
-	int (SCDLLCALL* StartChartReplay)(int ChartNumber, float ReplaySpeed, const SCDateTime& StartDateTime);
+	int (SCDLLCALL* StartChartReplay)(int ChartNumber, t_ChartArrayDataType ReplaySpeed, const SCDateTime& StartDateTime);
 	int (SCDLLCALL* StopChartReplay)(int ChartNumber);
 	int (SCDLLCALL* PauseChartReplay)(int ChartNumber);
 	int (SCDLLCALL* ResumeChartReplay)(int ChartNumber);
-	int (SCDLLCALL* ChangeChartReplaySpeed)(int ChartNumber, float ReplaySpeed);
+	int (SCDLLCALL* ChangeChartReplaySpeed)(int ChartNumber, t_ChartArrayDataType ReplaySpeed);
 	
 	int (SCDLLCALL* GetStudyProfileInformation)(const int StudyID, const int ProfileIndex, n_ACSIL::s_StudyProfileInformation& StudyProfileInformation);
 
@@ -3627,9 +3623,9 @@ struct s_sc
 	double (SCDLLCALL* GetBidMarketDepthStackPullSum)();
 	double (SCDLLCALL* GetAskMarketDepthStackPullSum)();
 
-	float (SCDLLCALL* GetChartReplaySpeed)(int ChartNumber);
+	t_ChartArrayDataType(SCDLLCALL* GetChartReplaySpeed)(int ChartNumber);
 
-	int32_t (SCDLLCALL* GetYValueForChartDrawingAtBarIndex)(const int32_t ChartNumber, const int32_t IsUserDrawn, const int32_t LineNumber, const int32_t LineIndex, const int32_t BarIndex1, int32_t BarIndex2, float& YValue1, float& YValue2);
+	int32_t (SCDLLCALL* GetYValueForChartDrawingAtBarIndex)(const int32_t ChartNumber, const int32_t IsUserDrawn, const int32_t LineNumber, const int32_t LineIndex, const int32_t BarIndex1, int32_t BarIndex2, t_ChartArrayDataType& YValue1, t_ChartArrayDataType& YValue2);
 
 	int& (SCDLLCALL* GetPersistentIntFast)(int32_t Index);
 	float& (SCDLLCALL* GetPersistentFloatFast)(int32_t Index);
@@ -3641,12 +3637,10 @@ struct s_sc
 	int(SCDLLCALL* GetReplayHasFinishedStatus)();
 
 	int (SCDLLCALL* AddStudyToChart)(const n_ACSIL::s_AddStudy& AddStudy);
-
-	int32_t Unused_1 = 0;
 	
 	int (SCDLLCALL* GetNumLinesUntilFutureIntersection)(int ChartNumber, int StudyID);
 
-	int (SCDLLCALL* GetPointOfControlAndValueAreaPricesForBar)(int BarIndex, double& r_PointOfControl, double& r_ValueAreaHigh, double& r_ValueAreaLow, float ValueAreaPercentage);
+	int (SCDLLCALL* GetPointOfControlAndValueAreaPricesForBar)(int BarIndex, double& r_PointOfControl, double& r_ValueAreaHigh, double& r_ValueAreaLow, t_ChartArrayDataType ValueAreaPercentage);
 
 	void (SCDLLCALL* GetBarPeriodParametersForChart)(int ChartNumber, n_ACSIL::s_BarPeriod& r_BarPeriod);
 
@@ -3665,6 +3659,7 @@ struct s_sc
 
 	// 2214 
 	int (SCDLLCALL* GetBidMarketLimitOrdersForPrice)(const int PriceInTicks, const int ArraySize, n_ACSIL::s_MarketOrderData* p_MarketOrderDataArray);
+
 	int (SCDLLCALL* GetAskMarketLimitOrdersForPrice)(const int PriceInTicks, const int ArraySize, n_ACSIL::s_MarketOrderData* p_MarketOrderDataArray);
 
 	// 2244
@@ -3681,7 +3676,7 @@ struct s_sc
 	int (SCDLLCALL* SetInvertUnderlyingChartData)(int InvertData);
 
 	// 2261
-	SCFloatArrayRef (SCDLLCALL* InternalArnaudLegouxMovingAverage)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length, float Sigma, float Offset);
+	SCFloatArrayRef (SCDLLCALL* InternalArnaudLegouxMovingAverage)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length, t_ChartArrayDataType Sigma, t_ChartArrayDataType Offset);
 
 	int (SCDLLCALL* FlattenAndCancelAllOrdersForSymbolAndNonSimTradeAccount)(const SCString& Symbol, const SCString& TradeAccount);
 
@@ -3705,8 +3700,8 @@ struct s_sc
 	SCFloatArrayRef(SCDLLCALL* InternalZeroLagEMA)(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length);
 
 	//2301
-	int (SCDLLCALL* GetTargetOrderInOCOGroupNumber)(const int OCOGroupNumber, s_SCTradeOrder& OrderDetails);
-	int (SCDLLCALL* GetStopOrderInOCOGroupNumber)(const int OCOGroupNumber, s_SCTradeOrder& OrderDetails);
+	int (SCDLLCALL* GetTargetOrderInOCOGroupNumber)(const int OCOGroupNumber, s_ACSTradeOrder& OrderDetails);
+	int (SCDLLCALL* GetStopOrderInOCOGroupNumber)(const int OCOGroupNumber, s_ACSTradeOrder& OrderDetails);
 
 	//2342
 	int (SCDLLCALL* GetTradeAccountData)(n_ACSIL::s_TradeAccountDataFields& r_TradeAccountDataFields, const SCString& TradeAccount);
@@ -3718,7 +3713,7 @@ struct s_sc
 
 	SCFloatArrayRef(SCDLLCALL* InternalDominantCyclePeriod)(SCFloatArrayRef In, SCFloatArrayRef InstPeriod, SCFloatArrayRef Q1, SCFloatArrayRef I1, SCFloatArrayRef PhaseChange, SCFloatArrayRef Temp, SCFloatArrayRef MedianPhaseChange, SCFloatArrayRef DominantCycle, SCFloatArrayRef Out, int Index, int MedianLength);
 
-	SCFloatArrayRef(SCDLLCALL* InternalLaguerreFilter)(SCFloatArrayRef In, SCFloatArrayRef L0, SCFloatArrayRef L1, SCFloatArrayRef L2, SCFloatArrayRef L3, SCFloatArrayRef Out, int Index, float DampingFactor);
+	SCFloatArrayRef(SCDLLCALL* InternalLaguerreFilter)(SCFloatArrayRef In, SCFloatArrayRef L0, SCFloatArrayRef L1, SCFloatArrayRef L2, SCFloatArrayRef L3, SCFloatArrayRef Out, int Index, t_ChartArrayDataType DampingFactor);
 
 	int (SCDLLCALL* GetCombineTradesIntoOriginalSummaryTradeSetting)();
 	void (SCDLLCALL* SetCombineTradesIntoOriginalSummaryTradeSetting)(int NewState);
@@ -3774,9 +3769,11 @@ struct s_sc
 
 	// 2484
 	int (SCDLLCALL* GetChartStudyInputChartStudySubgraphValues)(int ChartNumber, int StudyID, int InputIndex, s_ChartStudySubgraphValues& r_ChartStudySubgraphValues);
+
 	int (SCDLLCALL* SetChartStudyInputChartStudySubgraphValues)(int ChartNumber, int StudyID, int InputIndex, s_ChartStudySubgraphValues ChartStudySubgraphValues);
 
 	uint32_t (SCDLLCALL* GetStudyInternalIdentifier)(int ChartNumber, int StudyID, SCString& r_StudyName);
+
 	int (SCDLLCALL* GetChartStudyInputType)(int ChartNumber, int StudyID, int InputIndex);
 	
 	int (SCDLLCALL* GetBuiltInStudyName)(const int InternalStudyIdentifier, SCString& r_StudyName);
@@ -3819,17 +3816,17 @@ struct s_sc
 	int32_t (SCDLLCALL* GetChartStudyGraphRegion)(int32_t ChartNumber, int32_t StudyID);
 	int32_t (SCDLLCALL* SetChartStudyGraphRegion)(int32_t ChartNumber, int32_t StudyID, int32_t GraphRegion);
 
-	float (SCDLLCALL* GetChartStudyConstantRangeScaleAmount)(int32_t ChartNumber, int32_t StudyID);
-	int32_t (SCDLLCALL* SetChartStudyConstantRangeScaleAmount)(int32_t ChartNumber, int32_t StudyID, const float ScaleConstRange);
+	t_ChartArrayDataType(SCDLLCALL* GetChartStudyConstantRangeScaleAmount)(int32_t ChartNumber, int32_t StudyID);
+	int32_t (SCDLLCALL* SetChartStudyConstantRangeScaleAmount)(int32_t ChartNumber, int32_t StudyID, const t_ChartArrayDataType ScaleConstRange);
 
-	float (SCDLLCALL* GetChartStudyScaleIncrement)(int32_t ChartNumber, int32_t StudyID);
-	int32_t (SCDLLCALL* SetChartStudyScaleIncrement)(int32_t ChartNumber, int32_t StudyID, const float ScaleIncrement);
+	t_ChartArrayDataType(SCDLLCALL* GetChartStudyScaleIncrement)(int32_t ChartNumber, int32_t StudyID);
+	int32_t (SCDLLCALL* SetChartStudyScaleIncrement)(int32_t ChartNumber, int32_t StudyID, const t_ChartArrayDataType ScaleIncrement);
 
-	float (SCDLLCALL* GetChartStudyUserDefinedScaleRangeTop)(int32_t ChartNumber, int32_t StudyID);
-	int32_t (SCDLLCALL* SetChartStudyUserDefinedScaleRangeTop)(int32_t ChartNumber, int32_t StudyID, const float ScaleRangeTop);
+	t_ChartArrayDataType(SCDLLCALL* GetChartStudyUserDefinedScaleRangeTop)(int32_t ChartNumber, int32_t StudyID);
+	int32_t (SCDLLCALL* SetChartStudyUserDefinedScaleRangeTop)(int32_t ChartNumber, int32_t StudyID, const t_ChartArrayDataType ScaleRangeTop);
 
-	float (SCDLLCALL* GetChartStudyUserDefinedScaleRangeBottom)(int32_t ChartNumber, int32_t StudyID);
-	int32_t (SCDLLCALL* SetChartStudyUserDefinedScaleRangeBottom)(int32_t ChartNumber, int32_t StudyID, const float ScaleRangeBottom);
+	t_ChartArrayDataType(SCDLLCALL* GetChartStudyUserDefinedScaleRangeBottom)(int32_t ChartNumber, int32_t StudyID);
+	int32_t (SCDLLCALL* SetChartStudyUserDefinedScaleRangeBottom)(int32_t ChartNumber, int32_t StudyID, const t_ChartArrayDataType ScaleRangeBottom);
 
 	int32_t (SCDLLCALL* GetChartStudyScaleRangeType)(int32_t ChartNumber, int32_t StudyID);
 	int32_t (SCDLLCALL* SetChartStudyScaleRangeType)(int32_t ChartNumber, int32_t StudyID, const ScaleRangeTypeEnum ScaleRangeType);
@@ -3837,8 +3834,8 @@ struct s_sc
 	int32_t (SCDLLCALL* GetChartStudyScaleType)(int32_t ChartNumber, int32_t StudyID);
 	int32_t (SCDLLCALL* SetChartStudyScaleType)(int32_t ChartNumber, int32_t StudyID, int32_t ScaleType);
 
-	float (SCDLLCALL* GetChartStudyScaleValueOffset)(int32_t ChartNumber, int32_t StudyID);
-	int32_t (SCDLLCALL* SetChartStudyScaleValueOffset)(int32_t ChartNumber, int32_t StudyID, const float ScaleValueOffset);
+	t_ChartArrayDataType(SCDLLCALL* GetChartStudyScaleValueOffset)(int32_t ChartNumber, int32_t StudyID);
+	int32_t (SCDLLCALL* SetChartStudyScaleValueOffset)(int32_t ChartNumber, int32_t StudyID, const t_ChartArrayDataType ScaleValueOffset);
 
 	int32_t (SCDLLCALL* GetChartStudyDisplayAsMainPriceGraph)(int32_t ChartNumber, int32_t StudyID);
 	int32_t (SCDLLCALL* SetChartStudyDisplayAsMainPriceGraph)(int32_t ChartNumber, int32_t StudyID, const int32_t DisplayAsMainPriceGraph);
@@ -3979,7 +3976,12 @@ struct s_sc
 
 		int32_t (SCDLLCALL* DrawFrameControl)(n_ACSIL::s_GraphicsRectangle& r_Rectangle, const uint32_t Type, const uint32_t State);
 
-		int8_t Reserve[256] = {};
+		//Added at version 2910
+		int32_t (SCDLLCALL* FillRectangleWithColorTransparent)(const n_ACSIL::s_GraphicsRectangle& Rectangle, const n_ACSIL::s_GraphicsColor& Color, const uint8_t TransparentLevel);
+
+		int32_t(SCDLLCALL* DrawRectangleTransparent)(int32_t LeftRect, int32_t TopRect, int32_t RightRect, int32_t BottomRect, const uint8_t TransparentLevel);
+
+		int8_t Reserve[240] = {};
 
 	} Graphics;
 
@@ -3995,8 +3997,8 @@ struct s_sc
 	int32_t (SCDLLCALL* GetChartBarWidth)(int32_t ChartNumber);
 
 	//2566
-	int32_t (SCDLLCALL* GetNearestTargetWorkingAttachedOrder)(s_SCTradeOrder& OrderDetails);
-	int32_t (SCDLLCALL* GetNearestStopWorkingAttachedOrder)(s_SCTradeOrder& OrderDetails);
+	int32_t (SCDLLCALL* GetNearestTargetWorkingAttachedOrder)(s_ACSTradeOrder& OrderDetails);
+	int32_t (SCDLLCALL* GetNearestStopWorkingAttachedOrder)(s_ACSTradeOrder& OrderDetails);
 	int32_t (SCDLLCALL* ClearMessageLog)();
 
 	//2581
@@ -4012,7 +4014,7 @@ struct s_sc
 	int32_t (SCDLLCALL* GetCustomStudyInformation)(int32_t ChartNumber, int32_t StudyID, n_ACSIL::s_CustomStudyInformation& r_CustomStudyInformation);
 
 	// 2657
-	int32_t (SCDLLCALL* GetAttachedOrders)(s_SCNewOrder& r_AttachedOrdersConfiguration);
+	int32_t (SCDLLCALL* GetAttachedOrders)(s_ACSNewOrder& r_AttachedOrdersConfiguration);
 
 	// 2658
 	int32_t (SCDLLCALL* GetSelectedUserDrawnDrawingFromChart)(const int ChartNumber, s_UseTool& r_ACSILChartDrawing);
@@ -4044,7 +4046,7 @@ struct s_sc
 	c_VAPContainer* (SCDLLCALL* GetVolumeAtPriceForBarsForChart)(const int32_t ChartNumber);
 
 	// 2739
-	int32_t (SCDLLCALL* SetChartDrawingTool)(const DrawingTypeEnum DrawingType);
+	//int32_t (SCDLLCALL* SetChartDrawingTool)(const DrawingTypeEnum DrawingType);
 
 	// 2748
 	int32_t (SCDLLCALL* OpenSpreadsheet)(const SCString& SheetCollectionName);
@@ -4088,6 +4090,57 @@ struct s_sc
 	int32_t (SCDLLCALL* GetChartSettingsMaximumMarketDepthLevels)(int32_t ChartNumber);
 	int32_t (SCDLLCALL* SetChartSettingsMaximumMarketDepthLevels)(int32_t ChartNumber, int32_t NumberOfLevels);
 
+	//2885
+	int64_t FileRecordIndexOfLastDataRecordInChart = 0;
+
+	//2893
+	int32_t (SCDLLCALL* GetIsTradingLocked)(const SCString& TradeAccount);
+
+	//2900
+	int32_t (SCDLLCALL* SetGlobalGraphicsSetting)(n_ACSIL::GraphicsSettingsGlobalEnum GlobalGraphicsSetting, uint32_t ColorValue);
+
+	//2927
+	int32_t (SCDLLCALL* SetActiveDrawingTool)(int32_t ChartNumber, DrawingTypeEnum DrawingType, int32_t AllowChangeOfToolInOtherCharts);
+
+	int32_t (SCDLLCALL* GetOrderAllocationToTradeAccounts)(int32_t ChartNumber);
+
+	// 2955
+	void (SCDLLCALL* GetVersionNumberStringRef)(SCString& r_VersionNumber);
+	void (SCDLLCALL* GetChartTextFontNameStringRef)(SCString& r_FontName);
+	void (SCDLLCALL* GetUserNameStringRef)(SCString& r_UserName);
+	void (SCDLLCALL* FormatGraphValueToStringRef)(SCString& r_FormattedString, double Value, int ValueFormat);
+	void (SCDLLCALL* GetStudyNameUsingIDStringRef)(SCString& r_StudyName, unsigned int StudyID);
+	void (SCDLLCALL* GetCountDownTextStringRef)(SCString& r_CountDownText);
+	void (SCDLLCALL* GetCustomAffiliateCodeStringRef)(SCString& r_CustomAffiliateCode);
+	void (SCDLLCALL* GetStudyNameFromChartStringRef)(SCString& r_StudyName, int ChartNumber, int StudyID);
+	void (SCDLLCALL* GetChartNameStringRef)(SCString& r_ChartName, int ChartNumber);
+	void (SCDLLCALL* FormatDateTimeStringRef)(SCString& r_FormatDateTime, const SCDateTime& DateTime);
+	void (SCDLLCALL* GetChartbookNameStringRef)(SCString& r_ChartbookName);
+	void (SCDLLCALL* DateTimeToStringRef)(SCString& r_DateTimeString, const SCDateTime& DateTime, int Flags);
+	void (SCDLLCALL* FormatVolumeValueStringRef)(SCString& r_VolumeValueString, t_Int64QuantityType Volume, int VolumeValueFormat, int UseLargeNumberSuffix);
+	void (SCDLLCALL* GetDataTradeServiceNameStringRef)(SCString& r_ServiceNameString);
+	void (SCDLLCALL* GetChartTextFontFaceNameStringRef)(SCString& r_FontNameString);
+	void (SCDLLCALL* GetDataFilesFolderStringRef)(SCString& r_DataFilesFolderString);
+	void (SCDLLCALL* GetChartSymbolStringRef)(SCString& r_ChartSymbolString, int ChartNumber);
+	void (SCDLLCALL* FormatDateTimeMSStringRef)(SCString& r_FormatDateTimeMS, const SCDateTime& DateTimeMS);
+	void (SCDLLCALL* DateToStringRef)(SCString& r_DateString, const SCDateTime& DateTime);
+	void (SCDLLCALL* TimeToStringRef)(SCString& r_TimeString, const SCDateTime& DateTime);
+	void (SCDLLCALL* TimeMSToStringRef)(SCString& r_TimeMSString, const SCDateTime& DateTimeMS);
+	void (SCDLLCALL* GetSCDataFeedSymbolStringRef)(SCString& r_DataFeedSymbol);
+	void (SCDLLCALL* GetServiceCodeForSelectedDataTradingServiceStringRef)(SCString& r_ServiceCode);
+	void (SCDLLCALL* GetLastFileErrorMessageStringRef)(SCString& r_ErrorMessage, const int FileHandle);
+	void (SCDLLCALL* GetChartTimeZoneStringRef)(SCString& r_TimeZoneString, const int ChartNumber);
+
+
+	//2986
+	int (SCDLLCALL* IsChartWindowAttached)(int ChartNumber);
+	int (SCDLLCALL* IsChartWindowDetached)(int ChartNumber);
+	int (SCDLLCALL* AttachChartWindow)(int ChartNumber);
+	int (SCDLLCALL* DetachChartWindow)(int ChartNumber, int FloatAboveMainWindow);
+	int (SCDLLCALL* SetChartWindowPositionAndState)(int ChartNumber, const n_ACSIL::s_WindowPositionAndState& WindowPositionAndState);
+
+	//2989
+	int (SCDLLCALL* IsUsingGlobalTimeZoneSetting)(int ChartNumber);
 
 	// When adding new functions that use arrays as parameters, always use
 	// SCFloatArrayRef and not SCSubgraphRef.  All required internal arrays

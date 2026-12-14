@@ -20,10 +20,10 @@ void TradingTriggeredLimitOrderEntry_UpdateTriggerAndOrderPriceTextDisplay(SCStu
 	if (r_LineNumber != 0)
 		Tool.LineNumber = r_LineNumber;
 
-	Tool.BeginDateTime = TextHorizontalPosition.GetInt();
+	Tool.BeginDateTime = SCDateTime::DAYS(TextHorizontalPosition.GetInt());
 
 	Tool.Region = sc.GraphRegion;
-	Tool.BeginValue = static_cast<float>(TextVerticalPosition.GetInt());
+	Tool.BeginValue = static_cast<t_ChartArrayDataType>(TextVerticalPosition.GetInt());
 	Tool.UseRelativeVerticalValues = true;
 	Tool.Color = TextDisplay.PrimaryColor;
 	Tool.FontBackColor = TextDisplay.SecondaryColor;
@@ -318,8 +318,8 @@ SCSFExport scsf_TradingTriggeredLimitOrderEntry(SCStudyInterfaceRef sc)
 
 	for (int BarIndex = StartingOutputIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		Subgraph_TriggerLine[BarIndex] = static_cast<float>(r_TriggerPrice);
-		Subgraph_OrderLine[BarIndex] = static_cast<float>(r_OrderPrice);
+		Subgraph_TriggerLine[BarIndex] = static_cast<t_ChartArrayDataType>(r_TriggerPrice);
+		Subgraph_OrderLine[BarIndex] = static_cast<t_ChartArrayDataType>(r_OrderPrice);
 	}
 
 	//For safety we must never do any order management while historical data is being downloaded.
@@ -346,7 +346,7 @@ SCSFExport scsf_TradingTriggeredLimitOrderEntry(SCStudyInterfaceRef sc)
 
 	bool PerformReset = false;
 
-	for (int Index = StartingIndex; Index <  TimeSalesArray.Size(); ++Index)
+	for (unsigned int Index = StartingIndex; Index <  TimeSalesArray.Size(); ++Index)
 	{
 		s_TimeAndSales Record = TimeSalesArray[Index];
 		Record *= sc.RealTimePriceMultiplier;
@@ -363,10 +363,10 @@ SCSFExport scsf_TradingTriggeredLimitOrderEntry(SCStudyInterfaceRef sc)
 
 		// check for sell order trigger conditions
 		if (r_OrderType == -1 
-			&& sc.FormattedEvaluate(Record.Price, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, static_cast<float>(r_TriggerPrice), sc.BaseGraphValueFormat))
+			&& sc.FormattedEvaluateUsingDoubles(Record.GetPrice(), sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, r_TriggerPrice, sc.BaseGraphValueFormat))
 		{
 
-			s_SCNewOrder Order;
+			s_ACSNewOrder Order;
 			Order.Price1 = r_OrderPrice;
 			Order.OrderType = SCT_ORDERTYPE_LIMIT;
 			Order.OrderQuantity = sc.TradeWindowOrderQuantity;
@@ -382,10 +382,10 @@ SCSFExport scsf_TradingTriggeredLimitOrderEntry(SCStudyInterfaceRef sc)
 
 		// check for buy order trigger conditions
 		if (r_OrderType == 1 
-			&& sc.FormattedEvaluate(Record.Price, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, static_cast<float>(r_TriggerPrice), sc.BaseGraphValueFormat))
+			&& sc.FormattedEvaluateUsingDoubles(Record.GetPrice(), sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, r_TriggerPrice, sc.BaseGraphValueFormat))
 		{
 
-			s_SCNewOrder Order;
+			s_ACSNewOrder Order;
 			Order.Price1 = r_OrderPrice;
 			Order.OrderType = SCT_ORDERTYPE_LIMIT;
 			Order.OrderQuantity = sc.TradeWindowOrderQuantity;
@@ -623,7 +623,7 @@ SCSFExport scsf_TradingTriggeredMarketOrderForTradeSymbol(SCStudyInterfaceRef sc
 
 	for (int BarIndex = StartingOutputIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		Subgraph_TriggerLine[BarIndex] = static_cast<float>(r_TriggerPrice);
+		Subgraph_TriggerLine[BarIndex] = static_cast<t_ChartArrayDataType>(r_TriggerPrice);
 	}
 
 
@@ -653,7 +653,7 @@ SCSFExport scsf_TradingTriggeredMarketOrderForTradeSymbol(SCStudyInterfaceRef sc
 
 	bool PerformReset = false;
 
-	for (int Index = StartingIndex; Index < TimeSalesArray.Size(); ++Index)
+	for (unsigned int Index = StartingIndex; Index < TimeSalesArray.Size(); ++Index)
 	{
 		s_TimeAndSales Record = TimeSalesArray[Index];
 		Record *= sc.RealTimePriceMultiplier;
@@ -669,10 +669,10 @@ SCSFExport scsf_TradingTriggeredMarketOrderForTradeSymbol(SCStudyInterfaceRef sc
 		
 		// check for sell order trigger conditions
 		if (r_OrderType == -1
-			&& sc.FormattedEvaluate(Record.Price, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, static_cast<float>(r_TriggerPrice), sc.BaseGraphValueFormat))
+			&& sc.FormattedEvaluateUsingDoubles(Record.GetPrice(), sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, r_TriggerPrice, sc.BaseGraphValueFormat))
 		{
 
-			s_SCNewOrder Order;
+			s_ACSNewOrder Order;
 			Order.OrderType = SCT_ORDERTYPE_MARKET;
 			Order.OrderQuantity = sc.TradeWindowOrderQuantity;
 
@@ -687,10 +687,10 @@ SCSFExport scsf_TradingTriggeredMarketOrderForTradeSymbol(SCStudyInterfaceRef sc
 
 		// check for buy order trigger conditions
 		if (r_OrderType == 1
-			&& sc.FormattedEvaluate(Record.Price, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, static_cast<float>(r_TriggerPrice), sc.BaseGraphValueFormat))
+			&& sc.FormattedEvaluateUsingDoubles(Record.GetPrice(), sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, r_TriggerPrice, sc.BaseGraphValueFormat))
 		{
 
-			s_SCNewOrder Order;
+			s_ACSNewOrder Order;
 			Order.OrderType = SCT_ORDERTYPE_MARKET;
 			Order.OrderQuantity = sc.TradeWindowOrderQuantity;
 

@@ -1,6 +1,7 @@
 #ifndef _ACSILDEPTHBARS_H_
 #define _ACSILDEPTHBARS_H_
 
+#include "ACSILTypes.h"
 #include "scstructures.h"
 
 class c_InternalACSILDepthBars;
@@ -24,28 +25,28 @@ class c_ACSILDepthBars
 
 	//--- Public Methods -----------------------------------------------------
 	public:
-		float GetTickSize();
-		int PriceToTickIndex(float Price);
-		float TickIndexToPrice(int PriceTickIndex);
+		t_ChartArrayDataType GetTickSize();
+		int PriceToTickIndex(t_ChartArrayDataType Price);
+		t_ChartArrayDataType TickIndexToPrice(int PriceTickIndex);
 
 		int NumBars();
 
 		char DepthDataExistsAt(int BarIndex);
 		int GetBarHighestPriceTickIndex(int BarIndex);
 		int GetBarLowestPriceTickIndex(int BarIndex);
-		char GetNextHigherPriceTickIndex(int BarIndex, int& r_PriceTickIndex);
+		int GetNextHigherPriceTickIndex(int BarIndex, int& r_PriceTickIndex);
 
 		BuySellEnum GetMaxDominantSide(int BarIndex, int PriceTickIndex);
-		int GetMaxQuantityForSide(int BarIndex, int PriceTickIndex, BuySellEnum Side);
-		int GetMaxBidQuantity(int BarIndex, int PriceTickIndex);
-		int GetMaxAskQuantity(int BarIndex, int PriceTickIndex);
-		int GetMaxQuantity(int BarIndex, int PriceTickIndex);
+		double GetMaxQuantityForSide(int BarIndex, int PriceTickIndex, BuySellEnum Side);
+		double GetMaxBidQuantity(int BarIndex, int PriceTickIndex);
+		double GetMaxAskQuantity(int BarIndex, int PriceTickIndex);
+		double GetMaxQuantity(int BarIndex, int PriceTickIndex);
 
 		BuySellEnum GetLastDominantSide(int BarIndex, int PriceTickIndex);
-		int GetLastQuantityForSide(int BarIndex, int PriceTickIndex, BuySellEnum Side);
-		int GetLastBidQuantity(int BarIndex, int PriceTickIndex);
-		int GetLastAskQuantity(int BarIndex, int PriceTickIndex);
-		int GetLastQuantity(int BarIndex, int PriceTickIndex);
+		double GetLastQuantityForSide(int BarIndex, int PriceTickIndex, BuySellEnum Side);
+		double GetLastBidQuantity(int BarIndex, int PriceTickIndex);
+		double GetLastAskQuantity(int BarIndex, int PriceTickIndex);
+		double GetLastQuantity(int BarIndex, int PriceTickIndex);
 
 	//--- Private Types ------------------------------------------------------
 	private:
@@ -76,14 +77,14 @@ class c_ACSILDepthBars
 		{
 			//--- Members ----------------------------------------------------
 
-			float (SCDLLCALL* fp_GetTickSize)
+			t_ChartArrayDataType (SCDLLCALL* fp_GetTickSize)
 				( c_InternalACSILDepthBars* p_Internal
 				);
 			int (SCDLLCALL* fp_PriceToTickIndex)
 				( c_InternalACSILDepthBars* p_Internal
-				, float Price
+				, t_ChartArrayDataType Price
 				);
-			float (SCDLLCALL* fp_TickIndexToPrice)
+			t_ChartArrayDataType (SCDLLCALL* fp_TickIndexToPrice)
 				( c_InternalACSILDepthBars* p_Internal
 				, int PriceTickIndex
 				);
@@ -102,7 +103,7 @@ class c_ACSILDepthBars
 				( c_InternalACSILDepthBars* p_Internal
 				, int BarIndex
 				);
-			char (SCDLLCALL* fp_GetNextHigherPriceTickIndex)
+			int (SCDLLCALL* fp_GetNextHigherPriceTickIndex)
 				( c_InternalACSILDepthBars* p_Internal
 				, int BarIndex
 				, int& r_PriceTickIndex
@@ -112,23 +113,23 @@ class c_ACSILDepthBars
 				, int BarIndex
 				, int PriceTickIndex
 				);
-			int (SCDLLCALL* fp_GetMaxQuantityForSide)
+			double (SCDLLCALL* fp_GetMaxQuantityForSide)
 				( c_InternalACSILDepthBars* p_Internal
 				, int BarIndex
 				, int PriceTickIndex
 				, BuySellEnum Side
 				);
-			int (SCDLLCALL* fp_GetMaxBidQuantity)
+			double (SCDLLCALL* fp_GetMaxBidQuantity)
 				( c_InternalACSILDepthBars* p_Internal
 				, int BarIndex
 				, int PriceTickIndex
 				);
-			int (SCDLLCALL* fp_GetMaxAskQuantity)
+			double (SCDLLCALL* fp_GetMaxAskQuantity)
 				( c_InternalACSILDepthBars* p_Internal
 				, int BarIndex
 				, int PriceTickIndex
 				);
-			int (SCDLLCALL* fp_GetMaxQuantity)
+			double (SCDLLCALL* fp_GetMaxQuantity)
 				( c_InternalACSILDepthBars* p_Internal
 				, int BarIndex
 				, int PriceTickIndex
@@ -138,23 +139,23 @@ class c_ACSILDepthBars
 				, int BarIndex
 				, int PriceTickIndex
 				);
-			int (SCDLLCALL* fp_GetLastQuantityForSide)
+			double (SCDLLCALL* fp_GetLastQuantityForSide)
 				( c_InternalACSILDepthBars* p_Internal
 				, int BarIndex
 				, int PriceTickIndex
 				, BuySellEnum Side
 				);
-			int (SCDLLCALL* fp_GetLastBidQuantity)
+			double (SCDLLCALL* fp_GetLastBidQuantity)
 				( c_InternalACSILDepthBars* p_Internal
 				, int BarIndex
 				, int PriceTickIndex
 				);
-			int (SCDLLCALL* fp_GetLastAskQuantity)
+			double (SCDLLCALL* fp_GetLastAskQuantity)
 				( c_InternalACSILDepthBars* p_Internal
 				, int BarIndex
 				, int PriceTickIndex
 				);
-			int (SCDLLCALL* fp_GetLastQuantity)
+			double (SCDLLCALL* fp_GetLastQuantity)
 				( c_InternalACSILDepthBars* p_Internal
 				, int BarIndex
 				, int PriceTickIndex
@@ -166,7 +167,7 @@ class c_ACSILDepthBars
 };
 
 /*==========================================================================*/
-inline float c_ACSILDepthBars::GetTickSize()
+inline t_ChartArrayDataType c_ACSILDepthBars::GetTickSize()
 {
 	if (m_p_InternalFunctionPointers == nullptr
 		|| m_p_InternalFunctionPointers->fp_GetTickSize == nullptr
@@ -179,7 +180,7 @@ inline float c_ACSILDepthBars::GetTickSize()
 }
 
 /*==========================================================================*/
-inline int c_ACSILDepthBars::PriceToTickIndex(float Price)
+inline int c_ACSILDepthBars::PriceToTickIndex(t_ChartArrayDataType Price)
 {
 	if (m_p_InternalFunctionPointers == nullptr
 		|| m_p_InternalFunctionPointers->fp_PriceToTickIndex == nullptr
@@ -195,7 +196,7 @@ inline int c_ACSILDepthBars::PriceToTickIndex(float Price)
 }
 
 /*==========================================================================*/
-inline float c_ACSILDepthBars::TickIndexToPrice(int PriceTickIndex)
+inline t_ChartArrayDataType c_ACSILDepthBars::TickIndexToPrice(int PriceTickIndex)
 {
 	if (m_p_InternalFunctionPointers == nullptr
 		|| m_p_InternalFunctionPointers->fp_TickIndexToPrice == nullptr
@@ -272,7 +273,7 @@ inline int c_ACSILDepthBars::GetBarLowestPriceTickIndex(int BarIndex)
 }
 
 /*==========================================================================*/
-inline char c_ACSILDepthBars::GetNextHigherPriceTickIndex
+inline int c_ACSILDepthBars::GetNextHigherPriceTickIndex
 ( int BarIndex
 , int& r_PriceTickIndex
 )
@@ -312,7 +313,7 @@ inline BuySellEnum c_ACSILDepthBars::GetMaxDominantSide
 }
 
 /*==========================================================================*/
-inline int c_ACSILDepthBars::GetMaxQuantityForSide
+inline double c_ACSILDepthBars::GetMaxQuantityForSide
 ( int BarIndex
 , int PriceTickIndex
 , BuySellEnum Side
@@ -322,7 +323,7 @@ inline int c_ACSILDepthBars::GetMaxQuantityForSide
 		|| m_p_InternalFunctionPointers->fp_GetMaxQuantityForSide == nullptr
 	)
 	{
-		return 0;
+		return 0.0;
 	}
 
 	return m_p_InternalFunctionPointers->fp_GetMaxQuantityForSide
@@ -334,7 +335,7 @@ inline int c_ACSILDepthBars::GetMaxQuantityForSide
 }
 
 /*==========================================================================*/
-inline int c_ACSILDepthBars::GetMaxBidQuantity
+inline double c_ACSILDepthBars::GetMaxBidQuantity
 ( int BarIndex
 , int PriceTickIndex
 )
@@ -343,7 +344,7 @@ inline int c_ACSILDepthBars::GetMaxBidQuantity
 		|| m_p_InternalFunctionPointers->fp_GetMaxBidQuantity == nullptr
 	)
 	{
-		return 0;
+		return 0.0;
 	}
 
 	return m_p_InternalFunctionPointers->fp_GetMaxBidQuantity
@@ -354,7 +355,7 @@ inline int c_ACSILDepthBars::GetMaxBidQuantity
 }
 
 /*==========================================================================*/
-inline int c_ACSILDepthBars::GetMaxAskQuantity
+inline double c_ACSILDepthBars::GetMaxAskQuantity
 ( int BarIndex
 , int PriceTickIndex
 )
@@ -363,7 +364,7 @@ inline int c_ACSILDepthBars::GetMaxAskQuantity
 		|| m_p_InternalFunctionPointers->fp_GetMaxAskQuantity == nullptr
 	)
 	{
-		return 0;
+		return 0.0;
 	}
 
 	return m_p_InternalFunctionPointers->fp_GetMaxAskQuantity
@@ -374,13 +375,13 @@ inline int c_ACSILDepthBars::GetMaxAskQuantity
 }
 
 /*==========================================================================*/
-inline int c_ACSILDepthBars::GetMaxQuantity(int BarIndex, int PriceTickIndex)
+inline double c_ACSILDepthBars::GetMaxQuantity(int BarIndex, int PriceTickIndex)
 {
 	if (m_p_InternalFunctionPointers == nullptr
 		|| m_p_InternalFunctionPointers->fp_GetMaxQuantity == nullptr
 	)
 	{
-		return 0;
+		return 0.0;
 	}
 
 	return m_p_InternalFunctionPointers->fp_GetMaxQuantity
@@ -411,7 +412,7 @@ inline BuySellEnum c_ACSILDepthBars::GetLastDominantSide
 }
 
 /*==========================================================================*/
-inline int c_ACSILDepthBars::GetLastQuantityForSide
+inline double c_ACSILDepthBars::GetLastQuantityForSide
 ( int BarIndex
 , int PriceTickIndex
 , BuySellEnum Side
@@ -421,7 +422,7 @@ inline int c_ACSILDepthBars::GetLastQuantityForSide
 		|| m_p_InternalFunctionPointers->fp_GetLastQuantityForSide == nullptr
 	)
 	{
-		return 0;
+		return 0.0;
 	}
 
 	return m_p_InternalFunctionPointers->fp_GetLastQuantityForSide
@@ -433,7 +434,7 @@ inline int c_ACSILDepthBars::GetLastQuantityForSide
 }
 
 /*==========================================================================*/
-inline int c_ACSILDepthBars::GetLastBidQuantity
+inline double c_ACSILDepthBars::GetLastBidQuantity
 ( int BarIndex
 , int PriceTickIndex
 )
@@ -442,7 +443,7 @@ inline int c_ACSILDepthBars::GetLastBidQuantity
 		|| m_p_InternalFunctionPointers->fp_GetLastBidQuantity == nullptr
 	)
 	{
-		return 0;
+		return 0.0;
 	}
 
 	return m_p_InternalFunctionPointers->fp_GetLastBidQuantity
@@ -453,7 +454,7 @@ inline int c_ACSILDepthBars::GetLastBidQuantity
 }
 
 /*==========================================================================*/
-inline int c_ACSILDepthBars::GetLastAskQuantity
+inline double c_ACSILDepthBars::GetLastAskQuantity
 ( int BarIndex
 , int PriceTickIndex
 )
@@ -462,7 +463,7 @@ inline int c_ACSILDepthBars::GetLastAskQuantity
 		|| m_p_InternalFunctionPointers->fp_GetLastAskQuantity == nullptr
 	)
 	{
-		return 0;
+		return 0.0;
 	}
 
 	return m_p_InternalFunctionPointers->fp_GetLastAskQuantity
@@ -473,13 +474,13 @@ inline int c_ACSILDepthBars::GetLastAskQuantity
 }
 
 /*==========================================================================*/
-inline int c_ACSILDepthBars::GetLastQuantity(int BarIndex, int PriceTickIndex)
+inline double c_ACSILDepthBars::GetLastQuantity(int BarIndex, int PriceTickIndex)
 {
 	if (m_p_InternalFunctionPointers == nullptr
 		|| m_p_InternalFunctionPointers->fp_GetLastQuantity == nullptr
 	)
 	{
-		return 0;
+		return 0.0;
 	}
 
 	return m_p_InternalFunctionPointers->fp_GetLastQuantity

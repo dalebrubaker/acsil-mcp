@@ -8,7 +8,7 @@
 	
 	For reference, refer to the Advanced Custom Study Interface
 	and Language documentation on the Sierra Chart website:
-    http://www.sierrachart.com/index.php?page=doc/AdvancedCustomStudyInterfaceAndLanguage.php
+	http://www.sierrachart.com/index.php?page=doc/AdvancedCustomStudyInterfaceAndLanguage.php
 	
 *****************************************************************************/
 
@@ -152,9 +152,9 @@ SCSFExport scsf_MovingAverageExample(SCStudyGraphRef sc)
 		
 		sc.Input[2].Name = "Plot Exponential Moving Average";
 		sc.Input[2].SetYesNo(0);  // No
-        
-        sc.Input[3].Name = "Input Data";
-        sc.Input[3].SetInputDataIndex(SC_LAST); 
+
+		sc.Input[3].Name = "Input Data";
+		sc.Input[3].SetInputDataIndex(SC_LAST); 
 		
 		return;
 	}
@@ -167,7 +167,7 @@ SCSFExport scsf_MovingAverageExample(SCStudyGraphRef sc)
 	int InMALength = sc.Input[0].GetInt();  // Input 0 - "Moving Average Length"
 	bool InShowSMA = sc.Input[1].GetYesNo();  // Input 1 - "Plot Simple Moving Average"
 	bool InShowEMA = sc.Input[2].GetYesNo();  // Input 2 - "Plot Exponential Moving Average"
-    int InputDataIndex = sc.Input[3].GetInputDataIndex();
+	int InputDataIndex = sc.Input[3].GetInputDataIndex();
 	
 	// Set the index of the first array element to begin drawing at
 	sc.DataStartIndex = InMALength - 1;
@@ -201,12 +201,12 @@ SCSFExport scsf_MovingAverageExample(SCStudyGraphRef sc)
 	The chart data foundation of a chart are the 'sc.BaseDataIn[InputData]'
 	arrays, where 'InputData' is one of the common chart elements such as
 	'SC_OPEN' or 'SC_VOLUME'. 
-    
-    The study function is called whenever there is new data and under other
-    conditions.
 
-    Since auto looping is enabled, this function only needs to fill one index
-    of the output arrays per call.
+	The study function is called whenever there is new data and under other
+	conditions.
+
+	Since auto looping is enabled, this function only needs to fill one index
+	of the output arrays per call.
 	
 	Note: All of Sierra Chart's arrays are zero based.  That is, 1000 elements are
 	designated from 0-999 (For example, Data[0] to Data[999]).
@@ -246,7 +246,7 @@ SCSFExport scsf_SimpMovAvg(SCStudyGraphRef sc)
 	
 	
 	// Data processing
-    
+
 	// Everything below here is run for each bar in the chart initially or when the chart is reloaded, and on every chart update.
 	
 	// Get the inputs
@@ -279,11 +279,11 @@ SCSFExport scsf_SimpMovAvg(SCStudyGraphRef sc)
 SCSFExport scsf_HorizontalLine(SCStudyGraphRef sc)
 {
 	// Configuration
-  	if (sc.SetDefaults)
- 	{   
- 		sc.GraphName = "Horizontal Line"; // study name shown in Chart Studies window
+	if (sc.SetDefaults)
+	{
+		sc.GraphName = "Horizontal Line"; // study name shown in Chart Studies window
 
- 		sc.StudyDescription = "Test of horizontal line"; 
+		sc.StudyDescription = "Test of horizontal line"; 
 
 		sc.AutoLoop = 1;  // true
 
@@ -300,14 +300,14 @@ SCSFExport scsf_HorizontalLine(SCStudyGraphRef sc)
 		sc.Input[0].SetFloat(50);             // default value
 		sc.Input[0].SetFloatLimits(1, 20000); // min-max value
 		
- 		return;
- 	}   
- 	
-    // Data processing
-    
+		return;
+	}
+
+	// Data processing
+
 	sc.DataStartIndex = 0;
 
-    
+
 	float LineVal = sc.Input[0].GetFloat(); // get integer value from Input 0
 	
 	sc.Subgraph[0][sc.Index] = LineVal;
@@ -333,9 +333,9 @@ SCSFExport scsf_SimpleArithmeticExample(SCStudyGraphRef sc)
 		
 		return;
 	}
-    
-   	// Data processing
-    
+
+	// Data processing
+
 	sc.DataStartIndex = 0;	
 
 	sc.Subgraph[0][sc.Index] = (sc.BaseDataIn[SC_LAST][sc.Index] - sc.BaseDataIn[SC_LAST][sc.Index - 1]) * 10.0f;

@@ -81,7 +81,8 @@ namespace
         float BaseValue(BaseArray array, int index) const override
         {
             SCFloatArrayRef values = sc_.BaseData[ToScArray(array)];
-            return index >= 0 && index < values.GetArraySize() ? values[index] : NAN;
+            // Chart arrays are double from SC_DLL_VERSION 2989; float is enough for analysis.
+            return index >= 0 && index < values.GetArraySize() ? static_cast<float>(values[index]) : NAN;
         }
 
         std::vector<StudyInfo> Studies() override
@@ -132,7 +133,7 @@ namespace
                 return NAN;
             }
             SCFloatArrayRef values = GraphData(studyId)[subgraphIndex];
-            return barIndex >= 0 && barIndex < values.GetArraySize() ? values[barIndex] : NAN;
+            return barIndex >= 0 && barIndex < values.GetArraySize() ? static_cast<float>(values[barIndex]) : NAN;
         }
 
         // Read-only trade data; see docs/safety.md "Allowed trade-data reads".

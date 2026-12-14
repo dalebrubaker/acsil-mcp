@@ -13,7 +13,7 @@
 *****************************************************************************/
 
 /*==========================================================================*/
-SCFloatArrayRef CCI_S(SCFloatArrayRef In, SCFloatArrayRef MAOut, SCFloatArrayRef CCIOut, int Index, int Length, float Multiplier, unsigned int MovingAverageType)
+SCFloatArrayRef CCI_S(SCFloatArrayRef In, SCFloatArrayRef MAOut, SCFloatArrayRef CCIOut, int Index, int Length, t_ChartArrayDataType Multiplier, unsigned int MovingAverageType)
 {
 	if (Length < 1)
 		return CCIOut;
@@ -50,7 +50,7 @@ SCFloatArrayRef CCI_S(SCFloatArrayRef In, SCFloatArrayRef MAOut, SCFloatArrayRef
 		break;
 	}
 
-	float Num0 = 0;
+	t_ChartArrayDataType Num0 = 0;
 	for (int j = Index; j > Index - Length && j >= 0; j--)
 		Num0 += fabs(MAOut[Index] - In[j]);
 
@@ -62,15 +62,15 @@ SCFloatArrayRef CCI_S(SCFloatArrayRef In, SCFloatArrayRef MAOut, SCFloatArrayRef
 }
 
 /*==========================================================================*/
-SCFloatArrayRef CCISMA_S(SCFloatArrayRef In, SCFloatArrayRef SMAOut, SCFloatArrayRef CCIOut, int Index, int Length, float Multiplier)
+SCFloatArrayRef CCISMA_S(SCFloatArrayRef In, SCFloatArrayRef SMAOut, SCFloatArrayRef CCIOut, int Index, int Length, t_ChartArrayDataType Multiplier)
 {
 	return CCI_S(In, SMAOut, CCIOut, Index, Length, Multiplier, MOVAVGTYPE_SIMPLE);
 }
 
 /*==========================================================================*/
-float GetHighest(SCFloatArrayRef In, int StartIndex, int Length)
+t_ChartArrayDataType GetHighest(SCFloatArrayRef In, int StartIndex, int Length)
 {
-	float High = -FLT_MAX;
+	t_ChartArrayDataType High = -MAX_CHART_DATA_VALUE;
 	
 	// Get the high from the last Length indexes in the In array
 	for (int SrcIndex = StartIndex; SrcIndex > StartIndex - Length; --SrcIndex)
@@ -89,10 +89,10 @@ float GetHighest(SCFloatArrayRef In, int StartIndex, int Length)
 SCFloatArrayRef Highest_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length)
 {
 	// Get the high from the last Length indexes in the In array
-	float High = GetHighest(In, Index, Length);
+	t_ChartArrayDataType High = GetHighest(In, Index, Length);
 	
 	// Put the high in the Out array
-	if (High == -FLT_MAX)
+	if (High == -MAX_CHART_DATA_VALUE)
 		Out[Index] = 0.0f;
 	else
 		Out[Index] = High;
@@ -101,9 +101,9 @@ SCFloatArrayRef Highest_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, in
 }
 
 /*==========================================================================*/
-float GetLowest(SCFloatArrayRef In, int StartIndex, int Length)
+t_ChartArrayDataType GetLowest(SCFloatArrayRef In, int StartIndex, int Length)
 {
-	float Low = FLT_MAX;
+	t_ChartArrayDataType Low = MAX_CHART_DATA_VALUE;
 	
 	// Get the low from the last Length indexes in the In array
 	for (int SrcIndex = StartIndex; SrcIndex > StartIndex - Length; --SrcIndex)
@@ -122,10 +122,10 @@ float GetLowest(SCFloatArrayRef In, int StartIndex, int Length)
 SCFloatArrayRef Lowest_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length)
 {
 	// Get the low from the last Length indexes in the In array
-	float Low = GetLowest(In, Index, Length);
+	t_ChartArrayDataType Low = GetLowest(In, Index, Length);
 	
 	// Put the low in the Out array
-	if (Low == FLT_MAX)
+	if (Low == MAX_CHART_DATA_VALUE)
 		Out[Index] = 0.0f;
 	else
 		Out[Index] = Low;
@@ -134,14 +134,14 @@ SCFloatArrayRef Lowest_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int
 }
 
 /*==========================================================================*/
-float TrueRange(SCBaseDataRef BaseDataIn, int Index)
+t_ChartArrayDataType TrueRange(SCBaseDataRef BaseDataIn, int Index)
 {
 	if (Index == 0)
 		return BaseDataIn[SC_HIGH][0] - BaseDataIn[SC_LOW][0];
 	
-	float HighLowRange = BaseDataIn[SC_HIGH][Index] - BaseDataIn[SC_LOW][Index];
-	float HighToPreviousCloseDifference = fabs(BaseDataIn[SC_HIGH][Index] - BaseDataIn[SC_LAST][Index - 1]);
-	float LowToPreviousCloseDifference = fabs(BaseDataIn[SC_LOW][Index] - BaseDataIn[SC_LAST][Index - 1]);
+	t_ChartArrayDataType HighLowRange = BaseDataIn[SC_HIGH][Index] - BaseDataIn[SC_LOW][Index];
+	t_ChartArrayDataType HighToPreviousCloseDifference = fabs(BaseDataIn[SC_HIGH][Index] - BaseDataIn[SC_LAST][Index - 1]);
+	t_ChartArrayDataType LowToPreviousCloseDifference = fabs(BaseDataIn[SC_LOW][Index] - BaseDataIn[SC_LAST][Index - 1]);
 	
 	return  max(HighLowRange, max(HighToPreviousCloseDifference, LowToPreviousCloseDifference));
 	
@@ -265,10 +265,10 @@ void Stochastic_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef FastKOut, SCFloatArr
 /*==========================================================================*/
 void Stochastic2_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef InputDataLast, SCFloatArrayRef FastKOut, SCFloatArrayRef FastDOut, SCFloatArrayRef SlowDOut, int Index, int FastKLength, int FastDLength, int SlowDLength, unsigned int MovingAverageType)
 {
-	float High = GetHighest(InputDataHigh, Index, FastKLength);
-	float Low = GetLowest(InputDataLow, Index, FastKLength);
+	t_ChartArrayDataType High = GetHighest(InputDataHigh, Index, FastKLength);
+	t_ChartArrayDataType Low = GetLowest(InputDataLow, Index, FastKLength);
 
-	float Range = High - Low;
+	t_ChartArrayDataType Range = High - Low;
 	if (Range == 0)
 		FastKOut[Index] = 100.0f;
 	else
@@ -306,12 +306,13 @@ SCFloatArrayRef ExponentialMovingAverage_S(SCFloatArrayRef In, SCFloatArrayRef O
 	}
 	
 
-	float Average = static_cast<float>((Multiplier1 * In[Index]) + (Multiplier2 * Out[Index - 1]));
-	Out[Index] = Average;
+	double Average = (Multiplier1 * In[Index]) + (Multiplier2 * Out[Index - 1]);
+	Out[Index] = static_cast<t_ChartArrayDataType>(Average);
 	
 	
 	return  Out;
 }
+
 /*==========================================================================*/
 void CalculateRegressionStatistics(SCFloatArrayRef In, double &Slope, double &Y_Intercept, int Index, int Length)
 {
@@ -323,7 +324,7 @@ void CalculateRegressionStatistics(SCFloatArrayRef In, double &Slope, double &Y_
 	}
 
 
-	sum_x = static_cast<float>((Length * (Length+1)) / 2.0);
+	sum_x = static_cast<double>((Length * (Length+1)) / 2.0);
 	sum_x_2 =  sum_x * sum_x;
 	sum_y = GetSummation(In, Index, Length);
 	for(int Offset=0; Offset < Length; Offset++)
@@ -353,7 +354,7 @@ void CalculateLogLogRegressionStatistics(SCFloatArrayRef In, double &Slope, doub
 
 	for (int Offset = 0; Offset < Length; Offset++)
 	{
-		float ValueAtIndex = In[Index - Offset];
+		t_ChartArrayDataType ValueAtIndex = In[Index - Offset];
 		int XCoordinate = Index - Offset;
 
 		sum_x += log(XCoordinate);
@@ -387,7 +388,7 @@ SCFloatArrayRef LinearRegressionIndicator_S(SCFloatArrayRef In, SCFloatArrayRef 
 	CalculateRegressionStatistics(In, Slope, Y_Intercept, Index, Length);
 
 	//compute the end point of the linear regression trendline == linear regression indicator.
-	Out[Index] = static_cast<float>(Y_Intercept + Slope * Length);
+	Out[Index] = static_cast<t_ChartArrayDataType>(Y_Intercept + Slope * Length);
 
 	return Out;
 }
@@ -410,7 +411,7 @@ SCFloatArrayRef LinearRegressionIndicatorAndStdErr_S(SCFloatArrayRef In, SCFloat
 	}
 
 
-	sum_x = static_cast<float>((Length * (Length + 1)) / 2.0);
+	sum_x = static_cast<double>((Length * (Length + 1)) / 2.0);
 	sum_x_2 = sum_x * sum_x;
 	sum_y = GetSummation(In, Index, Length);
 	sum_y_2 = sum_y * sum_y;
@@ -430,7 +431,7 @@ SCFloatArrayRef LinearRegressionIndicatorAndStdErr_S(SCFloatArrayRef In, SCFloat
 	Y_Intercept = (sum_y - Slope * sum_x) / Length;
 
 	//compute the end point of the linear regression trendline == linear regression indicator.
-	Out[Index] = static_cast<float>(Y_Intercept + Slope * Length);
+	Out[Index] = static_cast<t_ChartArrayDataType>(Y_Intercept + Slope * Length);
 
 	// compute the standard error
 	double temp = (1.0 / (Length * (Length-2.0))) * ( Length * sum_y2 - sum_y_2 - Slope * Slope_numerator);
@@ -438,7 +439,7 @@ SCFloatArrayRef LinearRegressionIndicatorAndStdErr_S(SCFloatArrayRef In, SCFloat
 	// Check to ensure the data is non-negative before performing the square root operation.
 	if(temp > 0)
 	{
-		StdErr[Index] = static_cast<float>(sqrt(temp));
+		StdErr[Index] = static_cast<t_ChartArrayDataType>(sqrt(temp));
 	}
 	else
 	{
@@ -452,7 +453,7 @@ SCFloatArrayRef LinearRegressionIndicatorAndStdErr_S(SCFloatArrayRef In, SCFloat
 	This function calculates an adaptive moving average of the In array and
 	puts the results in the Out array.
 ----------------------------------------------------------------------------*/
-SCFloatArrayRef AdaptiveMovAvg_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length, float FastSmoothConst, float SlowSmoothConst)
+SCFloatArrayRef AdaptiveMovAvg_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length, t_ChartArrayDataType FastSmoothConst, t_ChartArrayDataType SlowSmoothConst)
 {
 	if (Index >= In.GetArraySize())
 		return Out;
@@ -465,22 +466,22 @@ SCFloatArrayRef AdaptiveMovAvg_S(SCFloatArrayRef In, SCFloatArrayRef Out, int In
 	
 	int StartIndex = max(Length, Index);
 
-	float Direction = (In[StartIndex] - In[StartIndex - Length]);
-	float InputArrayDiffSum = 0.0f;
+	t_ChartArrayDataType Direction = (In[StartIndex] - In[StartIndex - Length]);
+	t_ChartArrayDataType InputArrayDiffSum = 0.0f;
 	
 	for (int SumIndex = StartIndex - (Length - 1); SumIndex <= StartIndex; SumIndex++)
 	{
 		InputArrayDiffSum += fabs(In[SumIndex] - In[SumIndex - 1]);
 	}
 
-	float Volatility = InputArrayDiffSum;
+	t_ChartArrayDataType Volatility = InputArrayDiffSum;
 	
 	if (Volatility == 0.0f)
 		Volatility = .000001f;
 		
-	float DirectionVolatilityRatio = fabs(Direction / Volatility);
+	t_ChartArrayDataType DirectionVolatilityRatio = fabs(Direction / Volatility);
 
-	float Multiplier = DirectionVolatilityRatio * (FastSmoothConst - SlowSmoothConst) + SlowSmoothConst;
+	t_ChartArrayDataType Multiplier = DirectionVolatilityRatio * (FastSmoothConst - SlowSmoothConst) + SlowSmoothConst;
 
 	Multiplier = Multiplier * Multiplier;
 	
@@ -501,7 +502,7 @@ SCFloatArrayRef SimpleMovAvg_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Inde
 	if (Length < 1)
 		return Out;
 	
-	float Sum = 0;
+	t_ChartArrayDataType Sum = 0;
 
 	if (Index < Length - 1)
 		Length = Index + 1;
@@ -549,7 +550,7 @@ SCFloatArrayRef MovingMedian_S(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatA
 		int Top = Index;
 		while (Bottom < Top)
 		{
-			float MiddleValue = Temp[MiddleIndex];
+			t_ChartArrayDataType MiddleValue = Temp[MiddleIndex];
 
 			int NextBottom = Bottom;
 			int NextTop = Top;
@@ -563,7 +564,7 @@ SCFloatArrayRef MovingMedian_S(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatA
 
 				if (NextBottom <= NextTop)
 				{
-					float SwapTemp = Temp[NextBottom];
+					t_ChartArrayDataType SwapTemp = Temp[NextBottom];
 					Temp[NextBottom] = Temp[NextTop];
 					Temp[NextTop] = SwapTemp;
 
@@ -596,14 +597,14 @@ SCFloatArrayRef MovingMedian_S(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatA
 SCFloatArrayRef SimpleMovAvgSkipZeros_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length)
 {
 	int count = 0;
-	float Sum = 0.0f;
+	t_ChartArrayDataType Sum = 0.0f;
 
 	if (Length > Index + 1)
 		Length = Index + 1;
 
 	for(int ArrayIndex= Index - Length + 1; ArrayIndex <= Index; ArrayIndex++)
 	{
-		float Value = In[ArrayIndex];
+		t_ChartArrayDataType Value = In[ArrayIndex];
 
 		if (Value != 0.0f)
 		{
@@ -640,8 +641,8 @@ SCFloatArrayRef WildersMovingAverage_S(SCFloatArrayRef In, SCFloatArrayRef Out, 
 	if (Out[Index - 1] != 0.0)
 	{
 		Out[Index] = Out[Index - 1]
-			+ (
-			(1.0f / static_cast<float>(Length))
+			+ static_cast<t_ChartArrayDataType>(
+			(1.0 / static_cast<double>(Length))
 				*(In[Index] - Out[Index - 1])
 				);
 	}
@@ -669,11 +670,11 @@ SCFloatArrayRef WeightedMovingAverage_S(SCFloatArrayRef In, SCFloatArrayRef Out,
 	const int EndIndex = Index - Length;
 	for (int PriorIndex = Index; PriorIndex > EndIndex; PriorIndex--)
 	{
-		Sum += In.GetAt(PriorIndex) * static_cast<float>(CurrentWeight);
+		Sum += In.GetAt(PriorIndex) * static_cast<double>(CurrentWeight);
 		CurrentWeight--;
 	}
 
-	Out[Index] = static_cast<float>(Sum /  Divider);
+	Out[Index] = static_cast<t_ChartArrayDataType>(Sum /  Divider);
 	
 	return Out;
 }
@@ -687,8 +688,8 @@ SCFloatArrayRef HullMovingAverage_S(SCFloatArrayRef In, SCFloatArrayRef Out, SCF
 	WeightedMovingAverage_S(In, InternalArray1, Index, HalfLength);
 	WeightedMovingAverage_S(In, InternalArray2, Index, Length);
 
-	float WeightedAverage1AtIndex = InternalArray1[Index];
-	float WeightedAverage2AtIndex = InternalArray2[Index];
+	t_ChartArrayDataType WeightedAverage1AtIndex = InternalArray1[Index];
+	t_ChartArrayDataType WeightedAverage2AtIndex = InternalArray2[Index];
 	InternalArray3[Index] = 2*WeightedAverage1AtIndex - WeightedAverage2AtIndex;
 
 	int RoundedSquareRootOfLength = int(sqrt(static_cast<double>(Length)) + 0.5);  // rounded square root of Length
@@ -725,8 +726,8 @@ SCFloatArrayRef VolumeWeightedMovingAverage_S(SCFloatArrayRef InPrice, SCFloatAr
 {
 
 
-	float summPV = 0;
-	float summV = 0;
+	t_ChartArrayDataType summPV = 0;
+	t_ChartArrayDataType summV = 0;
 
 	for(int i = max(0, Index - Length + 1); i<=Index; i++)
 	{
@@ -746,7 +747,7 @@ SCFloatArrayRef VolumeWeightedMovingAverage_S(SCFloatArrayRef InPrice, SCFloatAr
 	return Out;
 }
 /*==========================================================================*/
-void GetStandardDeviation(SCFloatArrayRef In, float& Out, int StartIndex, int Length)
+void GetStandardDeviation(SCFloatArrayRef In, t_ChartArrayDataType& Out, int StartIndex, int Length)
 {
 	double Variance = 0;	
 
@@ -758,7 +759,7 @@ void GetStandardDeviation(SCFloatArrayRef In, float& Out, int StartIndex, int Le
 	}
 	else
 	{
-		Out = static_cast<float>(sqrt(Variance));
+		Out = static_cast<t_ChartArrayDataType>(sqrt(Variance));
 	}
 }
 
@@ -771,7 +772,7 @@ SCFloatArrayRef StandardDeviation_S(SCFloatArrayRef In, SCFloatArrayRef Out, int
 }
 
 /*==========================================================================*/
-SCFloatArrayRef Ergodic_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int LongEMALength, int ShortEMALength, float Multiplier,
+SCFloatArrayRef Ergodic_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int LongEMALength, int ShortEMALength, t_ChartArrayDataType Multiplier,
 	SCFloatArrayRef InternalArray1, SCFloatArrayRef InternalArray2, SCFloatArrayRef InternalArray3, SCFloatArrayRef InternalArray4, SCFloatArrayRef InternalArray5, SCFloatArrayRef InternalArray6)
 {
 	// Formula:
@@ -790,19 +791,19 @@ SCFloatArrayRef Ergodic_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, in
 	//InternalArray5
 	SCFloatArrayRef DenominatorArray = InternalArray6;
 	
-	float PriceChange = In[Index] - In[Index - 1];  // Price - LastPrice
+	t_ChartArrayDataType PriceChange = In[Index] - In[Index - 1];  // Price - LastPrice
 	
 	// Numerator
 	PriceChangeArray[Index] = PriceChange;
 	ExponentialMovingAverage_S(PriceChangeArray, InternalArray2, Index, LongEMALength);
 	ExponentialMovingAverage_S(InternalArray2, NumeratorArray, Index, ShortEMALength);
-	float Numerator = NumeratorArray[Index];
+	t_ChartArrayDataType Numerator = NumeratorArray[Index];
 	
 	// Denominator
 	AbsPriceChangeArray[Index] = abs(PriceChange);
 	ExponentialMovingAverage_S(AbsPriceChangeArray, InternalArray5, Index, LongEMALength);
 	ExponentialMovingAverage_S(InternalArray5, DenominatorArray, Index, ShortEMALength);
-	float Denominator = DenominatorArray[Index];
+	t_ChartArrayDataType Denominator = DenominatorArray[Index];
 	
 	Out[Index] = Multiplier * Numerator / Denominator;
 	
@@ -811,7 +812,7 @@ SCFloatArrayRef Ergodic_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, in
 
 
 /*==========================================================================*/
-SCFloatArrayRef Keltner_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef In, SCFloatArrayRef KeltnerAverageOut, SCFloatArrayRef TopBandOut, SCFloatArrayRef BottomBandOut, int Index, int KeltnerMALength, unsigned int KeltnerMAType, int TrueRangeMALength, unsigned int TrueRangeMAType, float TopBandMultiplier, float BottomBandMultiplier, SCFloatArrayRef InternalArray1, SCFloatArrayRef InternalArray2)
+SCFloatArrayRef Keltner_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef In, SCFloatArrayRef KeltnerAverageOut, SCFloatArrayRef TopBandOut, SCFloatArrayRef BottomBandOut, int Index, int KeltnerMALength, unsigned int KeltnerMAType, int TrueRangeMALength, unsigned int TrueRangeMAType, t_ChartArrayDataType TopBandMultiplier, t_ChartArrayDataType BottomBandMultiplier, SCFloatArrayRef InternalArray1, SCFloatArrayRef InternalArray2)
 {
 	MovingAverage_S(In, KeltnerAverageOut, KeltnerMAType, Index, KeltnerMALength);
 	
@@ -824,7 +825,7 @@ SCFloatArrayRef Keltner_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef In, SCFloatA
 }
 
 /*==========================================================================*/
-float WellesSum(float In, int Index, int Length, SCFloatArrayRef Out)
+t_ChartArrayDataType WellesSum(t_ChartArrayDataType In, int Index, int Length, SCFloatArrayRef Out)
 {
 	if (Index == 0)
 	{
@@ -859,13 +860,13 @@ void DirectionalMovementTrueRangeSummation(SCBaseDataRef BaseDataIn, int Index, 
 	if (Index < 1)
 		return;
 	
-	float HighChange = BaseDataIn[SC_HIGH][Index] - BaseDataIn[SC_HIGH][Index - 1];
-	float LowChange = BaseDataIn[SC_LOW][Index - 1] - BaseDataIn[SC_LOW][Index];
+	t_ChartArrayDataType HighChange = BaseDataIn[SC_HIGH][Index] - BaseDataIn[SC_HIGH][Index - 1];
+	t_ChartArrayDataType LowChange = BaseDataIn[SC_LOW][Index - 1] - BaseDataIn[SC_LOW][Index];
 
-	float PercentDifference = fabs(1-(HighChange / LowChange));//.001 = .1%
+	t_ChartArrayDataType PercentDifference = fabs(1-(HighChange / LowChange));//.001 = .1%
 	
 	{
-		float Positive = 0.0f;
+		t_ChartArrayDataType Positive = 0.0f;
 		if (HighChange > LowChange && HighChange > 0 && PercentDifference >= 0.001)
 			Positive = HighChange;
 		
@@ -873,14 +874,14 @@ void DirectionalMovementTrueRangeSummation(SCBaseDataRef BaseDataIn, int Index, 
 	}
 	
 	{
-		float Negative = 0.0f;
+		t_ChartArrayDataType Negative = 0.0f;
 		if (LowChange > HighChange && LowChange > 0 && PercentDifference >= 0.001)
 			Negative = LowChange;
 		
 		WellesSum(Negative, Index, Length, InternalNegDM);
 	}
 	
-	float TrueRangeValue = TrueRange(BaseDataIn, Index);
+	t_ChartArrayDataType TrueRangeValue = TrueRange(BaseDataIn, Index);
 	WellesSum(TrueRangeValue, Index, Length, InternalTrueRangeSummation);
 }
 
@@ -925,7 +926,7 @@ SCFloatArrayRef DMIDiff_S(SCBaseDataRef BaseDataIn,
 		InternalTrueRangeSummation, InternalPosDM, InternalNegDM);
 	
 	
-	float TrueRangeSum = InternalTrueRangeSummation[Index];
+	t_ChartArrayDataType TrueRangeSum = InternalTrueRangeSummation[Index];
 
 	if (TrueRangeSum == 0.0f)
 	{
@@ -933,8 +934,8 @@ SCFloatArrayRef DMIDiff_S(SCBaseDataRef BaseDataIn,
 	}
 	else
 	{
-		float PosDMI = 100.0f * InternalPosDM[Index] / TrueRangeSum;
-		float NegDMI = 100.0f * InternalNegDM[Index] / TrueRangeSum;
+		t_ChartArrayDataType PosDMI = 100.0f * InternalPosDM[Index] / TrueRangeSum;
+		t_ChartArrayDataType NegDMI = 100.0f * InternalNegDM[Index] / TrueRangeSum;
 		Out[Index] = PosDMI - NegDMI;
 	}
 	
@@ -957,8 +958,8 @@ SCFloatArrayRef ADX_S(SCBaseDataRef BaseDataIn,
 		InternalTrueRangeSummation, InternalPosDM, InternalNegDM);
 	
 	// Compute +DMI and -DMI identically to how it is done in DMI without rounding
-	float PosDMI = 100.0f, NegDMI = 100.0f;
-	float TrueRangeSum = InternalTrueRangeSummation[Index];
+	t_ChartArrayDataType PosDMI = 100.0f, NegDMI = 100.0f;
+	t_ChartArrayDataType TrueRangeSum = InternalTrueRangeSummation[Index];
 
 	if (TrueRangeSum != 0.0f)
 	{
@@ -1015,8 +1016,8 @@ SCFloatArrayRef ADXR_S(SCBaseDataRef BaseDataIn,
 		InternalTrueRangeSummation, InternalPosDM, InternalNegDM);
 	
 	// Compute +DMI and -DMI identically to how it is done in DMI without rounding
-	float PosDMI = 100.0f, NegDMI = 100.0f;
-	float TrueRangeSum = InternalTrueRangeSummation[Index];
+	t_ChartArrayDataType PosDMI = 100.0f, NegDMI = 100.0f;
+	t_ChartArrayDataType TrueRangeSum = InternalTrueRangeSummation[Index];
 	if (TrueRangeSum != 0.0f)
 	{
 		PosDMI *= InternalPosDM[Index] / TrueRangeSum;
@@ -1068,8 +1069,8 @@ SCFloatArrayRef RSI_S(SCFloatArrayRef In,
 		return RSIOut;
 
 	// calculate Up/Down sums
-	float PreviousValue = In[Index - 1];
-	float CurrentValue = In[Index];
+	t_ChartArrayDataType PreviousValue = In[Index - 1];
+	t_ChartArrayDataType CurrentValue = In[Index];
 
 	if (CurrentValue>PreviousValue) 
 	{
@@ -1155,7 +1156,7 @@ SCFloatArrayRef TEMA_S(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef 
 
 
 /*==========================================================================*/
-SCFloatArrayRef BollingerBands_S(SCFloatArrayRef In, SCFloatArrayRef Avg, SCFloatArrayRef TopBand, SCFloatArrayRef BottomBand, SCFloatArrayRef StdDev, int Index, int  Length, float Multiplier, int MovAvgType)
+SCFloatArrayRef BollingerBands_S(SCFloatArrayRef In, SCFloatArrayRef Avg, SCFloatArrayRef TopBand, SCFloatArrayRef BottomBand, SCFloatArrayRef StdDev, int Index, int  Length, t_ChartArrayDataType Multiplier, int MovAvgType)
 {
 	if(Length < 1)
 	{
@@ -1167,15 +1168,15 @@ SCFloatArrayRef BollingerBands_S(SCFloatArrayRef In, SCFloatArrayRef Avg, SCFloa
 	
 	MovingAverage_S( In,  Avg, MovAvgType,  Index,  Length);
 
-	TopBand[Index] = static_cast<float>(static_cast<double>(Avg[Index]) + (static_cast<double>(StdDev[Index]) * static_cast<double>(Multiplier)));
-	BottomBand[Index] = static_cast<float>(static_cast<double>(Avg[Index]) - (static_cast<double>(StdDev[Index]) * static_cast<double>(Multiplier)));
+	TopBand[Index] = static_cast<t_ChartArrayDataType>(static_cast<double>(Avg[Index]) + (static_cast<double>(StdDev[Index]) * static_cast<double>(Multiplier)));
+	BottomBand[Index] = static_cast<t_ChartArrayDataType>(static_cast<double>(Avg[Index]) - (static_cast<double>(StdDev[Index]) * static_cast<double>(Multiplier)));
 	return Avg;
 }
 
 
 /*==========================================================================*/
 //This calculates the Bollinger Bands using a different method. The difference is the standard deviation is calculated on the moving average rather than the underlying chart data.
-SCFloatArrayRef BollingerBands_StandardDeviationOfAverage_S(SCFloatArrayRef In, SCFloatArrayRef Avg, SCFloatArrayRef TopBand, SCFloatArrayRef BottomBand, SCFloatArrayRef StdDev, int Index, int  Length, float Multiplier, int MovAvgType)
+SCFloatArrayRef BollingerBands_StandardDeviationOfAverage_S(SCFloatArrayRef In, SCFloatArrayRef Avg, SCFloatArrayRef TopBand, SCFloatArrayRef BottomBand, SCFloatArrayRef StdDev, int Index, int  Length, t_ChartArrayDataType Multiplier, int MovAvgType)
 {
 	if(Length < 1)
 	{
@@ -1193,9 +1194,9 @@ SCFloatArrayRef BollingerBands_StandardDeviationOfAverage_S(SCFloatArrayRef In, 
 }
 /*==========================================================================*/
 
-void Summation(SCFloatArrayRef in, float& out, int start_indx, int length)
+void Summation(SCFloatArrayRef in, t_ChartArrayDataType& out, int start_indx, int length)
 {
-	float sum=0;
+	t_ChartArrayDataType sum=0;
 	out = 0;
 	if (start_indx < ( length - 1 ) )
 	{
@@ -1215,10 +1216,10 @@ void Summation(SCFloatArrayRef in, float& out, int start_indx, int length)
 }
 
 /*==========================================================================*/
-float GetSummation(SCFloatArrayRef In,int Index,int Length)
+t_ChartArrayDataType GetSummation(SCFloatArrayRef In,int Index,int Length)
 {
 
-float Sum = 0 ;
+t_ChartArrayDataType Sum = 0 ;
 
 
 for (int i = 0; i < Length; i++)
@@ -1231,7 +1232,7 @@ return Sum;
 SCFloatArrayRef  AccumulationDistribution_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef Out, int Index)
 {
 		
-	const float BIAS_DIVISION_FLOAT = static_cast<float>(10e-10);
+	const double BIAS_DIVISION_FLOAT = static_cast<double>(10e-10);
 	SCFloatArrayRef phigh = BaseDataIn[SC_HIGH]; 
 	SCFloatArrayRef plow = BaseDataIn[SC_LOW];
 	SCFloatArrayRef pvolume = BaseDataIn[SC_VOLUME];
@@ -1239,11 +1240,11 @@ SCFloatArrayRef  AccumulationDistribution_S(SCBaseDataRef BaseDataIn, SCFloatArr
 	
 	if (Index == 0)
 	{
-		Out[Index] = ( (pclose[Index] - plow[Index]) - (phigh[Index] - pclose[Index]) ) / (phigh[Index] - plow[Index] + BIAS_DIVISION_FLOAT) * pvolume[Index];
+		Out[Index] = static_cast<t_ChartArrayDataType>(( (pclose[Index] - plow[Index]) - (phigh[Index] - pclose[Index]) ) / (phigh[Index] - plow[Index] + BIAS_DIVISION_FLOAT) * pvolume[Index]);
 	}
 	else
 	{
-		Out[Index] = ( (pclose[Index] - plow[Index]) - (phigh[Index] - pclose[Index]) ) / (phigh[Index] - plow[Index] + BIAS_DIVISION_FLOAT) * pvolume[Index] + Out[Index-1];
+		Out[Index] = static_cast<t_ChartArrayDataType>(( (pclose[Index] - plow[Index]) - (phigh[Index] - pclose[Index]) ) / (phigh[Index] - plow[Index] + BIAS_DIVISION_FLOAT) * pvolume[Index] + Out[Index-1]);
 	}
 
 	return Out;
@@ -1319,10 +1320,10 @@ SCFloatArrayRef CumulativeSummation_S(SCFloatArrayRef In, SCFloatArrayRef Out, i
 /*==========================================================================*/
 SCFloatArrayRef ArmsEaseOfMovement_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef Out, int VolumeDivisor, int Index)
 {
-	float   PriceRange = 0;               
-	float   BoxRatio = 0;               
-	float   MidpointMove = 0;             
-	float   Volume = 0;              
+	t_ChartArrayDataType   PriceRange = 0;
+	t_ChartArrayDataType   BoxRatio = 0;
+	t_ChartArrayDataType   MidpointMove = 0;
+	t_ChartArrayDataType   Volume = 0;
 
 	if(Index == 0)
 		Out[Index] = 0;
@@ -1348,7 +1349,7 @@ SCFloatArrayRef ChaikinMoneyFlow_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef Out
 	SCFloatArrayRef MoneyFlowVolume = InternalArray;
 	SCFloatArrayRef CMF = Out;
 
-	float MoneyFlowMultiplier = 0;
+	t_ChartArrayDataType MoneyFlowMultiplier = 0;
 
 	if (BaseDataIn[SC_HIGH][Index] == BaseDataIn[SC_LOW][Index])
 	{
@@ -1372,8 +1373,8 @@ SCFloatArrayRef ChaikinMoneyFlow_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef Out
 		return CMF;
 	}
 	
-	float SumMoneyFlowVolume = 0;
-	float SumVolume = 0;
+	t_ChartArrayDataType SumMoneyFlowVolume = 0;
+	t_ChartArrayDataType SumVolume = 0;
 
 	for(int SumIndex = Index - Length + 1; SumIndex <= Index; SumIndex++)
 	{
@@ -1392,7 +1393,7 @@ SCFloatArrayRef ChaikinMoneyFlow_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef Out
 /*==========================================================================*/
 SCFloatArrayRef Summation_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length)
 {
-	float    sum = 0;
+	t_ChartArrayDataType    sum = 0;
 
 	if (Index < Length - 1 )
 	{
@@ -1418,14 +1419,14 @@ SCFloatArrayRef Dispersion_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index,
 }
 
 /*==========================================================================*/
-float GetDispersion(SCFloatArrayRef In, int Index, int Length)
+t_ChartArrayDataType GetDispersion(SCFloatArrayRef In, int Index, int Length)
 {
 	if(Index < Length - 1)
 		return 0;
 
 
-	float accum = 0;
-	float mean = 0;
+	t_ChartArrayDataType accum = 0;
+	t_ChartArrayDataType mean = 0;
 	for (int pos = Index - Length + 1; pos <= Index; pos ++ )
 	{
 		accum += In[pos];
@@ -1433,7 +1434,7 @@ float GetDispersion(SCFloatArrayRef In, int Index, int Length)
 	mean = accum / Length;
 
 	accum = 0;
-	float curr = 0;
+	t_ChartArrayDataType curr = 0;
 	for (int pos = Index - Length + 1; pos <= Index; pos ++ )
 	{
 		curr = ((mean - In[pos]) * (mean - In[pos])) / Length;
@@ -1444,7 +1445,7 @@ float GetDispersion(SCFloatArrayRef In, int Index, int Length)
 }
 
 /*==========================================================================*/
-SCFloatArrayRef EnvelopePercent_S(SCFloatArrayRef In, SCFloatArrayRef Out1, SCFloatArrayRef Out2,  float Percent, int Index)
+SCFloatArrayRef EnvelopePercent_S(SCFloatArrayRef In, SCFloatArrayRef Out1, SCFloatArrayRef Out2, t_ChartArrayDataType Percent, int Index)
 {
 	Out1[Index] = In[Index] + In[Index] * Percent;
 	Out2[Index] = In[Index] - In[Index] * Percent;
@@ -1453,7 +1454,7 @@ SCFloatArrayRef EnvelopePercent_S(SCFloatArrayRef In, SCFloatArrayRef Out1, SCFl
 }
 
 /*==========================================================================*/
-SCFloatArrayRef EnvelopeFixed_S(SCFloatArrayRef In, SCFloatArrayRef Out1, SCFloatArrayRef Out2,  float FixedValue, int Index)
+SCFloatArrayRef EnvelopeFixed_S(SCFloatArrayRef In, SCFloatArrayRef Out1, SCFloatArrayRef Out2, t_ChartArrayDataType FixedValue, int Index)
 {
 	Out1[Index] = In[Index] + FixedValue;
 	Out2[Index] = In[Index] - FixedValue;
@@ -1466,9 +1467,9 @@ SCFloatArrayRef EnvelopeFixed_S(SCFloatArrayRef In, SCFloatArrayRef Out1, SCFloa
 SCFloatArrayRef VerticalHorizontalFilter_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length)
 {
 
-	float    Sum = 0;       
-	float    HighestValue;         
-	float    LowestValue;         
+	t_ChartArrayDataType    Sum = 0;
+	t_ChartArrayDataType    HighestValue;
+	t_ChartArrayDataType    LowestValue;
 							
 
 	for (int pos = Index - Length + 1; pos <= Index; pos++)
@@ -1494,18 +1495,18 @@ SCFloatArrayRef RWI_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef HighRWI, SCFloat
 
 	if (Index >= Length)
 	{
-		float ATRSum = 0;
+		t_ChartArrayDataType ATRSum = 0;
 
 		for (int Iteration = 1; Iteration <= Length; Iteration++)
 		{
 			ATRSum += TrueRangeArray[Index-Iteration];
 
-			float ATR = ATRSum / Iteration;
+			t_ChartArrayDataType ATR = ATRSum / Iteration;
 
-			float HighRWIValue = 0;
-			float LowRWIValue = 0;
+			t_ChartArrayDataType HighRWIValue = 0;
+			t_ChartArrayDataType LowRWIValue = 0;
 
-			float Denom = ATR * sqrt(static_cast<float>(Iteration));
+			t_ChartArrayDataType Denom = ATR * sqrt(static_cast<t_ChartArrayDataType>(Iteration));
 			if (Denom != 0)
 			{
 				HighRWIValue = (BaseDataIn[SC_HIGH][Index] - BaseDataIn[SC_LOW][Index-Iteration]) / Denom;
@@ -1635,8 +1636,8 @@ SCFloatArrayRef WilliamsR2_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRef Inpu
 		Out[Index]=0;
 	else
 	{
-		float High = GetHighest(InputDataHigh,Index, Length); 
-		float Low = GetLowest(InputDataLow,Index,Length);
+		t_ChartArrayDataType High = GetHighest(InputDataHigh,Index, Length);
+		t_ChartArrayDataType Low = GetLowest(InputDataLow,Index,Length);
 		Out[Index] = 100 * ( High-InputDataLast[Index]) / (High - Low);
 	}
 
@@ -1644,7 +1645,7 @@ SCFloatArrayRef WilliamsR2_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRef Inpu
 }
 
 /*==========================================================================*/
-float GetArrayValueAtNthOccurrence(SCFloatArrayRef TrueFalseIn, SCFloatArrayRef ValueArrayIn, int Index, int NthOccurrence )
+t_ChartArrayDataType GetArrayValueAtNthOccurrence(SCFloatArrayRef TrueFalseIn, SCFloatArrayRef ValueArrayIn, int Index, int NthOccurrence )
 {
 	int Occurrence = 0;
 	int CurrentIndex = Index;
@@ -1673,9 +1674,9 @@ SCFloatArrayRef Parabolic_S(s_Parabolic& ParabolicData)
 	int BaseDataIndex = ParabolicData.m_Index;
 	SCSubgraphRef Out = ParabolicData.m_Out;
 	SCDateTimeArrayRef BaseDateTimeIn = ParabolicData.m_BaseDateTimeIn;
-	float InStartAccelFactor = ParabolicData.m_InStartAccelFactor;
-	float InAccelIncrement = ParabolicData.m_InAccelIncrement;
-	float InMaxAccelFactor = ParabolicData.m_InMaxAccelFactor;
+	t_ChartArrayDataType InStartAccelFactor = ParabolicData.m_InStartAccelFactor;
+	t_ChartArrayDataType InAccelIncrement = ParabolicData.m_InAccelIncrement;
+	t_ChartArrayDataType InMaxAccelFactor = ParabolicData.m_InMaxAccelFactor;
 	unsigned int InAdjustForGap = ParabolicData.m_InAdjustForGap;
 
 	SCFloatArrayRef AccelerationFactor = Out.Arrays[0];
@@ -1767,12 +1768,12 @@ SCFloatArrayRef Parabolic_S(s_Parabolic& ParabolicData)
 			AccelerationFactor[BaseDataIndex] = InMaxAccelFactor;
 
 
-		float CalcResult= AccelerationFactor[BaseDataIndex] * (ExtremeHighOrLowDuringTrend[BaseDataIndex] - Out[BaseDataIndex - 1]);
+		t_ChartArrayDataType CalcResult= AccelerationFactor[BaseDataIndex] * (ExtremeHighOrLowDuringTrend[BaseDataIndex] - Out[BaseDataIndex - 1]);
 
 		Out[BaseDataIndex] = Out[BaseDataIndex - 1] +  CalcResult;
 
-		float Gap = 0.0;
-		float PreviousTrueHigh = 0;
+		t_ChartArrayDataType Gap = 0.0;
+		t_ChartArrayDataType PreviousTrueHigh = 0;
 		if ((BaseDataIndex < 2) || (ParabolicData.BaseDataHigh(BaseDataIndex-1) >= ParabolicData.BaseDataLow(BaseDataIndex-2)))
 			PreviousTrueHigh = ParabolicData.BaseDataHigh(BaseDataIndex-1);
 		else
@@ -1788,7 +1789,7 @@ SCFloatArrayRef Parabolic_S(s_Parabolic& ParabolicData)
 			ExtremeHighOrLowDuringTrend[BaseDataIndex] = ExtremeHighOrLowDuringTrend[BaseDataIndex - 1] + Gap;
 		}
 
-		float PreviousTrueLow = 0;
+		t_ChartArrayDataType PreviousTrueLow = 0;
 		if ((BaseDataIndex < 2) || (ParabolicData.BaseDataLow(BaseDataIndex-1) <= ParabolicData.BaseDataHigh(BaseDataIndex-2)))
 			PreviousTrueLow = ParabolicData.BaseDataLow(BaseDataIndex-1);
 		else 
@@ -1855,7 +1856,7 @@ int GetIslandReversal_S(SCBaseDataRef BaseDataIn, int Index)
 	if (Index == 0)
 		return 0;
 
-	float Range =	(BaseDataIn[SC_HIGH][Index] - BaseDataIn[SC_LOW][Index]) ;
+	t_ChartArrayDataType Range =	(BaseDataIn[SC_HIGH][Index] - BaseDataIn[SC_LOW][Index]) ;
 
 	if (
 		BaseDataIn[SC_HIGH][Index] < BaseDataIn[SC_LOW][Index - 1]	
@@ -1885,7 +1886,7 @@ SCFloatArrayRef Oscillator_S(SCFloatArrayRef In1, SCFloatArrayRef In2, SCFloatAr
 }
 
 /*==========================================================================*/
-float GetTrueHigh(SCBaseDataRef BaseDataIn, int Index)
+t_ChartArrayDataType GetTrueHigh(SCBaseDataRef BaseDataIn, int Index)
 {
 	if (Index == 0 || BaseDataIn[SC_HIGH][Index] > BaseDataIn[SC_LAST][Index - 1])
 		return (BaseDataIn[SC_HIGH][Index]);
@@ -1894,7 +1895,7 @@ float GetTrueHigh(SCBaseDataRef BaseDataIn, int Index)
 }
 
 /*==========================================================================*/
-float GetTrueLow(SCBaseDataRef BaseDataIn, int Index)
+t_ChartArrayDataType GetTrueLow(SCBaseDataRef BaseDataIn, int Index)
 {
 	if (Index == 0 || BaseDataIn[SC_LOW][Index] < BaseDataIn[SC_LAST][Index - 1])
 		return (BaseDataIn[SC_LOW][Index]);
@@ -1903,12 +1904,12 @@ float GetTrueLow(SCBaseDataRef BaseDataIn, int Index)
 }
 
 /*==========================================================================*/
-float GetTrueRange(SCBaseDataRef BaseDataIn, int Index)
+t_ChartArrayDataType GetTrueRange(SCBaseDataRef BaseDataIn, int Index)
 {
 	return (GetTrueHigh(BaseDataIn, Index) - GetTrueLow(BaseDataIn, Index));
 }
 /*==========================================================================*/
-float GetRange(SCBaseDataRef BaseDataIn, int Index) 
+t_ChartArrayDataType GetRange(SCBaseDataRef BaseDataIn, int Index)
 { 
 	return BaseDataIn[SC_HIGH][Index] - BaseDataIn[SC_LOW][Index]; 
 
@@ -1917,17 +1918,17 @@ float GetRange(SCBaseDataRef BaseDataIn, int Index)
 /*==========================================================================*/
 
 
-float GetCorrelationCoefficient(SCFloatArrayRef In1, SCFloatArrayRef In2, int Index, int Length)
+t_ChartArrayDataType GetCorrelationCoefficient(SCFloatArrayRef In1, SCFloatArrayRef In2, int Index, int Length)
 {
-	float result;
+	t_ChartArrayDataType result;
 	int i;
-	float xmean;
-	float ymean;
-	float s;
-	float xv;
-	float yv;
-	float t1;
-	float t2;
+	t_ChartArrayDataType xmean;
+	t_ChartArrayDataType ymean;
+	t_ChartArrayDataType s;
+	t_ChartArrayDataType xv;
+	t_ChartArrayDataType yv;
+	t_ChartArrayDataType t1;
+	t_ChartArrayDataType t2;
 
 	xv = 0;
 	yv = 0;
@@ -1980,7 +1981,7 @@ float GetCorrelationCoefficient(SCFloatArrayRef In1, SCFloatArrayRef In2, int In
 /*==========================================================================*/
 int NumberOfBarsSinceHighestValue(SCFloatArrayRef In, int Index, int Length)
 {
-	float max = In[Index];
+	t_ChartArrayDataType max = In[Index];
 	int maxIndex = Index;
 	for(int i = Index; i > Index - Length && i >= 0; i--)
 	{
@@ -1996,7 +1997,7 @@ int NumberOfBarsSinceHighestValue(SCFloatArrayRef In, int Index, int Length)
 /*==========================================================================*/
 int NumberOfBarsSinceLowestValue(SCFloatArrayRef In, int Index, int Length)
 {
-	float min = In[Index];
+	t_ChartArrayDataType min = In[Index];
 	int minIndex = Index;
 
 	for(int i = Index; i > Index - Length && i >= 0; i--)
@@ -2042,7 +2043,7 @@ SCFloatArrayRef TRIX_S(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef 
 	ExponentialMovingAverage_S(InternalEma_1, InternalEma_2, Index, Length);
 	ExponentialMovingAverage_S(InternalEma_2, InternalEma_3, Index, Length);
 
-	Out[Index] = static_cast<float>(100 * (InternalEma_3[Index] - InternalEma_3[Index-1]) / (InternalEma_3[Index-1] + BIAS_DIVISION_DOUBLE));
+	Out[Index] = static_cast<t_ChartArrayDataType>(100 * (InternalEma_3[Index] - InternalEma_3[Index-1]) / (InternalEma_3[Index-1] + BIAS_DIVISION_DOUBLE));
 
 	return Out;
 }
@@ -2052,8 +2053,8 @@ SCFloatArrayRef Demarker_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef Out, SCFloa
 {
 	if(Index > 0)
 	{
-		float high = BaseDataIn[SC_HIGH][Index];
-		float highOld = BaseDataIn[SC_HIGH][Index-1];
+		t_ChartArrayDataType high = BaseDataIn[SC_HIGH][Index];
+		t_ChartArrayDataType highOld = BaseDataIn[SC_HIGH][Index-1];
 
 		if (high > highOld)
 		{
@@ -2064,8 +2065,8 @@ SCFloatArrayRef Demarker_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef Out, SCFloa
 			DemMax[Index] = 0.0f;
 		}
 
-		float low = BaseDataIn[SC_LOW][Index];
-		float lowOld = BaseDataIn[SC_LOW][Index-1];
+		t_ChartArrayDataType low = BaseDataIn[SC_LOW][Index];
+		t_ChartArrayDataType lowOld = BaseDataIn[SC_LOW][Index-1];
 
 		if (low < lowOld)
 		{
@@ -2085,7 +2086,7 @@ SCFloatArrayRef Demarker_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef Out, SCFloa
 	SimpleMovAvg_S(DemMax, SmaDemMax, Index, Length);
 	SimpleMovAvg_S(DemMin, SmaDemMin, Index, Length);
 
-	float summ = SmaDemMax[Index] + SmaDemMin[Index];
+	t_ChartArrayDataType summ = SmaDemMax[Index] + SmaDemMin[Index];
 	if (summ != 0.0f)
 	{        
 		Out[Index] = SmaDemMax[Index] / summ;
@@ -2102,10 +2103,10 @@ SCFloatArrayRef Demarker_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef Out, SCFloa
 SCFloatArrayRef AroonIndicator_S(SCFloatArrayRef FloatArrayInHigh, SCFloatArrayRef FloatArrayInLow, SCFloatArrayRef OutUp, SCFloatArrayRef OutDown, SCFloatArrayRef OutOscillator, int Index, int Length)
 {
 	int BarsSinceHighest = 0;
-	float Highest = FloatArrayInHigh[Index];
+	t_ChartArrayDataType Highest = FloatArrayInHigh[Index];
 
 	int BarsSinceLowest = 0;
-	float Lowest =FloatArrayInLow[Index];
+	t_ChartArrayDataType Lowest =FloatArrayInLow[Index];
 
 	for (int i = 1; i <= Length ; i++)
 	{
@@ -2122,8 +2123,8 @@ SCFloatArrayRef AroonIndicator_S(SCFloatArrayRef FloatArrayInHigh, SCFloatArrayR
 		}
 	}
 
-	OutUp[Index] = ((Length - static_cast<float>(BarsSinceHighest)) / Length) * 100.0f;
-	OutDown[Index] = ((Length - static_cast<float>(BarsSinceLowest)) / Length) * 100.0f;
+	OutUp[Index] = ((Length - static_cast<t_ChartArrayDataType>(BarsSinceHighest)) / Length) * 100.0f;
+	OutDown[Index] = ((Length - static_cast<t_ChartArrayDataType>(BarsSinceLowest)) / Length) * 100.0f;
 
 
 	OutOscillator [Index] =OutUp[Index] -OutDown[Index];
@@ -2138,9 +2139,9 @@ int IsSwingHighAllowEqual_S(SCStudyInterfaceRef sc, int AllowEqual, int Index, i
 
 		if (AllowEqual)
 		{
-			if (sc.FormattedEvaluate(sc.BaseData [SC_HIGH][Index] , sc.BasedOnGraphValueFormat, LESS_OPERATOR, sc.BaseData [SC_HIGH][Index-i], sc.BasedOnGraphValueFormat)
+			if (sc.FormattedEvaluateUsingDoubles(sc.BaseData [SC_HIGH][Index] , sc.BasedOnGraphValueFormat, LESS_OPERATOR, sc.BaseData [SC_HIGH][Index-i], sc.BasedOnGraphValueFormat)
 				||
-				sc.FormattedEvaluate(sc.BaseData [SC_HIGH][Index] , sc.BasedOnGraphValueFormat, LESS_OPERATOR, sc.BaseData [SC_HIGH][Index+i], sc.BasedOnGraphValueFormat)
+				sc.FormattedEvaluateUsingDoubles(sc.BaseData [SC_HIGH][Index] , sc.BasedOnGraphValueFormat, LESS_OPERATOR, sc.BaseData [SC_HIGH][Index+i], sc.BasedOnGraphValueFormat)
 				)
 				return 0;
 
@@ -2148,9 +2149,9 @@ int IsSwingHighAllowEqual_S(SCStudyInterfaceRef sc, int AllowEqual, int Index, i
 		}
 		else
 		{
-			if (sc.FormattedEvaluate(sc.BaseData [SC_HIGH][Index] , sc.BasedOnGraphValueFormat, LESS_EQUAL_OPERATOR, sc.BaseData [SC_HIGH][Index-i], sc.BasedOnGraphValueFormat)
+			if (sc.FormattedEvaluateUsingDoubles(sc.BaseData [SC_HIGH][Index] , sc.BasedOnGraphValueFormat, LESS_EQUAL_OPERATOR, sc.BaseData [SC_HIGH][Index-i], sc.BasedOnGraphValueFormat)
 				||
-				sc.FormattedEvaluate(sc.BaseData [SC_HIGH][Index] , sc.BasedOnGraphValueFormat, LESS_EQUAL_OPERATOR, sc.BaseData [SC_HIGH][Index+i], sc.BasedOnGraphValueFormat)
+				sc.FormattedEvaluateUsingDoubles(sc.BaseData [SC_HIGH][Index] , sc.BasedOnGraphValueFormat, LESS_EQUAL_OPERATOR, sc.BaseData [SC_HIGH][Index+i], sc.BasedOnGraphValueFormat)
 				)
 				return 0;
 
@@ -2169,9 +2170,9 @@ int IsSwingLowAllowEqual_S(SCStudyInterfaceRef sc, int AllowEqual, int Index, in
 
 		if (AllowEqual)
 		{
-			if (sc.FormattedEvaluate(sc.BaseData [SC_LOW][Index] , sc.BasedOnGraphValueFormat, GREATER_OPERATOR, sc.BaseData [SC_LOW][Index-i], sc.BasedOnGraphValueFormat)
+			if (sc.FormattedEvaluateUsingDoubles(sc.BaseData [SC_LOW][Index] , sc.BasedOnGraphValueFormat, GREATER_OPERATOR, sc.BaseData [SC_LOW][Index-i], sc.BasedOnGraphValueFormat)
 				||
-				sc.FormattedEvaluate(sc.BaseData [SC_LOW][Index] , sc.BasedOnGraphValueFormat, GREATER_OPERATOR, sc.BaseData [SC_LOW][Index+i], sc.BasedOnGraphValueFormat)
+				sc.FormattedEvaluateUsingDoubles(sc.BaseData [SC_LOW][Index] , sc.BasedOnGraphValueFormat, GREATER_OPERATOR, sc.BaseData [SC_LOW][Index+i], sc.BasedOnGraphValueFormat)
 				)
 				return 0;
 
@@ -2179,9 +2180,9 @@ int IsSwingLowAllowEqual_S(SCStudyInterfaceRef sc, int AllowEqual, int Index, in
 		}
 		else
 		{
-			if (sc.FormattedEvaluate(sc.BaseData [SC_LOW][Index] , sc.BasedOnGraphValueFormat, GREATER_EQUAL_OPERATOR, sc.BaseData [SC_LOW][Index-i], sc.BasedOnGraphValueFormat)
+			if (sc.FormattedEvaluateUsingDoubles(sc.BaseData [SC_LOW][Index] , sc.BasedOnGraphValueFormat, GREATER_EQUAL_OPERATOR, sc.BaseData [SC_LOW][Index-i], sc.BasedOnGraphValueFormat)
 				||
-				sc.FormattedEvaluate(sc.BaseData [SC_LOW][Index] , sc.BasedOnGraphValueFormat, GREATER_EQUAL_OPERATOR, sc.BaseData [SC_LOW][Index+i], sc.BasedOnGraphValueFormat)
+				sc.FormattedEvaluateUsingDoubles(sc.BaseData [SC_LOW][Index] , sc.BasedOnGraphValueFormat, GREATER_EQUAL_OPERATOR, sc.BaseData [SC_LOW][Index+i], sc.BasedOnGraphValueFormat)
 				)
 				return 0;
 
@@ -2205,40 +2206,40 @@ SCFloatArrayRef AwesomeOscillator_S(SCFloatArrayRef In, SCFloatArrayRef Out, SCF
 
 /*==========================================================================*/
 int CalculatePivotPoints
-( float PriorOpen
-, float PriorHigh
-, float PriorLow
-, float PriorClose
-, float CurrentOpen
-, float& PivotPoint
-, float& PivotPointHigh
-, float& PivotPointLow
-, float& R_5
-, float& R1, float& R1_5
-, float& R2, float& R2_5
-, float& R3
-, float& S_5
-, float& S1, float& S1_5
-, float& S2, float& S2_5
-, float& S3
-, float& R3_5
-, float& S3_5
-, float& R4
-, float& R4_5
-, float& S4
-, float& S4_5
-, float& R5
-, float& S5
-, float& R6
-, float& S6
-, float& R7
-, float& S7
-, float& R8
-, float& S8
-, float& R9
-, float& S9
-, float& R10
-, float& S10
+( t_ChartArrayDataType PriorOpen
+, t_ChartArrayDataType PriorHigh
+, t_ChartArrayDataType PriorLow
+, t_ChartArrayDataType PriorClose
+, t_ChartArrayDataType CurrentOpen
+, t_ChartArrayDataType& PivotPoint
+, t_ChartArrayDataType& PivotPointHigh
+, t_ChartArrayDataType& PivotPointLow
+, t_ChartArrayDataType& R_5
+, t_ChartArrayDataType& R1, t_ChartArrayDataType& R1_5
+, t_ChartArrayDataType& R2, t_ChartArrayDataType& R2_5
+, t_ChartArrayDataType& R3
+, t_ChartArrayDataType& S_5
+, t_ChartArrayDataType& S1, t_ChartArrayDataType& S1_5
+, t_ChartArrayDataType& S2, t_ChartArrayDataType& S2_5
+, t_ChartArrayDataType& S3
+, t_ChartArrayDataType& R3_5
+, t_ChartArrayDataType& S3_5
+, t_ChartArrayDataType& R4
+, t_ChartArrayDataType& R4_5
+, t_ChartArrayDataType& S4
+, t_ChartArrayDataType& S4_5
+, t_ChartArrayDataType& R5
+, t_ChartArrayDataType& S5
+, t_ChartArrayDataType& R6
+, t_ChartArrayDataType& S6
+, t_ChartArrayDataType& R7
+, t_ChartArrayDataType& S7
+, t_ChartArrayDataType& R8
+, t_ChartArrayDataType& S8
+, t_ChartArrayDataType& R9
+, t_ChartArrayDataType& S9
+, t_ChartArrayDataType& R10
+, t_ChartArrayDataType& S10
 , int FormulaType
 )
 {
@@ -2287,7 +2288,7 @@ int CalculatePivotPoints
 
 	else if (FormulaType == 1)
 	{
-		float YesterdaysRange;
+		t_ChartArrayDataType YesterdaysRange;
 
 		PivotPoint = (PriorHigh + PriorLow + PriorClose) / 3;
 		R1 = (PivotPoint * 2) - PriorLow;
@@ -2367,7 +2368,7 @@ int CalculatePivotPoints
 	}
 	else if (FormulaType == 5) // Camarilla Pivot Points
 	{
-		float Range = PriorHigh - PriorLow;
+		t_ChartArrayDataType Range = PriorHigh - PriorLow;
 		PivotPoint = (PriorHigh + PriorLow + PriorClose) / 3;
 
 		R_5 = PriorClose + Range * 1.1f/18;
@@ -2394,7 +2395,7 @@ int CalculatePivotPoints
 	}
 	else if (FormulaType == 6)  // Tom DeMark's Pivot Points
 	{
-		float X = 0;
+		t_ChartArrayDataType X = 0;
 		if (PriorClose < PriorOpen)
 			X = PriorHigh + PriorLow + PriorLow + PriorClose;
 		else if (PriorClose > PriorOpen)
@@ -2453,7 +2454,7 @@ int CalculatePivotPoints
 	{
 
 		PivotPoint = (PriorHigh + PriorLow + PriorClose)/3; //PP = H + L + C /3
-		float PPSquareRoot = sqrt(sqrt(PivotPoint));
+		t_ChartArrayDataType PPSquareRoot = sqrt(sqrt(PivotPoint));
 		R1 = PivotPoint + PPSquareRoot; //R1 = PP + SQRT(SQRT(PP))
 		R2 = R1 + PPSquareRoot; //R2 = R1 + SQRT(SQRT(PP))
 		R3 = R2 + PPSquareRoot; //R3 = R2 + SQRT(SQRT(PP))
@@ -2494,7 +2495,7 @@ int CalculatePivotPoints
 	else if (FormulaType == 11)
 	{
 		PivotPoint = (PriorHigh + PriorLow + PriorClose)/3;
-		float DailyRange = PriorHigh - PriorLow;
+		t_ChartArrayDataType DailyRange = PriorHigh - PriorLow;
 
 		R_5 = PivotPoint + 0.5f*DailyRange;
 		R1 = PivotPoint + 0.618f*DailyRange;
@@ -2537,7 +2538,7 @@ int CalculatePivotPoints
 	else if (FormulaType == 13) // Fibonacci Pivot Points
 	{
 		PivotPoint = (PriorHigh + PriorLow + PriorClose)/3;
-		float DailyRange = PriorHigh - PriorLow;
+		t_ChartArrayDataType DailyRange = PriorHigh - PriorLow;
 
 	
 		R1 = PivotPoint + 0.382f*DailyRange;
@@ -2656,8 +2657,8 @@ int CalculatePivotPoints
 		/* Calculations for ACD method
 		*/
 		PivotPoint = (PriorHigh + PriorLow + PriorClose) / 3;
-		float HighLowAverage = (PriorHigh + PriorLow)/2;
-		float Difference = fabs (HighLowAverage -  PivotPoint);
+		t_ChartArrayDataType HighLowAverage = (PriorHigh + PriorLow)/2;
+		t_ChartArrayDataType Difference = fabs (HighLowAverage -  PivotPoint);
 		S1 = PivotPoint -Difference;
 		R1 =PivotPoint  +Difference;
 	}
@@ -2689,31 +2690,31 @@ int CalculatePivotPoints
 
 		PivotPoint = CurrentOpen;
 		
-		R_5 = static_cast<float>(PivotPoint + ((PriorHigh - PriorLow) * 0.382));
-		R1 = static_cast<float>(PivotPoint + ((PriorHigh - PriorLow) * 0.618));
-		R1_5 = static_cast<float>(PivotPoint + ((PriorHigh - PriorLow) * 0.786));
-		R2 = static_cast<float>( PivotPoint + ((PriorHigh - PriorLow) * 1.0));
-		R2_5 = static_cast<float>(PivotPoint + ((PriorHigh - PriorLow) * 1.27));
-		R3 = static_cast<float>( PivotPoint + ((PriorHigh - PriorLow) * 1.618));
-		R3_5 = static_cast<float>( PivotPoint + ((PriorHigh - PriorLow) * 2.0));
-		R4 = static_cast<float>( PivotPoint + ((PriorHigh - PriorLow) * 2.618));
-		R5 = static_cast<float>( PivotPoint + ((PriorHigh - PriorLow) * 3.0));
+		R_5 = PivotPoint + ((PriorHigh - PriorLow) * 0.382f);
+		R1 = PivotPoint + ((PriorHigh - PriorLow) * 0.618f);
+		R1_5 = PivotPoint + ((PriorHigh - PriorLow) * 0.786f);
+		R2 = PivotPoint + ((PriorHigh - PriorLow) * 1.0f);
+		R2_5 = PivotPoint + ((PriorHigh - PriorLow) * 1.27f);
+		R3 = PivotPoint + ((PriorHigh - PriorLow) * 1.618f);
+		R3_5 = PivotPoint + ((PriorHigh - PriorLow) * 2.0f);
+		R4 = PivotPoint + ((PriorHigh - PriorLow) * 2.618f);
+		R5 = PivotPoint + ((PriorHigh - PriorLow) * 3.0f);
 
-		S_5 = static_cast<float>( PivotPoint - ((PriorHigh - PriorLow) * 0.382));
-		S1 = static_cast<float>( PivotPoint - ((PriorHigh - PriorLow) * 0.618));
-		S1_5 = static_cast<float>( PivotPoint - ((PriorHigh - PriorLow) * 0.786));
-		S2 = static_cast<float>(  PivotPoint - ((PriorHigh - PriorLow) * 1.0));
-		S2_5 = static_cast<float>(  PivotPoint - ((PriorHigh - PriorLow) * 1.27));
-		S3 = static_cast<float>(  PivotPoint - ((PriorHigh - PriorLow) * 1.618));
-		S3_5 = static_cast<float>(  PivotPoint - ((PriorHigh - PriorLow) * 2.0));
-		S4 = static_cast<float>(  PivotPoint - ((PriorHigh - PriorLow) * 2.618));
-		S5 = static_cast<float>(  PivotPoint - ((PriorHigh - PriorLow) * 3.0));
+		S_5 = PivotPoint - ((PriorHigh - PriorLow) * 0.382f);
+		S1 = PivotPoint - ((PriorHigh - PriorLow) * 0.618f);
+		S1_5 = PivotPoint - ((PriorHigh - PriorLow) * 0.786f);
+		S2 = PivotPoint - ((PriorHigh - PriorLow) * 1.0f);
+		S2_5 = PivotPoint - ((PriorHigh - PriorLow) * 1.27f);
+		S3 = PivotPoint - ((PriorHigh - PriorLow) * 1.618f);
+		S3_5 = PivotPoint - ((PriorHigh - PriorLow) * 2.0f);
+		S4 = PivotPoint - ((PriorHigh - PriorLow) * 2.618f);
+		S5 = PivotPoint - ((PriorHigh - PriorLow) * 3.0f);
 	}
 	else if (FormulaType == 22)
 	{
 		PivotPoint = (PriorHigh + PriorLow + PriorClose) / 3;
-		float UDIFF = PriorHigh - PivotPoint;
-		float LDIFF = PivotPoint - PriorLow;
+		t_ChartArrayDataType UDIFF = PriorHigh - PivotPoint;
+		t_ChartArrayDataType LDIFF = PivotPoint - PriorLow;
 
 		R1 = PivotPoint + .382f * LDIFF;
 		R2 = PivotPoint + .618f * LDIFF;
@@ -2744,7 +2745,7 @@ int CalculatePivotPoints
 		PivotPoint = (PriorHigh + PriorLow + PriorClose) / 3;
 
 		// Daily Range
-		const float DailyRange = PriorHigh - PriorLow;
+		const t_ChartArrayDataType DailyRange = PriorHigh - PriorLow;
 
 		R1 = PivotPoint + .5f * DailyRange;
 		R2 = PivotPoint + .618f * DailyRange;
@@ -2764,7 +2765,7 @@ int CalculatePivotPoints
 	}
 	else if (FormulaType == 24)// Advanced Camarilla Pivot Points calculation
 	{
-		const float DailyRange = PriorHigh - PriorLow;
+		const t_ChartArrayDataType DailyRange = PriorHigh - PriorLow;
 
 		R1 = PriorClose + .0916f * DailyRange;
 		R2 = PriorClose + .183f * DailyRange;
@@ -2799,7 +2800,7 @@ int CalculatePivotPoints
 	{
 
 		PivotPoint = (PriorHigh + PriorLow + PriorClose) / 3;
-		const float DailyRange = PriorHigh - PriorLow;
+		const t_ChartArrayDataType DailyRange = PriorHigh - PriorLow;
 		R1 = PivotPoint + 0.382f*(DailyRange);
 		R2 = PivotPoint + 0.618f*(DailyRange);
 		R3 = PivotPoint + 0.786f*(DailyRange);
@@ -2820,36 +2821,36 @@ int CalculatePivotPoints
 	
 		PivotPoint = CurrentOpen;
 
-		R_5 = static_cast<float>(PivotPoint + ((PriorHigh - PriorLow) * 0.236));
-		R1 = static_cast<float>(PivotPoint + ((PriorHigh - PriorLow) * 0.382));
-		R1_5 = static_cast<float>(PivotPoint + ((PriorHigh - PriorLow) * 0.5));
-		R2 = static_cast<float>( PivotPoint + ((PriorHigh - PriorLow) * 0.618));
-		R2_5 = static_cast<float>( PivotPoint + ((PriorHigh - PriorLow) * 0.786));
-		R3 = static_cast<float>( PivotPoint + ((PriorHigh - PriorLow) * 1.0));
-		R3_5 = static_cast<float>(PivotPoint + ((PriorHigh - PriorLow) * 1.27));
-		R4 = static_cast<float>( PivotPoint + ((PriorHigh - PriorLow) * 1.618));
-		R5 = static_cast<float>( PivotPoint + ((PriorHigh - PriorLow) * 2.0));
-		R6 = static_cast<float>(PivotPoint + ((PriorHigh - PriorLow) * 2.618));
-		R7 = static_cast<float>(PivotPoint + ((PriorHigh - PriorLow) * 3.0));
+		R_5 = static_cast<t_ChartArrayDataType>(PivotPoint + ((PriorHigh - PriorLow) * 0.236));
+		R1 = static_cast<t_ChartArrayDataType>(PivotPoint + ((PriorHigh - PriorLow) * 0.382));
+		R1_5 = static_cast<t_ChartArrayDataType>(PivotPoint + ((PriorHigh - PriorLow) * 0.5));
+		R2 = static_cast<t_ChartArrayDataType>( PivotPoint + ((PriorHigh - PriorLow) * 0.618));
+		R2_5 = static_cast<t_ChartArrayDataType>( PivotPoint + ((PriorHigh - PriorLow) * 0.786));
+		R3 = static_cast<t_ChartArrayDataType>( PivotPoint + ((PriorHigh - PriorLow) * 1.0));
+		R3_5 = static_cast<t_ChartArrayDataType>(PivotPoint + ((PriorHigh - PriorLow) * 1.27));
+		R4 = static_cast<t_ChartArrayDataType>( PivotPoint + ((PriorHigh - PriorLow) * 1.618));
+		R5 = static_cast<t_ChartArrayDataType>( PivotPoint + ((PriorHigh - PriorLow) * 2.0));
+		R6 = static_cast<t_ChartArrayDataType>(PivotPoint + ((PriorHigh - PriorLow) * 2.618));
+		R7 = static_cast<t_ChartArrayDataType>(PivotPoint + ((PriorHigh - PriorLow) * 3.0));
 
-		S_5 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 0.236));
-		S1 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 0.382));
-		S1_5 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 0.5));
-		S2 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 0.618));
-		S2_5 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 0.786));
-		S3 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 1.0));
-		S3_5 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 1.27));
-		S4 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 1.618));
-		S5 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 2.0));
-		S6 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 2.618));
-		S7 = static_cast<float>(PivotPoint - ((PriorHigh - PriorLow) * 3.0));
+		S_5 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 0.236));
+		S1 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 0.382));
+		S1_5 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 0.5));
+		S2 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 0.618));
+		S2_5 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 0.786));
+		S3 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 1.0));
+		S3_5 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 1.27));
+		S4 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 1.618));
+		S5 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 2.0));
+		S6 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 2.618));
+		S7 = static_cast<t_ChartArrayDataType>(PivotPoint - ((PriorHigh - PriorLow) * 3.0));
 	}
 	else if (FormulaType == 28)
 	{
 	PivotPoint = (PriorHigh + PriorLow + PriorClose) / 3;
 	
-	float d = (PriorHigh + PriorLow) / 2.0f;
-	float r = PivotPoint - d;
+	t_ChartArrayDataType d = (PriorHigh + PriorLow) / 2.0f;
+	t_ChartArrayDataType r = PivotPoint - d;
 
 	PivotPointHigh = PivotPoint + r;
 	PivotPointLow = PivotPoint - r;
@@ -2882,11 +2883,11 @@ int CalculateDailyOHLC
 , SCGraphData& DailyChartData
 , SCDateTimeArray& DailyChartDateTimes
 , int UseDaySessionOnly
-, float& Open
-, float& High
-, float& Low
-, float& Close
-, float& Volume
+, t_ChartArrayDataType& Open
+, t_ChartArrayDataType& High
+, t_ChartArrayDataType& Low
+, t_ChartArrayDataType& Close
+, t_ChartArrayDataType& Volume
 , int InIncludeFridayEveningSessionWithSundayEveningSession
 , int InUseSundayData
 )
@@ -3015,7 +3016,7 @@ int CalculateDailyOHLC
 			EndDateTime.AddSeconds(1);
 			EndDateTime.SubtractMicroseconds(1);
 
-			float NextOpen = 0;
+			t_ChartArrayDataType NextOpen = 0;
 
 			if (!sc.GetOHLCOfTimePeriod(StartDateTime, EndDateTime, Open, High, Low, Close, NextOpen))
 			{
@@ -3053,7 +3054,7 @@ int CalculateDailyOHLC
 
 			FirstIndexOfReferenceDay = sc.GetFirstNearestIndexForTradingDayDate(InDailyChartNumber, ReferenceDay.GetDate());
 
-			if (sc.GetTradingDayDate(DailyChartDateTimes[FirstIndexOfReferenceDay]) == CurrentBarTradingDayDate
+			if (SCDateTime(sc.GetTradingDayDate(DailyChartDateTimes[FirstIndexOfReferenceDay]), 0) == CurrentBarTradingDayDate
 				&& FirstIndexOfReferenceDay >= 1)
 			{
 				--FirstIndexOfReferenceDay;
@@ -3109,45 +3110,45 @@ int CalculateDailyPivotPoints
 , int UseSaturdayData
 , int UseThisChart
 , int UseManualValues
-, float UserOpen
-, float UserHigh
-, float UserLow
-, float UserClose
+, t_ChartArrayDataType UserOpen
+, t_ChartArrayDataType UserHigh
+, t_ChartArrayDataType UserLow
+, t_ChartArrayDataType UserClose
 , int  UseDaySessionOnly
-, float& PivotPoint
-, float& PivotPointHigh
-, float& PivotPointLow
-, float& R_5
-, float& R1, float& R1_5
-, float& R2, float& R2_5
-, float& R3
-, float& S_5
-, float& S1, float& S1_5
-, float& S2, float& S2_5
-, float& S3
-, float& R3_5
-, float& S3_5
-, float& R4
-, float& R4_5
-, float& S4
-, float& S4_5
-, float& R5
-, float& S5
-, float& R6
-, float& S6
-, float& R7
-, float& S7
-, float& R8
-, float& S8
-, float& R9
-, float& S9
-, float& R10
-, float& S10
+, t_ChartArrayDataType& PivotPoint
+, t_ChartArrayDataType& PivotPointHigh
+, t_ChartArrayDataType& PivotPointLow
+, t_ChartArrayDataType& R_5
+, t_ChartArrayDataType& R1, t_ChartArrayDataType& R1_5
+, t_ChartArrayDataType& R2, t_ChartArrayDataType& R2_5
+, t_ChartArrayDataType& R3
+, t_ChartArrayDataType& S_5
+, t_ChartArrayDataType& S1, t_ChartArrayDataType& S1_5
+, t_ChartArrayDataType& S2, t_ChartArrayDataType& S2_5
+, t_ChartArrayDataType& S3
+, t_ChartArrayDataType& R3_5
+, t_ChartArrayDataType& S3_5
+, t_ChartArrayDataType& R4
+, t_ChartArrayDataType& R4_5
+, t_ChartArrayDataType& S4
+, t_ChartArrayDataType& S4_5
+, t_ChartArrayDataType& R5
+, t_ChartArrayDataType& S5
+, t_ChartArrayDataType& R6
+, t_ChartArrayDataType& S6
+, t_ChartArrayDataType& R7
+, t_ChartArrayDataType& S7
+, t_ChartArrayDataType& R8
+, t_ChartArrayDataType& S8
+, t_ChartArrayDataType& R9
+, t_ChartArrayDataType& S9
+, t_ChartArrayDataType& R10
+, t_ChartArrayDataType& S10
 , int UseDailyChartForSettlementOnly
 )
 {
 
-	float Open = 0.0, High = 0.0, Low = 0.0, Close = 0.0, NextOpen = 0.0;
+	t_ChartArrayDataType Open = 0.0, High = 0.0, Low = 0.0, Close = 0.0, NextOpen = 0.0;
 
 	if (UseThisChart != 0) // Use this Chart
 	{
@@ -3172,7 +3173,7 @@ int CalculateDailyPivotPoints
 			--PreviousDay;
 
 		
-			if (IsWeekend(PreviousDay, UseSaturdayData != 0))
+			if (SCDateTime::IsWeekend(PreviousDay, UseSaturdayData != 0))
 				continue;
 
 			// It is not a weekend
@@ -3200,7 +3201,7 @@ int CalculateDailyPivotPoints
 			if (!sc.GetOHLCForDate(PreviousDay, Open, High, Low, Close))
 				return 0;
 
-			float NextHigh, NextLow, NextClose;  // The values returned for these are unused
+			t_ChartArrayDataType NextHigh, NextLow, NextClose;  // The values returned for these are unused
 			if (!sc.GetOHLCForDate(IntradayChartDate, NextOpen, NextHigh, NextLow, NextClose))
 				NextOpen = Close;  // If there is a failure, use the prior Close
 		}
@@ -3326,17 +3327,17 @@ SCFloatArrayRef Slope_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index)
 	return Out;
 }
 /*==========================================================================*/
-SCFloatArrayRef CalculateAngle_S(SCFloatArrayRef InputArray, SCFloatArrayRef OutputArray, int Index, int Length, float ValuePerPoint)
+SCFloatArrayRef CalculateAngle_S(SCFloatArrayRef InputArray, SCFloatArrayRef OutputArray, int Index, int Length, t_ChartArrayDataType ValuePerPoint)
 {	
 	if (ValuePerPoint == 0)
 		ValuePerPoint = 1;
 
-	float BackValue = InputArray[Index - Length];
-	float CurrentValue = InputArray[Index];
+	t_ChartArrayDataType BackValue = InputArray[Index - Length];
+	t_ChartArrayDataType CurrentValue = InputArray[Index];
 
-	float PointChange = (CurrentValue - BackValue) / ValuePerPoint;
+	t_ChartArrayDataType PointChange = (CurrentValue - BackValue) / ValuePerPoint;
 
-	OutputArray[Index] = static_cast<float>(atan2(static_cast<double>(PointChange), static_cast<double>(Length)) * 180.0 / M_PI);
+	OutputArray[Index] = static_cast<t_ChartArrayDataType>(atan2(static_cast<double>(PointChange), static_cast<double>(Length)) * 180.0 / M_PI);
 
 	return OutputArray;
 }
@@ -3356,16 +3357,16 @@ SCFloatArrayRef DoubleStochastic_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef Out
 	Highest_minus_lowest#2= Highest High (5) - Lowest Low (5)
 	-----------------------------*/
 
-	float HighestMinusLowest1 = GetHighest(BaseDataIn[SC_HIGH], Index, Length) - GetLowest(BaseDataIn[SC_LOW], Index, Length);
-	float Calc1 = HighestMinusLowest1 > 0 ? HighestMinusLowest1 : 1;
+	t_ChartArrayDataType HighestMinusLowest1 = GetHighest(BaseDataIn[SC_HIGH], Index, Length) - GetLowest(BaseDataIn[SC_LOW], Index, Length);
+	t_ChartArrayDataType Calc1 = HighestMinusLowest1 > 0 ? HighestMinusLowest1 : 1;
 
 	MovAvgIn[Index] = (BaseDataIn[SC_LAST][Index] - GetLowest(BaseDataIn[SC_LOW], Index, Length))/Calc1*100.0f;
 
 
 	MovingAverage_S(MovAvgIn, MovAvgOut,MovAvgType, Index, MovAvgLength); 
 
-	float HighestMinusLowest2 = GetHighest(MovAvgOut, Index, Length) - GetLowest(MovAvgOut, Index, Length);
-	float Calc2 = HighestMinusLowest2 > 0 ? HighestMinusLowest2 : 1;
+	t_ChartArrayDataType HighestMinusLowest2 = GetHighest(MovAvgOut, Index, Length) - GetLowest(MovAvgOut, Index, Length);
+	t_ChartArrayDataType Calc2 = HighestMinusLowest2 > 0 ? HighestMinusLowest2 : 1;
 
 
 	MovAvgIn2[Index]= (MovAvgOut[Index] - GetLowest(MovAvgOut, Index, Length))/Calc2*100.0f;
@@ -3410,7 +3411,7 @@ double GetStandardError(SCFloatArrayRef In, int Index, int Length)
 /*==========================================================================*/
 SCFloatArray& StandardError_S(SCFloatArrayRef In, SCFloatArray& Out, int Index, int Length)
 {
-	Out[Index] = static_cast<float>(GetStandardError(In,Index,Length));
+	Out[Index] = static_cast<t_ChartArrayDataType>(GetStandardError(In,Index,Length));
 
 	return Out;
 }
@@ -3418,10 +3419,10 @@ SCFloatArray& StandardError_S(SCFloatArrayRef In, SCFloatArray& Out, int Index, 
 /*==========================================================================*/
 int CrossOver(SCFloatArrayRef First, SCFloatArrayRef Second, int Index)
 {
-	float X1 = First[Index-1];
-	float X2 = First[Index];
-	float Y1 = Second[Index-1];
-	float Y2 = Second[Index];
+	t_ChartArrayDataType X1 = First[Index-1];
+	t_ChartArrayDataType X2 = First[Index];
+	t_ChartArrayDataType Y1 = Second[Index-1];
+	t_ChartArrayDataType Y2 = Second[Index];
 
 	if (X2 != Y2)  // The following is not useful if X2 and Y2 are equal
 	{
@@ -3562,7 +3563,7 @@ SCFloatArrayRef CumulativeDeltaTickVolume_S(SCBaseDataRef BaseDataIn, SCFloatArr
 //  ZigZagValues: value of zig zag line
 //  ZigZagPeakType: +1=high peak, -1=low peak, 0=not peak
 //  ZigZagPeakIndex: index of current peak, -1=no peak yet
-SCFloatArrayRef ResettableZigZag_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef ZigZagValues, SCFloatArrayRef ZigZagPeakType, SCFloatArrayRef ZigZagPeakIndex, int StartIndex, int Index, float ReversalPercent, float ReversalAmount, SCStudyInterfaceRef sc)
+SCFloatArrayRef ResettableZigZag_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef ZigZagValues, SCFloatArrayRef ZigZagPeakType, SCFloatArrayRef ZigZagPeakIndex, int StartIndex, int Index, t_ChartArrayDataType ReversalPercent, t_ChartArrayDataType ReversalAmount, SCStudyInterfaceRef sc)
 {
 	if (Index == StartIndex)
 	{
@@ -3591,39 +3592,39 @@ SCFloatArrayRef ResettableZigZag_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRe
 			// still looking for initial trend
 			if (InputDataHigh[Index] > InputDataHigh[StartIndex] && InputDataLow[Index] > InputDataLow[StartIndex]) //bullish trend
 			{
-				ZigZagPeakIndex[Index] = static_cast<float>(Index);
+				ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 				ZigZagValues[Index] = InputDataHigh[Index];
 				ZigZagPeakType[Index] = 1;
 
-				ZigZagPeakIndex[StartIndex] = static_cast<float>(StartIndex);
+				ZigZagPeakIndex[StartIndex] = static_cast<t_ChartArrayDataType>(StartIndex);
 				ZigZagValues[StartIndex] = InputDataLow[StartIndex];
 				ZigZagPeakType[StartIndex] = -1;
 
-				float Increment = (InputDataHigh[Index] - InputDataLow[StartIndex])/(Index-StartIndex);
+				t_ChartArrayDataType Increment = (InputDataHigh[Index] - InputDataLow[StartIndex])/(Index-StartIndex);
 
 				for (int ArrayIndex=StartIndex+1, Count=1; ArrayIndex<Index; ArrayIndex++, Count++)
 				{
 					ZigZagValues[ArrayIndex] = InputDataLow[StartIndex] + Count*Increment;
-					ZigZagPeakIndex[ArrayIndex] = static_cast<float>(StartIndex);
+					ZigZagPeakIndex[ArrayIndex] = static_cast<t_ChartArrayDataType>(StartIndex);
 					ZigZagPeakType[ArrayIndex] = 0;
 				}
 			}
 			else if (InputDataHigh[Index] < InputDataHigh[StartIndex] && InputDataLow[Index] < InputDataLow[StartIndex]) //bearish trend
 			{
-				ZigZagPeakIndex[Index] = static_cast<float>(Index);
+				ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 				ZigZagValues[Index] = InputDataLow[Index];
 				ZigZagPeakType[Index] = -1;
 
-				ZigZagPeakIndex[StartIndex] = static_cast<float>(StartIndex);
+				ZigZagPeakIndex[StartIndex] = static_cast<t_ChartArrayDataType>(StartIndex);
 				ZigZagValues[StartIndex] = InputDataHigh[StartIndex];
 				ZigZagPeakType[StartIndex] = 1;
 
-				float Increment = (InputDataHigh[StartIndex] - InputDataLow[Index])/(Index-StartIndex);
+				t_ChartArrayDataType Increment = (InputDataHigh[StartIndex] - InputDataLow[Index])/(Index-StartIndex);
 
 				for (int ArrayIndex=StartIndex+1, Count=1; ArrayIndex<Index; ArrayIndex++, Count++)
 				{
 					ZigZagValues[ArrayIndex] = InputDataHigh[StartIndex] - Count*Increment;
-					ZigZagPeakIndex[ArrayIndex] = static_cast<float>(StartIndex);
+					ZigZagPeakIndex[ArrayIndex] = static_cast<t_ChartArrayDataType>(StartIndex);
 					ZigZagPeakType[ArrayIndex] = 0;
 				}
 			}
@@ -3644,33 +3645,33 @@ SCFloatArrayRef ResettableZigZag_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRe
 	if (CurrentPeakIndex > 0)
 	{
 		int   CurrentPeakType  = static_cast<int>(ZigZagPeakType[CurrentPeakIndex]);
-		float CurrentPeakValue = ZigZagValues[CurrentPeakIndex];
+		t_ChartArrayDataType CurrentPeakValue = ZigZagValues[CurrentPeakIndex];
 
 		int   PriorPeakIndex   = static_cast<int>(ZigZagPeakIndex[CurrentPeakIndex-1]);
-		float PriorPeakValue   = ZigZagValues[PriorPeakIndex];
+		t_ChartArrayDataType PriorPeakValue   = ZigZagValues[PriorPeakIndex];
 
 		bool CurrentBarIsPeak = Index == CurrentPeakIndex;
 
-		float BarLow = InputDataLow[Index];
-		float BarHigh = InputDataHigh[Index];
+		t_ChartArrayDataType BarLow = InputDataLow[Index];
+		t_ChartArrayDataType BarHigh = InputDataHigh[Index];
 
 
 		if (CurrentPeakType > 0)
 		{
-			float ReversalPrice;
+			t_ChartArrayDataType ReversalPrice;
 			if (ReversalPercent == 0.0f)
 				ReversalPrice = CurrentPeakValue - ReversalAmount;
 			else
 				ReversalPrice = CurrentPeakValue - (CurrentPeakValue*ReversalPercent);
 
 			//if (!CurrentBarIsPeak && BarLow < ReversalPrice)
-			if (!CurrentBarIsPeak && sc.FormattedEvaluate(BarLow, sc.BaseGraphValueFormat, LESS_OPERATOR, ReversalPrice, sc.BaseGraphValueFormat))
+			if (!CurrentBarIsPeak && sc.FormattedEvaluateUsingDoubles(BarLow, sc.BaseGraphValueFormat, LESS_OPERATOR, ReversalPrice, sc.BaseGraphValueFormat))
 			{
-				ZigZagPeakIndex[Index] = static_cast<float>(Index);
+				ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 				ZigZagValues[Index] = BarLow;
 				ZigZagPeakType[Index] = -1;
 
-				float Increment = (CurrentPeakValue - BarLow)/(Index - CurrentPeakIndex);
+				t_ChartArrayDataType Increment = (CurrentPeakValue - BarLow)/(Index - CurrentPeakIndex);
 
 				for (int n = CurrentPeakIndex+1, Count=1; n < Index; n++, Count++)
 				{
@@ -3678,38 +3679,38 @@ SCFloatArrayRef ResettableZigZag_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRe
 				}
 			}
 			//else if (BarHigh > CurrentPeakValue)
-			else if (sc.FormattedEvaluate(BarHigh, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, CurrentPeakValue, sc.BaseGraphValueFormat))
+			else if (sc.FormattedEvaluateUsingDoubles(BarHigh, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, CurrentPeakValue, sc.BaseGraphValueFormat))
 			{
-				ZigZagPeakIndex[Index] = static_cast<float>(Index);
+				ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 				ZigZagValues[Index] = BarHigh;
 				ZigZagPeakType[Index] = 1;
 
-				float Increment = (BarHigh - PriorPeakValue)/(Index - PriorPeakIndex);
+				t_ChartArrayDataType Increment = (BarHigh - PriorPeakValue)/(Index - PriorPeakIndex);
 
 				for (int n = PriorPeakIndex+1, Count=1; n < Index; n++, Count++)
 				{
 					ZigZagValues[n] = PriorPeakValue + Count*Increment;
-					ZigZagPeakIndex[n] = static_cast<float>(PriorPeakIndex);
+					ZigZagPeakIndex[n] = static_cast<t_ChartArrayDataType>(PriorPeakIndex);
 					ZigZagPeakType[n] = 0;
 				}
 			}
 		}
 		else if (CurrentPeakType < 0)
 		{
-			float ReversalPrice;
+			t_ChartArrayDataType ReversalPrice;
 			if (ReversalPercent == 0.0f)
 				ReversalPrice = CurrentPeakValue + ReversalAmount;
 			else
 				ReversalPrice = CurrentPeakValue + (CurrentPeakValue*ReversalPercent);
 
 			//if (!CurrentBarIsPeak && BarHigh > ReversalPrice)
-			if (!CurrentBarIsPeak && sc.FormattedEvaluate(BarHigh, sc.BaseGraphValueFormat, GREATER_OPERATOR, ReversalPrice, sc.BaseGraphValueFormat))
+			if (!CurrentBarIsPeak && sc.FormattedEvaluateUsingDoubles(BarHigh, sc.BaseGraphValueFormat, GREATER_OPERATOR, ReversalPrice, sc.BaseGraphValueFormat))
 			{
-				ZigZagPeakIndex[Index] = static_cast<float>(Index);
+				ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 				ZigZagValues[Index] = BarHigh;
 				ZigZagPeakType[Index] = 1;
 
-				float Increment = (BarHigh - CurrentPeakValue)/(Index - CurrentPeakIndex);
+				t_ChartArrayDataType Increment = (BarHigh - CurrentPeakValue)/(Index - CurrentPeakIndex);
 
 				for (int n = CurrentPeakIndex+1, Count=1; n < Index; n++, Count++)
 				{
@@ -3717,18 +3718,18 @@ SCFloatArrayRef ResettableZigZag_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRe
 				}
 			}
 			//else if (BarLow < CurrentPeakValue)
-			else if (sc.FormattedEvaluate(BarLow, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, CurrentPeakValue, sc.BaseGraphValueFormat))
+			else if (sc.FormattedEvaluateUsingDoubles(BarLow, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, CurrentPeakValue, sc.BaseGraphValueFormat))
 			{
-				ZigZagPeakIndex[Index] = static_cast<float>(Index);
+				ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 				ZigZagValues[Index] = BarLow;
 				ZigZagPeakType[Index] = -1;
 
-				float Increment = (PriorPeakValue - BarLow)/(Index - PriorPeakIndex);
+				t_ChartArrayDataType Increment = (PriorPeakValue - BarLow)/(Index - PriorPeakIndex);
 
 				for (int n = PriorPeakIndex+1, Count=1; n < Index; n++, Count++)
 				{
 					ZigZagValues[n] = PriorPeakValue - Count*Increment;
-					ZigZagPeakIndex[n] = static_cast<float>(PriorPeakIndex);
+					ZigZagPeakIndex[n] = static_cast<t_ChartArrayDataType>(PriorPeakIndex);
 					ZigZagPeakType[n] = 0;
 				}
 			}
@@ -3742,7 +3743,7 @@ SCFloatArrayRef ResettableZigZag_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRe
 /*==========================================================================*/
 // ZigZagPeakType : +1=high peak, -1=low peak, 0=not peak
 // ZigZagPeakIndex: index of current peak, -1=no peak yet
-SCFloatArrayRef ResettableZigZag2_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef ZigZagValues, SCFloatArrayRef ZigZagPeakType, SCFloatArrayRef ZigZagPeakIndex, int StartIndex, int Index, int NumberOfBars, float ReversalAmount, SCStudyInterfaceRef sc)
+SCFloatArrayRef ResettableZigZag2_S(SCFloatArrayRef InputDataHigh, SCFloatArrayRef InputDataLow, SCFloatArrayRef ZigZagValues, SCFloatArrayRef ZigZagPeakType, SCFloatArrayRef ZigZagPeakIndex, int StartIndex, int Index, int NumberOfBars, t_ChartArrayDataType ReversalAmount, SCStudyInterfaceRef sc)
 {
 	if (Index == StartIndex)
 	{
@@ -3771,39 +3772,39 @@ SCFloatArrayRef ResettableZigZag2_S(SCFloatArrayRef InputDataHigh, SCFloatArrayR
 			// still looking for initial trend
 			if (InputDataHigh[Index] > InputDataHigh[StartIndex] && InputDataLow[Index] > InputDataLow[StartIndex]) //bullish trend
 			{
-				ZigZagPeakIndex[Index] = static_cast<float>(Index);
+				ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 				ZigZagValues[Index] = InputDataHigh[Index];
 				ZigZagPeakType[Index] = 1;
 
-				ZigZagPeakIndex[StartIndex] = static_cast<float>(StartIndex);
+				ZigZagPeakIndex[StartIndex] = static_cast<t_ChartArrayDataType>(StartIndex);
 				ZigZagValues[StartIndex] = InputDataLow[StartIndex];
 				ZigZagPeakType[StartIndex] = -1;
 
-				float Increment = (InputDataHigh[Index] - InputDataLow[StartIndex])/(Index-StartIndex);
+				t_ChartArrayDataType Increment = (InputDataHigh[Index] - InputDataLow[StartIndex])/(Index-StartIndex);
 
 				for (int n=StartIndex+1, Count=1; n<Index; n++, Count++)
 				{
 					ZigZagValues[n] = InputDataLow[StartIndex] + Count*Increment;
-					ZigZagPeakIndex[n] = static_cast<float>(StartIndex);
+					ZigZagPeakIndex[n] = static_cast<t_ChartArrayDataType>(StartIndex);
 					ZigZagPeakType[n] = 0;
 				}
 			}
 			else if (InputDataHigh[Index] < InputDataHigh[StartIndex] && InputDataLow[Index] < InputDataLow[StartIndex]) //bearish trend
 			{
-				ZigZagPeakIndex[Index] = static_cast<float>(Index);
+				ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 				ZigZagValues[Index] = InputDataLow[Index];
 				ZigZagPeakType[Index] = -1;
 
-				ZigZagPeakIndex[StartIndex] = static_cast<float>(StartIndex);
+				ZigZagPeakIndex[StartIndex] = static_cast<t_ChartArrayDataType>(StartIndex);
 				ZigZagValues[StartIndex] = InputDataHigh[StartIndex];
 				ZigZagPeakType[StartIndex] = 1;
 
-				float Increment = (InputDataHigh[StartIndex] - InputDataLow[Index])/(Index-StartIndex);
+				t_ChartArrayDataType Increment = (InputDataHigh[StartIndex] - InputDataLow[Index])/(Index-StartIndex);
 
 				for (int n=StartIndex+1, Count=1; n<Index; n++, Count++)
 				{
 					ZigZagValues[n] = InputDataHigh[StartIndex] - Count*Increment;
-					ZigZagPeakIndex[n] = static_cast<float>(StartIndex);
+					ZigZagPeakIndex[n] = static_cast<t_ChartArrayDataType>(StartIndex);
 					ZigZagPeakType[n] = 0;
 				}
 			}
@@ -3823,32 +3824,32 @@ SCFloatArrayRef ResettableZigZag2_S(SCFloatArrayRef InputDataHigh, SCFloatArrayR
 	if (CurrentPeakIndex > 0)
 	{
 		int CurrentPeakType  = static_cast<int>(ZigZagPeakType[CurrentPeakIndex]);
-		float CurrentPeakValue = ZigZagValues[CurrentPeakIndex];
+		t_ChartArrayDataType CurrentPeakValue = ZigZagValues[CurrentPeakIndex];
 
 		int PriorPeakIndex   = static_cast<int>(ZigZagPeakIndex[CurrentPeakIndex-1]);
-		float PriorPeakValue   = ZigZagValues[PriorPeakIndex];
+		t_ChartArrayDataType PriorPeakValue   = ZigZagValues[PriorPeakIndex];
 
 		bool CurrentBarIsPeak = Index == CurrentPeakIndex;
 
-		float BarLow = InputDataLow[Index];
-		float BarHigh = InputDataHigh[Index];
+		t_ChartArrayDataType BarLow = InputDataLow[Index];
+		t_ChartArrayDataType BarHigh = InputDataHigh[Index];
 
 
 		if (CurrentPeakType > 0)
 		{
 			//if (BarHigh >= CurrentPeakValue)
-			if (sc.FormattedEvaluate(BarHigh, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, CurrentPeakValue, sc.BaseGraphValueFormat))
+			if (sc.FormattedEvaluateUsingDoubles(BarHigh, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, CurrentPeakValue, sc.BaseGraphValueFormat))
 			{
-				ZigZagPeakIndex[Index] = static_cast<float>(Index);
+				ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 				ZigZagValues[Index] = BarHigh;
 				ZigZagPeakType[Index] = 1;
 
-				float Increment = (BarHigh - PriorPeakValue)/(Index - PriorPeakIndex);
+				t_ChartArrayDataType Increment = (BarHigh - PriorPeakValue)/(Index - PriorPeakIndex);
 
 				for (int n = PriorPeakIndex+1, Count=1; n < Index; n++, Count++)
 				{
 					ZigZagValues[n] = PriorPeakValue + Count*Increment;
-					ZigZagPeakIndex[n] = static_cast<float>(PriorPeakIndex);
+					ZigZagPeakIndex[n] = static_cast<t_ChartArrayDataType>(PriorPeakIndex);
 					ZigZagPeakType[n] = 0;
 				}
 			}
@@ -3858,18 +3859,18 @@ SCFloatArrayRef ResettableZigZag2_S(SCFloatArrayRef InputDataHigh, SCFloatArrayR
 
 				if (
 					//BarLow < PriorPeakValue ||
-					sc.FormattedEvaluate(BarLow, sc.BaseGraphValueFormat, LESS_OPERATOR, PriorPeakValue, sc.BaseGraphValueFormat) ||
+					sc.FormattedEvaluateUsingDoubles(BarLow, sc.BaseGraphValueFormat, LESS_OPERATOR, PriorPeakValue, sc.BaseGraphValueFormat) ||
 
 					//(SkipCount >= NumberOfBars && CurrentPeakValue - BarLow > ReversalAmount)
-					(SkipCount >= NumberOfBars && sc.FormattedEvaluate(CurrentPeakValue - BarLow, sc.BaseGraphValueFormat, GREATER_OPERATOR, ReversalAmount, sc.BaseGraphValueFormat))
+					(SkipCount >= NumberOfBars && sc.FormattedEvaluateUsingDoubles(CurrentPeakValue - BarLow, sc.BaseGraphValueFormat, GREATER_OPERATOR, ReversalAmount, sc.BaseGraphValueFormat))
 					
 					) //change to bearish
 				{
-					ZigZagPeakIndex[Index] = static_cast<float>(Index);
+					ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 					ZigZagValues[Index] = BarLow;
 					ZigZagPeakType[Index] = -1;
 
-					float Increment = (CurrentPeakValue - BarLow)/(Index - CurrentPeakIndex);
+					t_ChartArrayDataType Increment = (CurrentPeakValue - BarLow)/(Index - CurrentPeakIndex);
 
 					for (int n = CurrentPeakIndex+1, Count=1; n < Index; n++, Count++)
 					{
@@ -3881,18 +3882,18 @@ SCFloatArrayRef ResettableZigZag2_S(SCFloatArrayRef InputDataHigh, SCFloatArrayR
 		else if (CurrentPeakType < 0)
 		{
 			//if (BarLow <= CurrentPeakValue)
-			if (sc.FormattedEvaluate(BarLow, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, CurrentPeakValue, sc.BaseGraphValueFormat))
+			if (sc.FormattedEvaluateUsingDoubles(BarLow, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, CurrentPeakValue, sc.BaseGraphValueFormat))
 			{
-				ZigZagPeakIndex[Index] = static_cast<float>(Index);
+				ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 				ZigZagValues[Index] = BarLow;
 				ZigZagPeakType[Index] = -1;
 
-				float Increment = (PriorPeakValue - BarLow)/(Index - PriorPeakIndex);
+				t_ChartArrayDataType Increment = (PriorPeakValue - BarLow)/(Index - PriorPeakIndex);
 
 				for (int n = PriorPeakIndex+1, Count=1; n < Index; n++, Count++)
 				{
 					ZigZagValues[n] = PriorPeakValue - Count*Increment;
-					ZigZagPeakIndex[n] = static_cast<float>(PriorPeakIndex);
+					ZigZagPeakIndex[n] = static_cast<t_ChartArrayDataType>(PriorPeakIndex);
 					ZigZagPeakType[n] = 0;
 				}
 			}
@@ -3902,18 +3903,18 @@ SCFloatArrayRef ResettableZigZag2_S(SCFloatArrayRef InputDataHigh, SCFloatArrayR
 
 				if (
 					//BarHigh > PriorPeakValue ||
-					sc.FormattedEvaluate(BarHigh, sc.BaseGraphValueFormat, GREATER_OPERATOR, PriorPeakValue, sc.BaseGraphValueFormat) ||
+					sc.FormattedEvaluateUsingDoubles(BarHigh, sc.BaseGraphValueFormat, GREATER_OPERATOR, PriorPeakValue, sc.BaseGraphValueFormat) ||
 
 					//(SkipCount >= NumberOfBars && BarHigh - CurrentPeakValue > ReversalAmount)
-					(SkipCount >= NumberOfBars && sc.FormattedEvaluate(BarHigh - CurrentPeakValue, sc.BaseGraphValueFormat, GREATER_OPERATOR, ReversalAmount, sc.BaseGraphValueFormat))
+					(SkipCount >= NumberOfBars && sc.FormattedEvaluateUsingDoubles(BarHigh - CurrentPeakValue, sc.BaseGraphValueFormat, GREATER_OPERATOR, ReversalAmount, sc.BaseGraphValueFormat))
 					
 					) //change to bullish
 				{
-					ZigZagPeakIndex[Index] = static_cast<float>(Index);
+					ZigZagPeakIndex[Index] = static_cast<t_ChartArrayDataType>(Index);
 					ZigZagValues[Index] = BarHigh;
 					ZigZagPeakType[Index] = 1;
 
-					float Increment = (BarHigh - CurrentPeakValue)/(Index - CurrentPeakIndex);
+					t_ChartArrayDataType Increment = (BarHigh - CurrentPeakValue)/(Index - CurrentPeakIndex);
 
 					for (int n = CurrentPeakIndex+1, Count=1; n < Index; n++, Count++)
 					{
@@ -3945,9 +3946,9 @@ void Vortex_S(SCBaseDataRef BaseDataIn, SCFloatArrayRef TrueRangeOut, SCFloatArr
 		VortexMovementDownOut[Index] = abs(BaseDataIn[SC_LOW][Index] - BaseDataIn[SC_HIGH][Index - 1]);
 	}
 
-	float VMUpSum = 0;
-	float VMDownSum = 0;
-	float TrueRangeSum = 0;
+	t_ChartArrayDataType VMUpSum = 0;
+	t_ChartArrayDataType VMDownSum = 0;
+	t_ChartArrayDataType TrueRangeSum = 0;
 
 	for (int Iteration = 0; Iteration < VortexLength && Index >= Iteration; ++Iteration)
 	{
@@ -3972,10 +3973,10 @@ void HeikinAshi_S(SCBaseDataRef BaseDataIn,
 	SCFloatArrayRef LastOut
 	, int SetCloseToCurrentPriceAtLastBar)
 {
-	const float OpenVal = BaseDataIn[SC_OPEN][Index];
-	const float HighVal = BaseDataIn[SC_HIGH][Index];
-	const float LowVal = BaseDataIn[SC_LOW][Index];
-	const float LastVal = BaseDataIn[SC_LAST][Index];
+	const t_ChartArrayDataType OpenVal = BaseDataIn[SC_OPEN][Index];
+	const t_ChartArrayDataType HighVal = BaseDataIn[SC_HIGH][Index];
+	const t_ChartArrayDataType LowVal = BaseDataIn[SC_LOW][Index];
+	const t_ChartArrayDataType LastVal = BaseDataIn[SC_LAST][Index];
 
 	if (Index == BaseDataIn.GetArraySize() - 1 && SetCloseToCurrentPriceAtLastBar != 0)
 		LastOut[Index] = LastVal;
@@ -3997,19 +3998,19 @@ void HeikinAshi_S(SCBaseDataRef BaseDataIn,
 void  InverseFisherTransform_S(SCFloatArrayRef In, SCFloatArrayRef Out, SCFloatArrayRef CalcArray1, SCFloatArrayRef CalcArray2, int Index, int HighestLowestLength, int MovingAverageLength, int MovAvgType)
 {
 
-	float Highest = GetHighest(In, Index, HighestLowestLength);
-	float Lowest = GetLowest(In, Index, HighestLowestLength);
-	float Range = (Highest - Lowest);
+	t_ChartArrayDataType Highest = GetHighest(In, Index, HighestLowestLength);
+	t_ChartArrayDataType Lowest = GetLowest(In, Index, HighestLowestLength);
+	t_ChartArrayDataType Range = (Highest - Lowest);
 
 	if (Range != 0)
 	{
-		float Ratio = 10.0f / Range;
-		float CalcValue2 = ((In[Index] - Lowest) * Ratio) - 5.0f;
+		t_ChartArrayDataType Ratio = 10.0f / Range;
+		t_ChartArrayDataType CalcValue2 = ((In[Index] - Lowest) * Ratio) - 5.0f;
 		CalcArray2[Index] = CalcValue2;
 
 		MovingAverage_S(CalcArray2, CalcArray1, MovAvgType, Index, MovingAverageLength);
-		float CalcValue1 = CalcArray1[Index];
-		float RefData = CalcValue1;
+		t_ChartArrayDataType CalcValue1 = CalcArray1[Index];
+		t_ChartArrayDataType RefData = CalcValue1;
 
 		//http://en.wikipedia.org/wiki/Exponential_function
 		Out[Index] = (exp(2 * RefData) - 1) / (exp(2 * RefData) + 1);
@@ -4032,11 +4033,11 @@ void  InverseFisherTransformRSI_S(SCFloatArrayRef In, SCFloatArrayRef Out, SCFlo
 	RSI_S(In, RSIArray1, RSIArray2, RSIArray3, RSIArray4, RSIArray5, Index, InternalRSIMovAvgType, RSILength);
 
 	//put RSI calculation into an Array to be used with the moving average, since an array is required.
-	CalcArray1[Index] = static_cast<float>((RSIArray1[Index] - 50)*0.1);
+	CalcArray1[Index] = static_cast<t_ChartArrayDataType>((RSIArray1[Index] - 50)*0.1);
 	
 	MovingAverage_S(CalcArray1, CalcArray2, MovingAverageOfRSIType, Index, RSIMovingAverageLength);
 
-	float WMA = CalcArray2[Index];
+	t_ChartArrayDataType WMA = CalcArray2[Index];
 
 	Out[Index] = (exp(2 * WMA) - 1) / (exp(2 * WMA) + 1);
 
@@ -4082,11 +4083,11 @@ void CalculateCumulativeLogLogRegressionStatistics_S(SCFloatArrayRef In, double 
 	}
 
 	//Compute the sums recursively.    
-	Array_Sum_x[Index] = static_cast<float>(log(Index) + Array_Sum_x[Index - 1]);
-	Array_Sum_x2[Index] = static_cast<float>(log(Index)*log(Index) + Array_Sum_x2[Index - 1]);
+	Array_Sum_x[Index] = static_cast<t_ChartArrayDataType>(log(Index) + Array_Sum_x[Index - 1]);
+	Array_Sum_x2[Index] = static_cast<t_ChartArrayDataType>(log(Index)*log(Index) + Array_Sum_x2[Index - 1]);
 	Array_Sum_x_2[Index] = Array_Sum_x[Index]*Array_Sum_x[Index];
 	Array_Sum_y[Index] = log(In[Index]) + Array_Sum_y[Index - 1];
-	Array_Sum_xy[Index] = static_cast<float>(log(Index)*log(In[Index]) + Array_Sum_xy[Index - 1]);
+	Array_Sum_xy[Index] = static_cast<t_ChartArrayDataType>(log(Index)*log(In[Index]) + Array_Sum_xy[Index - 1]);
 
 	//Compute the log-log regression statistics.
 	double b_numerator = (Index * Array_Sum_xy[Index] - Array_Sum_x[Index] * Array_Sum_y[Index]);
@@ -4106,7 +4107,7 @@ SCFloatArrayRef CumulativeStdDev_S(SCFloatArrayRef In, SCFloatArrayRef Out, SCFl
 	MovingAverageCumulative_S(In, Array_Mean, Index);
 	MovingAverageCumulative_S(Array_XSquared, Array_MeanOfSquares, Index);
 
-	float CumulativeVariance = Array_MeanOfSquares[Index] - Array_Mean[Index]*Array_Mean[Index];
+	t_ChartArrayDataType CumulativeVariance = Array_MeanOfSquares[Index] - Array_Mean[Index]*Array_Mean[Index];
 
 	Out[Index] = sqrt(CumulativeVariance);
 
@@ -4129,8 +4130,8 @@ SCFloatArrayRef Array_Sum_x, SCFloatArrayRef Array_Sum_x2, SCFloatArrayRef Array
 	if (Index == 0)
 	{
 		Array_CumulativeDeviation[Index] = Array_MeanAdjustedData[Index];
-		Array_MinMax[0] = FLT_MAX;//Minimum cumulative deviation value
-		Array_MinMax[1] = -FLT_MAX;//Maximum cumulative deviation value
+		Array_MinMax[0] = MAX_CHART_DATA_VALUE;//Minimum cumulative deviation value
+		Array_MinMax[1] = -MAX_CHART_DATA_VALUE;//Maximum cumulative deviation value
 	}
 	else
 		Array_CumulativeDeviation[Index] = Array_MeanAdjustedData[Index] + Array_CumulativeDeviation[Index - 1];
@@ -4148,7 +4149,7 @@ SCFloatArrayRef Array_Sum_x, SCFloatArrayRef Array_Sum_x2, SCFloatArrayRef Array
 	}
 	//Calcuate the ranges R_t = max{Z_0,Z_1,...,Z_t} - min{Z_0,Z_1,...,Z_t}.
 
-	float Range = Array_MinMax[1] - Array_MinMax[0];
+	t_ChartArrayDataType Range = Array_MinMax[1] - Array_MinMax[0];
 
 
 	//Calculate the standard deviations. THE INPUT NEEDS TO BE THE BASE DATA.
@@ -4167,7 +4168,7 @@ SCFloatArrayRef Array_Sum_x, SCFloatArrayRef Array_Sum_x2, SCFloatArrayRef Array
 		CalculateCumulativeLogLogRegressionStatistics_S(Array_RescaledRange, slope, y_intercept, Array_Sum_x, Array_Sum_x2, Array_Sum_x_2, Array_Sum_y, Array_Sum_xy, Index);
 	}
 
-	Out[Index] = static_cast<float>(slope);
+	Out[Index] = static_cast<t_ChartArrayDataType>(slope);
 
 	return Out;
 }
@@ -4242,27 +4243,27 @@ SCFloatArrayRef HurstExponentNew_S(SCFloatArrayRef In, SCFloatArrayRef Out, int 
 	else
 		return Out;
 
-	float MeanAdjustedSeries[128] = {};
-	float CumulativeVariateSeries[128] = {};
+	t_ChartArrayDataType MeanAdjustedSeries[128] = {};
+	t_ChartArrayDataType CumulativeVariateSeries[128] = {};
 
 	//This is five pairs of values. Each pair is 'subsets per iteration' and 'rescaled range average'
-	float RescaledRangeAverageDataPairForIteration[5][2] = {};
+	t_ChartArrayDataType RescaledRangeAverageDataPairForIteration[5][2] = {};
 
 	for (int IterationIndex = 0; IterationIndex < ArrayIterations; IterationIndex++)
 	{
-		float RescaledRangeSum = 0;
+		t_ChartArrayDataType RescaledRangeSum = 0;
 		for (int SubsetIndex = 0; SubsetIndex < CurrentNumberOfSubsets; SubsetIndex++)
 		{
 			const int SubsetStartBarIndex = CalculationStartIndex + (CurrentSubsetLength * SubsetIndex);
 
-			float SumForMean = 0;
+			t_ChartArrayDataType SumForMean = 0;
 
 			for (int BarIndex = SubsetStartBarIndex; BarIndex < SubsetStartBarIndex + CurrentSubsetLength; BarIndex++)
 			{
 				SumForMean += In[BarIndex];
 			}
 
-			float Mean = SumForMean / CurrentSubsetLength;
+			t_ChartArrayDataType Mean = SumForMean / CurrentSubsetLength;
 
 			int SeriesIndex = 0;
 
@@ -4275,7 +4276,7 @@ SCFloatArrayRef HurstExponentNew_S(SCFloatArrayRef In, SCFloatArrayRef Out, int 
 			//calculate the cumulative variate series
 			for (SeriesIndex = 0; SeriesIndex < CurrentSubsetLength; SeriesIndex++)
 			{
-				float SumForSeries = 0;
+				t_ChartArrayDataType SumForSeries = 0;
 				for (int MeanAdjustedSeriesIndex = 0; MeanAdjustedSeriesIndex < SeriesIndex + 1; MeanAdjustedSeriesIndex++)
 				{
 					SumForSeries += MeanAdjustedSeries[MeanAdjustedSeriesIndex];
@@ -4286,25 +4287,25 @@ SCFloatArrayRef HurstExponentNew_S(SCFloatArrayRef In, SCFloatArrayRef Out, int 
 			}
 
 			//calculate the range of the subset
-			float MinValue;
-			float MaxValue;
+			t_ChartArrayDataType MinValue;
+			t_ChartArrayDataType MaxValue;
 			GetMinMaxValuesFromArray(CumulativeVariateSeries, CurrentSubsetLength, MinValue, MaxValue);
 		
-			float Range = MaxValue - MinValue;
+			t_ChartArrayDataType Range = MaxValue - MinValue;
 
-			float StandardDeviationOutput = 0;
+			t_ChartArrayDataType StandardDeviationOutput = 0;
 			int StandardDeviationStartIndex = SubsetStartBarIndex + CurrentSubsetLength - 1;
 			GetStandardDeviation(In, StandardDeviationOutput, StandardDeviationStartIndex, CurrentSubsetLength);
 
-			float RescaledRange = 0;
+			t_ChartArrayDataType RescaledRange = 0;
 			if(StandardDeviationOutput != 0)
 			RescaledRange = Range / StandardDeviationOutput;
 
 			RescaledRangeSum += RescaledRange;
 		}
 
-		float RescaledRangeAverage = RescaledRangeSum / CurrentNumberOfSubsets;
-		RescaledRangeAverageDataPairForIteration[IterationIndex][0] = static_cast<float>(CurrentSubsetLength);
+		t_ChartArrayDataType RescaledRangeAverage = RescaledRangeSum / CurrentNumberOfSubsets;
+		RescaledRangeAverageDataPairForIteration[IterationIndex][0] = static_cast<t_ChartArrayDataType>(CurrentSubsetLength);
 		RescaledRangeAverageDataPairForIteration[IterationIndex][1] = RescaledRangeAverage;
 
 
@@ -4314,8 +4315,8 @@ SCFloatArrayRef HurstExponentNew_S(SCFloatArrayRef In, SCFloatArrayRef Out, int 
 	}
 
 
-	float SubsetLengthLogArray[5] = {};
-	float RescaledRangeAverageLogArray[5] = {};
+	t_ChartArrayDataType SubsetLengthLogArray[5] = {};
+	t_ChartArrayDataType RescaledRangeAverageLogArray[5] = {};
 	for (int IterationIndex = 0; IterationIndex < ArrayIterations; IterationIndex++)
 	{
 		SubsetLengthLogArray[IterationIndex] = log(RescaledRangeAverageDataPairForIteration[IterationIndex][0]);// CurrentSubsetLength;
@@ -4339,16 +4340,16 @@ SCFloatArrayRef HurstExponentNew_S(SCFloatArrayRef In, SCFloatArrayRef Out, int 
 		HurstExponent = 0;
 	}
 
-	Out[Index] = static_cast<float>(HurstExponent);
+	Out[Index] = static_cast<t_ChartArrayDataType>(HurstExponent);
 
 	return Out;
 }
 
 /*==========================================================================*/
-void GetMinMaxValuesFromArray(float* Array, int ArrayLength, float &MinValue, float &MaxValue)
+void GetMinMaxValuesFromArray(t_ChartArrayDataType* Array, int ArrayLength, t_ChartArrayDataType &MinValue, t_ChartArrayDataType &MaxValue)
 {
-	MinValue = FLT_MAX;
-	MaxValue = -FLT_MAX;
+	MinValue = MAX_CHART_DATA_VALUE;
+	MaxValue = -MAX_CHART_DATA_VALUE;
 
 	for (int Index = 0; Index < ArrayLength; Index++)
 	{
@@ -4372,7 +4373,7 @@ SCFloatArrayRef T3MovingAverage_S
 , SCFloatArrayRef CalcArray3
 , SCFloatArrayRef CalcArray4
 , SCFloatArrayRef CalcArray5
-, float Multiplier
+, t_ChartArrayDataType Multiplier
 , int Index
 , int Length)
 {
@@ -4388,17 +4389,17 @@ SCFloatArrayRef T3MovingAverage_S
 
 	MovingAverage_S(CalcArray4, CalcArray5, MOVAVGTYPE_EXPONENTIAL, Index, Length);
 
-	float Mult2 = Multiplier * Multiplier;  // s^2
+	t_ChartArrayDataType Mult2 = Multiplier * Multiplier;  // s^2
 
-	float Mult3 = Mult2 * Multiplier;  // s^3
+	t_ChartArrayDataType Mult3 = Mult2 * Multiplier;  // s^3
 
-	float c1 = -Mult3;  // -s^3
+	t_ChartArrayDataType c1 = -Mult3;  // -s^3
 
-	float c2 = 3 * Mult3 + 3 * Mult2;  // 3s^3 + 3s^2
+	t_ChartArrayDataType c2 = 3 * Mult3 + 3 * Mult2;  // 3s^3 + 3s^2
 
-	float c3 = -3 * Mult3 - 6 * Mult2 - 3 * Multiplier;  // -3s^3 - 6s^2 - 3^s
+	t_ChartArrayDataType c3 = -3 * Mult3 - 6 * Mult2 - 3 * Multiplier;  // -3s^3 - 6s^2 - 3^s
 
-	float c4 = Mult3 + 3 * Mult2 + 3 * Multiplier + 1;  // s^3 + 3s^2 + 3s + 1
+	t_ChartArrayDataType c4 = Mult3 + 3 * Mult2 + 3 * Multiplier + 1;  // s^3 + 3s^2 + 3s + 1
 
 	OutputArray[Index] = c1*CalcArray5[Index] + c2*CalcArray4[Index] +
 		c3*CalcArray3[Index] + c4*CalcArray2[Index];
@@ -4413,14 +4414,14 @@ SCFloatArrayRef ExampleFunction_S(SCFloatArrayRef In, SCFloatArrayRef Out, int I
 }
 
 /*==========================================================================*/
-SCFloatArrayRef ArnaudLegouxMovingAverage_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length, float Sigma, float Offset)
+SCFloatArrayRef ArnaudLegouxMovingAverage_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length, t_ChartArrayDataType Sigma, t_ChartArrayDataType Offset)
 
 {
-	float Numerator = 0;
-	float Denominator = 0;
+	t_ChartArrayDataType Numerator = 0;
+	t_ChartArrayDataType Denominator = 0;
 
 	int OffsetTerm = static_cast<int>((Offset) * (Length - 1));
-	float StdDev = static_cast<float>(Length) / Sigma;
+	t_ChartArrayDataType StdDev = static_cast<t_ChartArrayDataType>(Length) / Sigma;
 
 	for (int j = 0; j < Length; j++)
 	{
@@ -4428,7 +4429,7 @@ SCFloatArrayRef ArnaudLegouxMovingAverage_S(SCFloatArrayRef In, SCFloatArrayRef 
 		Denominator += exp(-(j - OffsetTerm) * (j - OffsetTerm) / (2.0f * StdDev * StdDev));
 	}
 
-	Out[Index] = static_cast<float>(Numerator / Denominator);
+	Out[Index] = static_cast<t_ChartArrayDataType>(Numerator / Denominator);
 
 	return Out;
 }
@@ -4449,7 +4450,7 @@ SCFloatArrayRef ExponentialRegressionIndicator_S(SCFloatArrayRef In, SCFloatArra
 		Index = Length - 1;
 	}
 
-	sum_x = static_cast<float>((Length * (Length + 1)) / 2.0);
+	sum_x = (Length * (Length + 1)) / 2.0;
 	
 	sum_x_2 = sum_x * sum_x;
 
@@ -4472,7 +4473,7 @@ SCFloatArrayRef ExponentialRegressionIndicator_S(SCFloatArrayRef In, SCFloatArra
 	GrowthConstant = r_numerator/r_denominator;
 	Coefficient = exp((sum_logy - GrowthConstant * sum_x)/Length);
 
-	Out[Index] = static_cast<float>(Coefficient * exp(GrowthConstant * Length));
+	Out[Index] = static_cast<t_ChartArrayDataType>(Coefficient * exp(GrowthConstant * Length));
 
 	return Out;
 }
@@ -4480,14 +4481,14 @@ SCFloatArrayRef ExponentialRegressionIndicator_S(SCFloatArrayRef In, SCFloatArra
 /*==========================================================================*/
 SCFloatArrayRef InstantaneousTrendline_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index, int Length)
 {
-	float n = static_cast<float>(Length);
+	double n = static_cast<double>(Length);
 
-	float a = 2 / (n + 1);
+	double a = 2 / (n + 1);
 
 	if (Index < 6)
 		Out[Index] = 0.25f * (In[Index] + 2 * In[Index - 1] + In[Index - 2]);
 	else
-		Out[Index] = (a - 0.25f * a * a)* In[Index] + 0.50f * a * a * In[Index - 1] - (a - 0.75f * a * a) * In[Index - 2] + 2 * (1.0f - a) * Out[Index - 1] - (1.0f - a) * (1.0f - a) * Out[Index - 2];
+		Out[Index] = static_cast<t_ChartArrayDataType>((a - 0.25f * a * a)* In[Index] + 0.50f * a * a * In[Index - 1] - (a - 0.75f * a * a) * In[Index - 2] + 2 * (1.0f - a) * Out[Index - 1] - (1.0f - a) * (1.0f - a) * Out[Index - 2]);
 
 	return Out;
 }
@@ -4495,14 +4496,14 @@ SCFloatArrayRef InstantaneousTrendline_S(SCFloatArrayRef In, SCFloatArrayRef Out
 /*==========================================================================*/
 SCFloatArrayRef CyberCycle_S(SCFloatArrayRef In, SCFloatArrayRef Smoothed, SCFloatArrayRef Out, int Index, int Length)
 {
-	float n = static_cast<float>(Length);
+	double n = static_cast<double>(Length);
 
-	float a = 2 / (n + 1);
+	double a = 2 / (n + 1);
 
 	if (Index < 6)
 		Out[Index] = 0.25f * (In[Index] - 2 * In[Index - 1] + In[Index - 2]);
 	else
-		Out[Index] = (1 - 0.5f * a)* (1 - 0.5f * a)* (Smoothed[Index] - 2.0f * Smoothed[Index - 1] + Smoothed[Index - 2]) + 2.0f * (1.0f - a) * Out[Index - 1] - (1.0f - a) * (1.0f - a) * Out[Index - 2];
+		Out[Index] = static_cast<t_ChartArrayDataType>((1 - 0.5f * a)* (1 - 0.5f * a)* (Smoothed[Index] - 2.0f * Smoothed[Index - 1] + Smoothed[Index - 2]) + 2.0f * (1.0f - a) * Out[Index - 1] - (1.0f - a) * (1.0f - a) * Out[Index - 2]);
 
 	return Out;
 }
@@ -4522,14 +4523,14 @@ SCFloatArrayRef SuperSmoother2Pole_S(SCFloatArrayRef In, SCFloatArrayRef Out, in
 		Out[Index] = In[Index];
 	else
 	{
-		float arg = sqrt(2.0f) * static_cast<float>(M_PI) / Length;
-		float a1 = exp(-1.0f * arg);
-		float b1 = 2 * a1 * cos(arg);
-		float k2 = b1;
-		float k3 = -1.0f * a1 * a1;
-		float k1 = 1.0f - k2 - k3;
+		double arg = sqrt(2.0f) * static_cast<double>(M_PI) / Length;
+		double a1 = exp(-1.0f * arg);
+		double b1 = 2 * a1 * cos(arg);
+		double k2 = b1;
+		double k3 = -1.0f * a1 * a1;
+		double k1 = 1.0f - k2 - k3;
 
-		Out[Index] = k1 * In[Index] + k2 * Out[Index - 1] + k3 * Out[Index - 2];
+		Out[Index] = static_cast<t_ChartArrayDataType>(k1 * In[Index] + k2 * Out[Index - 1] + k3 * Out[Index - 2]);
 	}
 
 	return Out;
@@ -4542,16 +4543,16 @@ SCFloatArrayRef SuperSmoother3Pole_S(SCFloatArrayRef In, SCFloatArrayRef Out, in
 		Out[Index] = In[Index];
 	else
 	{
-		float arg = static_cast<float>(M_PI) / Length;
-		float a1 = exp(-1.0f * arg);
-		float b1 = 2 * a1 * cos(1.738f * arg);
-		float c1 = a1 * a1;
-		float k2 = b1 + c1;
-		float k3 = -1.0f * (c1 + b1 * c1);
-		float k4 = c1 * c1;
-		float k1 = 1.0f - k2 - k3 - k4;
+		double arg = static_cast<double>(M_PI) / Length;
+		double a1 = exp(-1.0f * arg);
+		double b1 = 2 * a1 * cos(1.738f * arg);
+		double c1 = a1 * a1;
+		double k2 = b1 + c1;
+		double k3 = -1.0f * (c1 + b1 * c1);
+		double k4 = c1 * c1;
+		double k1 = 1.0f - k2 - k3 - k4;
 
-		Out[Index] = k1 * In[Index] + k2 * Out[Index - 1] + k3 * Out[Index - 2] + k4 * Out[Index - 3];
+		Out[Index] = static_cast<t_ChartArrayDataType>(k1 * In[Index] + k2 * Out[Index - 1] + k3 * Out[Index - 2] + k4 * Out[Index - 3]);
 	}
 
 	return Out;
@@ -4569,7 +4570,7 @@ SCFloatArrayRef ZeroLagEMA_S(SCFloatArrayRef In, SCFloatArrayRef Out, int Index,
 	if(Index == 0)
 		Out[Index] = 2 * In[Index] - In[Index - Lag];
 	else
-		Out[Index] = static_cast<float>((Multiplier1 * DeLaggedData) + (Multiplier2 * Out[Index - 1]));
+		Out[Index] = static_cast<t_ChartArrayDataType>((Multiplier1 * DeLaggedData) + (Multiplier2 * Out[Index - 1]));
 
 	return Out;
 }
@@ -4582,14 +4583,14 @@ SCFloatArrayRef Butterworth2Pole_S(SCFloatArrayRef In, SCFloatArrayRef Out, int 
 		Out[Index] = In[Index];
 	else
 	{
-		float arg = sqrt(2.0f) * static_cast<float>(M_PI) / Length;
-		float a1 = exp(-1.0f * arg);
-		float b1 = 2.0f * a1 * cos(arg);
-		float k2 = b1;
-		float k3 = -1.0f * a1 * a1;
-		float k1 = (1.0f - k2 - k3)/4.0f;
+		double arg = sqrt(2.0f) * static_cast<double>(M_PI) / Length;
+		double a1 = exp(-1.0f * arg);
+		double b1 = 2.0f * a1 * cos(arg);
+		double k2 = b1;
+		double k3 = -1.0f * a1 * a1;
+		double k1 = (1.0f - k2 - k3)/4.0f;
 
-		Out[Index] = k1 * (In[Index] + 2.0f*In[Index - 1] + In[Index - 2]) + k2 * Out[Index - 1] + k3 * Out[Index - 2];
+		Out[Index] = static_cast<t_ChartArrayDataType>(k1 * (In[Index] + 2.0f*In[Index - 1] + In[Index - 2]) + k2 * Out[Index - 1] + k3 * Out[Index - 2]);
 	}
 
 	return Out;
@@ -4602,16 +4603,16 @@ SCFloatArrayRef Butterworth3Pole_S(SCFloatArrayRef In, SCFloatArrayRef Out, int 
 		Out[Index] = In[Index];
 	else
 	{
-		float arg = static_cast<float>(M_PI) / Length;
-		float a1 = exp(-1.0f * arg);
-		float b1 = 2.0f * a1 * cos(1.738f * arg);
-		float c1 = a1 * a1;
-		float k2 = b1 + c1;
-		float k3 = -1.0f * (c1 + b1 * c1);
-		float k4 = c1 * c1;
-		float k1 = (1 - b1 + c1)*(1 - c1)/8.0f;
+		double arg = static_cast<double>(M_PI) / Length;
+		double a1 = exp(-1.0f * arg);
+		double b1 = 2.0f * a1 * cos(1.738f * arg);
+		double c1 = a1 * a1;
+		double k2 = b1 + c1;
+		double k3 = -1.0f * (c1 + b1 * c1);
+		double k4 = c1 * c1;
+		double k1 = (1 - b1 + c1)*(1 - c1)/8.0f;
 
-		Out[Index] = k1 * (In[Index] + 3.0f*In[Index - 1] + 3.0f*In[Index - 2] + In[Index - 3]) + k2 * Out[Index - 1] + k3 * Out[Index - 2] + k4 * Out[Index - 3];
+		Out[Index] = static_cast<t_ChartArrayDataType>(k1 * (In[Index] + 3.0f*In[Index - 1] + 3.0f*In[Index - 2] + In[Index - 3]) + k2 * Out[Index - 1] + k3 * Out[Index - 2] + k4 * Out[Index - 3]);
 	}
 
 	return Out;
@@ -4632,7 +4633,7 @@ SCFloatArrayRef DominantCyclePeriod_S(SCFloatArrayRef In, SCFloatArrayRef InstPe
 	I1[Index] = In[Index - 3];
 
 	// Compute Phase Change.
-	float PhaseChangeRaw;
+	t_ChartArrayDataType PhaseChangeRaw;
 
 	if (Q1[Index] != 0.0f && Q1[Index - 1] != 0.0f)
 		PhaseChangeRaw = (I1[Index] / Q1[Index] - I1[Index - 1] / Q1[Index - 1]) / (1 + (I1[Index] * I1[Index - 1]) / (Q1[Index] * Q1[Index - 1]));
@@ -4653,7 +4654,7 @@ SCFloatArrayRef DominantCyclePeriod_S(SCFloatArrayRef In, SCFloatArrayRef InstPe
 	else
 	{
 		DominantCycle[Index]
-			= static_cast<float>(2.0f * M_PI / MedianPhaseChange[Index] + 0.5f);
+			= static_cast<t_ChartArrayDataType>(2.0f * M_PI / MedianPhaseChange[Index] + 0.5f);
 	}
 
 	InstPeriod[Index] = 0.33f * DominantCycle[Index] + 0.67f * InstPeriod[Index - 1];
@@ -4664,7 +4665,7 @@ SCFloatArrayRef DominantCyclePeriod_S(SCFloatArrayRef In, SCFloatArrayRef InstPe
 }
 
 /*==========================================================================*/
-SCFloatArrayRef LaguerreFilter_S(SCFloatArrayRef In, SCFloatArrayRef L0, SCFloatArrayRef L1, SCFloatArrayRef L2, SCFloatArrayRef L3, SCFloatArrayRef Out, int Index, float DampingFactor)
+SCFloatArrayRef LaguerreFilter_S(SCFloatArrayRef In, SCFloatArrayRef L0, SCFloatArrayRef L1, SCFloatArrayRef L2, SCFloatArrayRef L3, SCFloatArrayRef Out, int Index, t_ChartArrayDataType DampingFactor)
 {
 	if (Index == 0)
 	{
@@ -4691,24 +4692,24 @@ SCFloatArrayRef DominantCyclePhase_S(SCFloatArrayRef In, SCFloatArrayRef Out, in
 {
 	//Declare Period and Real and Imaginary Parts of Dominant Cycle Phase
 	int DCPeriod = static_cast<int>(In[Index]);
-	float Re = 0.0f;
-	float Im = 0.0f;
+	t_ChartArrayDataType Re = 0.0f;
+	t_ChartArrayDataType Im = 0.0f;
 
 	for (int i = 0; i <= DCPeriod - 1; i++)
 	{
-		float angle;
+		t_ChartArrayDataType angle;
 		
 		if (DCPeriod == 0)
 			angle = 0;
 		else
-			angle = static_cast<float>((360.0f * i / DCPeriod) * (M_PI/180));
+			angle = static_cast<t_ChartArrayDataType>((360.0f * i / DCPeriod) * (M_PI/180));
 		
 		Re += sin(angle) * In[Index - i];
 		Im += cos(angle) * In[Index - i];
 	}
 
 	if (fabs(Im) > 0.001)
-		Out[Index] = static_cast<float>(atan(Re / Im) * (180 / M_PI) + 90);
+		Out[Index] = static_cast<t_ChartArrayDataType>(atan(Re / Im) * (180 / M_PI) + 90);
 	else
 	{
 		if (Re == 0)
@@ -4736,7 +4737,7 @@ SCFloatArrayRef LinearRegressionSlope_S(SCFloatArrayRef In, SCFloatArrayRef Out,
 
 	CalculateRegressionStatistics(In, Slope, Y_Intercept, Index, Length);
 
-	Out[Index] = (float)Slope;
+	Out[Index] = static_cast<t_ChartArrayDataType>(Slope);
 
 	return Out;
 }
@@ -4752,7 +4753,7 @@ SCFloatArrayRef LinearRegressionIntercept_S(SCFloatArrayRef In, SCFloatArrayRef 
 
 	CalculateRegressionStatistics(In, Slope, Y_Intercept, Index, Length);
 
-	Out[Index] = (float)Y_Intercept;
+	Out[Index] = static_cast<t_ChartArrayDataType>(Y_Intercept);
 
 	return Out;
 }

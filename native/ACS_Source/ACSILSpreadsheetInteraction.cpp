@@ -52,7 +52,7 @@ SCSFExport scsf_SpreadsheetInteractionExample(SCStudyInterfaceRef sc)
 	sc.GetSheetCellAsDouble(SheetHandle, 1, 3, CellValue);
 
 	// Set the result into a subgraph.
-	Subgraph_FormulaResult[sc.Index] = static_cast<float>(CellValue);
+	Subgraph_FormulaResult[sc.Index] = static_cast<t_ChartArrayDataType>(CellValue);
 
 	// Get the text from cell B6, if it exists, and add it to the message log.
 	SCString CellString;

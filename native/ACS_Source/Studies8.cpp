@@ -160,7 +160,7 @@ SCSFExport scsf_MovingAverageHull(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	int SqrtLength = static_cast<int>(sc.Round(sqrt(static_cast<float>(Input_HullMALength.GetInt()))));
+	int SqrtLength = static_cast<int>(sc.Round(sqrt(static_cast<double>(Input_HullMALength.GetInt()))));
 	sc.DataStartIndex = Input_HullMALength.GetInt() + SqrtLength - 1;
 
 	sc.HullMovingAverage(sc.BaseDataIn[Input_Data.GetInputDataIndex()], Subgraph_HullMA, Input_HullMALength.GetInt());
@@ -374,10 +374,10 @@ SCSFExport scsf_NarrowRangeBar(SCStudyInterfaceRef sc)
 		if (sc.Index < Input_LookBackLength_NRn.GetInt())
 			return;
 
-		float isLowest = 1.0f;
+		t_ChartArrayDataType isLowest = 1.0f;
 
 		/* Find range of current bar. */
-		float RangeOfCurrentBar;
+		t_ChartArrayDataType RangeOfCurrentBar;
 
 		if (Input_UseOpenToCloseRange_NRn.GetYesNo())
 			RangeOfCurrentBar = fabs(sc.Open[sc.Index] - sc.Close[sc.Index]);
@@ -386,7 +386,7 @@ SCSFExport scsf_NarrowRangeBar(SCStudyInterfaceRef sc)
 
 		/* Find the minimum range in the lookback period. */
 		int LookBackLength = Input_LookBackLength_NRn.GetInt();
-		float PriorRange;
+		t_ChartArrayDataType PriorRange;
 
 		for (int i = 1; i <= LookBackLength; i++)
 		{
@@ -395,7 +395,7 @@ SCSFExport scsf_NarrowRangeBar(SCStudyInterfaceRef sc)
 			else
 				PriorRange = sc.High[sc.Index - i] - sc.Low[sc.Index - i];
 
-			if (!sc.FormattedEvaluate(PriorRange, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, RangeOfCurrentBar, sc.BaseGraphValueFormat))
+			if (!sc.FormattedEvaluateUsingDoubles(PriorRange, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, RangeOfCurrentBar, sc.BaseGraphValueFormat))
 			{
 				isLowest = 0.0f;
 				break;
@@ -413,12 +413,12 @@ SCSFExport scsf_NarrowRangeBar(SCStudyInterfaceRef sc)
 			return;
 
 		int GroupSize = Input_GroupSize.GetInt();
-		float isLowest = 1.0f;
+		t_ChartArrayDataType isLowest = 1.0f;
 
 		/* Find the range of the current group of bars. */
-		float RangeOfCurrentBarGroup;
-		float CurrentHighestHigh = sc.High[sc.Index];
-		float CurrentLowestLow = sc.Low[sc.Index];
+		t_ChartArrayDataType RangeOfCurrentBarGroup;
+		t_ChartArrayDataType CurrentHighestHigh = sc.High[sc.Index];
+		t_ChartArrayDataType CurrentLowestLow = sc.Low[sc.Index];
 
 		for (int i = 1; i < GroupSize; i++)
 		{
@@ -433,14 +433,14 @@ SCSFExport scsf_NarrowRangeBar(SCStudyInterfaceRef sc)
 
 		/* Find the minimum x-bar range in the lookback period. */
 		int LookBackLength = Input_LookBackLength_xBarNR.GetInt();
-		float PriorLowestGroupRange = FLT_MAX;
+		t_ChartArrayDataType PriorLowestGroupRange = MAX_CHART_DATA_VALUE;
 
 		/* Find the group of x bars with the lowest range. */
 		for (int i = 1; i <= LookBackLength - GroupSize + 1; i++)
 		{
-			float GroupHighestHigh = sc.High[sc.Index - i];
-			float GroupLowestLow = sc.Low[sc.Index - i];
-			float GroupRange;
+			t_ChartArrayDataType GroupHighestHigh = sc.High[sc.Index - i];
+			t_ChartArrayDataType GroupLowestLow = sc.Low[sc.Index - i];
+			t_ChartArrayDataType GroupRange;
 
 			/* Find range of single group within lookback period. */
 			for (int j = i + 1; j < i + GroupSize; j++)
@@ -456,7 +456,7 @@ SCSFExport scsf_NarrowRangeBar(SCStudyInterfaceRef sc)
 			if (GroupRange < PriorLowestGroupRange)
 				PriorLowestGroupRange = GroupRange;
 
-			if (!sc.FormattedEvaluate(PriorLowestGroupRange, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, RangeOfCurrentBarGroup, sc.BaseGraphValueFormat))
+			if (!sc.FormattedEvaluateUsingDoubles(PriorLowestGroupRange, sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, RangeOfCurrentBarGroup, sc.BaseGraphValueFormat))
 			{
 				isLowest = 0.0f;
 				break;
@@ -482,7 +482,7 @@ SCSFExport scsf_NarrowRangeBar(SCStudyInterfaceRef sc)
 	{
 		sc.ATR(sc.BaseDataIn, Array_TR, Array_ATR, Input_LookBackLength_ATR.GetInt(), Input_ATRMAType.GetMovAvgType());
 
-		float CurrentBarRange = sc.High[sc.Index] - sc.Low[sc.Index];
+		t_ChartArrayDataType CurrentBarRange = sc.High[sc.Index] - sc.Low[sc.Index];
 
 		if (CurrentBarRange < Array_ATR[sc.Index - 1] && sc.Index >= Input_LookBackLength_ATR.GetInt())
 		{
@@ -574,10 +574,10 @@ SCSFExport scsf_WideRangeBar(SCStudyInterfaceRef sc)
 		if (sc.Index < Input_LookBackLength_WRn.GetInt())
 			return;
 
-		float isHighest = 1.0f;
+		t_ChartArrayDataType isHighest = 1.0f;
 
 		/* Find range of current bar. */
-		float RangeOfCurrentBar;
+		t_ChartArrayDataType RangeOfCurrentBar;
 
 		if (Input_UseOpenToCloseRange_WRn.GetYesNo())
 			RangeOfCurrentBar = fabs(sc.Open[sc.Index] - sc.Close[sc.Index]);
@@ -586,7 +586,7 @@ SCSFExport scsf_WideRangeBar(SCStudyInterfaceRef sc)
 
 		/* Find the maximum range in the lookback period. */
 		int LookBackLength = Input_LookBackLength_WRn.GetInt();
-		float PriorRange;
+		t_ChartArrayDataType PriorRange;
 
 		for (int i = 1; i <= LookBackLength; i++)
 		{
@@ -595,7 +595,7 @@ SCSFExport scsf_WideRangeBar(SCStudyInterfaceRef sc)
 			else
 				PriorRange = sc.High[sc.Index - i] - sc.Low[sc.Index - i];
 
-			if (!sc.FormattedEvaluate(PriorRange, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, RangeOfCurrentBar, sc.BaseGraphValueFormat))
+			if (!sc.FormattedEvaluateUsingDoubles(PriorRange, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, RangeOfCurrentBar, sc.BaseGraphValueFormat))
 			{
 				isHighest = 0.0f;
 				break;
@@ -613,12 +613,12 @@ SCSFExport scsf_WideRangeBar(SCStudyInterfaceRef sc)
 			return;
 
 		int GroupSize = Input_GroupSize.GetInt();
-		float isHighest = 1.0f;
+		t_ChartArrayDataType isHighest = 1.0f;
 
 		/* Find the range of the current group of bars. */
-		float RangeOfCurrentBarGroup;
-		float CurrentHighestHigh = sc.High[sc.Index];
-		float CurrentLowestLow = sc.Low[sc.Index];
+		t_ChartArrayDataType RangeOfCurrentBarGroup;
+		t_ChartArrayDataType CurrentHighestHigh = sc.High[sc.Index];
+		t_ChartArrayDataType CurrentLowestLow = sc.Low[sc.Index];
 
 		for (int i = 1; i < GroupSize; i++)
 		{
@@ -633,14 +633,14 @@ SCSFExport scsf_WideRangeBar(SCStudyInterfaceRef sc)
 
 		/* Find the maximum x-bar range in the lookback period. */
 		int LookBackLength = Input_LookBackLength_xBarWR.GetInt();
-		float PriorHighestGroupRange = -1.0f*FLT_MAX;
+		t_ChartArrayDataType PriorHighestGroupRange = -1.0f* MAX_CHART_DATA_VALUE;
 
 		/* Find the group of x bars with the highest range. */
 		for (int i = 1; i <= LookBackLength - GroupSize + 1; i++)
 		{
-			float GroupHighestHigh = sc.High[sc.Index - i];
-			float GroupLowestLow = sc.Low[sc.Index - i];
-			float GroupRange;
+			t_ChartArrayDataType GroupHighestHigh = sc.High[sc.Index - i];
+			t_ChartArrayDataType GroupLowestLow = sc.Low[sc.Index - i];
+			t_ChartArrayDataType GroupRange;
 
 			/* Find range of single group within lookback period. */
 			for (int j = i + 1; j < i + GroupSize; j++)
@@ -656,7 +656,7 @@ SCSFExport scsf_WideRangeBar(SCStudyInterfaceRef sc)
 			if (GroupRange > PriorHighestGroupRange)
 				PriorHighestGroupRange = GroupRange;
 
-			if (!sc.FormattedEvaluate(PriorHighestGroupRange, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, RangeOfCurrentBarGroup, sc.BaseGraphValueFormat))
+			if (!sc.FormattedEvaluateUsingDoubles(PriorHighestGroupRange, sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, RangeOfCurrentBarGroup, sc.BaseGraphValueFormat))
 			{
 				isHighest = 0.0f;
 				break;
@@ -682,7 +682,7 @@ SCSFExport scsf_WideRangeBar(SCStudyInterfaceRef sc)
 	{
 		sc.ATR(sc.BaseDataIn, Array_TR, Array_ATR, Input_LookBackLength_ATR.GetInt(), Input_ATRMAType.GetMovAvgType());
 
-		float CurrentBarRange = sc.High[sc.Index] - sc.Low[sc.Index];
+		t_ChartArrayDataType CurrentBarRange = sc.High[sc.Index] - sc.Low[sc.Index];
 
 		if (CurrentBarRange > Array_ATR[sc.Index - 1] && sc.Index >= Input_LookBackLength_ATR.GetInt())
 		{
@@ -1264,7 +1264,7 @@ SCSFExport scsf_PercentChangeSinceOpen(SCStudyInterfaceRef sc)
 		Input_TimePeriodType.SetTimePeriodType(TIME_PERIOD_LENGTH_UNIT_DAYS);
 	}
 
-	float& r_CurrentPeriodOpenValue = sc.GetPersistentFloat(1);
+	double& r_CurrentPeriodOpenValue = sc.GetPersistentDouble(1);
 	SCDateTime& r_PriorCurrentPeriodStartDateTime = sc.GetPersistentSCDateTime(2);
 
 	if (sc.IsFullRecalculation)
@@ -1294,9 +1294,9 @@ SCSFExport scsf_PercentChangeSinceOpen(SCStudyInterfaceRef sc)
 			Subgraph_PercentChange[BarIndex] = 0;
 		else
 		{
-			float CurrentValue = sc.BaseData[Input_InputDataForCurrentPrice.GetInputDataIndex()][BarIndex];
+			t_ChartArrayDataType CurrentValue = sc.BaseData[Input_InputDataForCurrentPrice.GetInputDataIndex()][BarIndex];
 
-			Subgraph_PercentChange[BarIndex] = (CurrentValue - r_CurrentPeriodOpenValue) / r_CurrentPeriodOpenValue * Input_Multiplier.GetFloat();
+			Subgraph_PercentChange[BarIndex] = static_cast<t_ChartArrayDataType>((CurrentValue - r_CurrentPeriodOpenValue) / r_CurrentPeriodOpenValue * Input_Multiplier.GetFloat());
 		}
 	}
 }
@@ -1355,29 +1355,29 @@ SCSFExport scsf_PercentChangeSincePreviousClose(SCStudyInterfaceRef sc)
 	}
 
 
-	float& PreviousCloseValue  = sc.GetPersistentFloat(1);
-	SCDateTime& SessionStart = sc.GetPersistentSCDateTime(1);
+	double& r_PreviousCloseValue  = sc.GetPersistentDouble(1);
+	SCDateTime& r_SessionStart = sc.GetPersistentSCDateTime(1);
 
 	if (sc.Index == 0)
 	{
-		PreviousCloseValue = sc.BaseData[Input_Data.GetInputDataIndex()][sc.Index];
-		SessionStart = sc.GetTradingDayStartDateTimeOfBar(sc.BaseDateTimeIn[sc.Index]);
+		r_PreviousCloseValue = sc.BaseData[Input_Data.GetInputDataIndex()][sc.Index];
+		r_SessionStart = sc.GetTradingDayStartDateTimeOfBar(sc.BaseDateTimeIn[sc.Index]);
 	}
 
 	SCDateTime BarSessionStart = sc.GetTradingDayStartDateTimeOfBar(sc.BaseDateTimeIn[sc.Index]);
 
-	if (BarSessionStart != SessionStart)
+	if (BarSessionStart != r_SessionStart)
 	{
-		PreviousCloseValue = sc.BaseData[Input_Data.GetInputDataIndex()][sc.Index -1];
+		r_PreviousCloseValue = sc.BaseData[Input_Data.GetInputDataIndex()][sc.Index -1];
 
-		SessionStart = BarSessionStart;
+		r_SessionStart = BarSessionStart;
 	}
 
-	if (PreviousCloseValue == 0)
+	if (r_PreviousCloseValue == 0)
 		Subgraph_PercentChange[sc.Index] = 0;
 	else
 	{
-		Subgraph_PercentChange[sc.Index] = (sc.BaseData[Input_Data.GetInputDataIndex()][sc.Index] - PreviousCloseValue) / PreviousCloseValue * Input_Multiplier.GetFloat();
+		Subgraph_PercentChange[sc.Index] = static_cast<t_ChartArrayDataType>((sc.BaseData[Input_Data.GetInputDataIndex()][sc.Index] - r_PreviousCloseValue) / r_PreviousCloseValue * Input_Multiplier.GetFloat());
 	}
 }
 
@@ -1440,7 +1440,7 @@ SCSFExport scsf_PriceChangeSinceOpen(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	float& r_CurrentPeriodOpenValue = sc.GetPersistentFloat(1);
+	double& r_CurrentPeriodOpenValue = sc.GetPersistentDouble(1);
 	SCDateTime& r_PriorCurrentPeriodStartDateTime = sc.GetPersistentSCDateTime(2);
 
 	if (sc.IsFullRecalculation)
@@ -1470,15 +1470,15 @@ SCSFExport scsf_PriceChangeSinceOpen(SCStudyInterfaceRef sc)
 			Subgraph_PriceChange[BarIndex] = 0;
 		else
 		{
-			float CurrentValue = sc.BaseData[Input_InputDataForCurrentPrice.GetInputDataIndex()][BarIndex];
+			t_ChartArrayDataType CurrentValue = sc.BaseData[Input_InputDataForCurrentPrice.GetInputDataIndex()][BarIndex];
 
-			Subgraph_PriceChange[BarIndex] = (CurrentValue - r_CurrentPeriodOpenValue) * Input_Multiplier.GetFloat();
+			Subgraph_PriceChange[BarIndex] = static_cast<t_ChartArrayDataType>((CurrentValue - r_CurrentPeriodOpenValue) * Input_Multiplier.GetFloat());
 		}
 	}
 }
 
 /*==========================================================================*/
-double PointAndFigureAddBoxes(SCStudyInterfaceRef sc, double Value, double BoxSize, int Direction, float TickSize)
+double PointAndFigureAddBoxes(SCStudyInterfaceRef sc, double Value, double BoxSize, int Direction, double TickSize)
 {
 	double Epsilon = 0.5 * TickSize;
 
@@ -1493,7 +1493,7 @@ double PointAndFigureAddBoxes(SCStudyInterfaceRef sc, double Value, double BoxSi
 		return (NumberOfBoxes * BoxSize);
 	}
 	else //unknown
-		return sc.Round(static_cast<float>(Value / BoxSize)) * BoxSize;
+		return sc.Round(Value / BoxSize) * BoxSize;
 
 	return 0;
 }
@@ -1611,12 +1611,12 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 		Subgraph_TrueLast.DrawZeros = false;
 
 		Input_BoxSize.Name = "Box Size (in ticks)";
-		Input_BoxSize.SetFloat(0.0f);
-		Input_BoxSize.SetFloatLimits(0, FLT_MAX);
+		Input_BoxSize.SetDouble(0.0);
+		Input_BoxSize.SetDoubleLimits(0, DBL_MAX);
 
 		Input_ReversalSize.Name = "Reversal Size (num boxes)";
-		Input_ReversalSize.SetFloat(3.0f);
-		Input_ReversalSize.SetFloatLimits(FLT_MIN, FLT_MAX);
+		Input_ReversalSize.SetDouble(3.0);
+		Input_ReversalSize.SetDoubleLimits(DBL_MIN, DBL_MAX);
 
 		Input_AllowOneBoxReversals.Name = "Allow One Box Reversals";
 		Input_AllowOneBoxReversals.SetYesNo(1);
@@ -1631,8 +1631,8 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 		Input_UsePercentageForBoxSize.SetYesNo(0);
 
 		Input_BoxSizePercentage.Name = "Box Size Percentage (%)";
-		Input_BoxSizePercentage.SetFloat(1.0f);
-		Input_BoxSizePercentage.SetFloatLimits(0.0001f,5000.0f);
+		Input_BoxSizePercentage.SetDouble(1.0);
+		Input_BoxSizePercentage.SetDoubleLimits(0.0001,5000.0);
 
 		Input_OnlyUseClosePrices.Name = "Calculate Only Using Close Prices";
 		Input_OnlyUseClosePrices.SetYesNo(0);
@@ -1648,7 +1648,7 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 
 		// convert box size value to ticks
 		if (sc.TickSize != 0)
-			Input_BoxSize.SetFloat(Input_BoxSize.GetFloat() / sc.TickSize);
+			Input_BoxSize.SetDouble(Input_BoxSize.GetDouble() / sc.TickSize);
 	}
 
 	const int PersistentPriorOutDataBaseKey = 100;
@@ -1656,20 +1656,20 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 
 	int& r_PersistentPriorOutArraySize = sc.GetPersistentInt(1);
 
-	SCDateTime& NextSessionStart = sc.GetPersistentSCDateTime(1);
+	SCDateTime& r_NextSessionStart = sc.GetPersistentSCDateTime(1);
 
 
 	int InputBarIndex = sc.UpdateStartIndex;
 	int AvgStartIndex = 0;
 
-	float& r_CurrentBoxSize = sc.PointAndFigureXOGraphDrawTypeBoxSize;
+	t_ChartArrayDataType& r_CurrentBoxSize = sc.PointAndFigureXOGraphDrawTypeBoxSizeReference();
 
 	if (InputBarIndex == 0)
 	{
-		r_CurrentBoxSize = Input_BoxSize.GetFloat() * sc.TickSize;
+		r_CurrentBoxSize = static_cast<t_ChartArrayDataType>(Input_BoxSize.GetDouble() * sc.TickSize);
 
 		if (Input_UsePercentageForBoxSize.GetYesNo())
-			r_CurrentBoxSize = sc.BaseData[SC_LAST][sc.ArraySize-1] * Input_BoxSizePercentage.GetFloat() * 0.01f;
+			r_CurrentBoxSize = static_cast<t_ChartArrayDataType>(sc.BaseData[SC_LAST][sc.ArraySize-1] * Input_BoxSizePercentage.GetDouble() * 0.01);
 
 		r_CurrentBoxSize = sc.RoundToTickSize(r_CurrentBoxSize, sc.TickSize);
 
@@ -1680,7 +1680,7 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 			else
 				r_CurrentBoxSize = 1;
 
-			Input_BoxSize.SetFloat(static_cast<float>(sc.Round(r_CurrentBoxSize / sc.TickSize)));
+			Input_BoxSize.SetDouble(sc.Round(r_CurrentBoxSize / sc.TickSize));
 		}
 
 		sc.ResizeArrays(0);
@@ -1690,7 +1690,7 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 		r_PersistentPriorOutArraySize = 0;
 		for (int Index = 0; Index < ArrayCount; ++Index)
 		{
-			sc.GetPersistentFloat(Index + PersistentPriorOutDataBaseKey) = 0;
+			sc.GetPersistentDouble(Index + PersistentPriorOutDataBaseKey) = 0;
 		}
 
 		if (!sc.AddElements(1))
@@ -1699,12 +1699,12 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 		sc.DateTimeOut[0] = sc.BaseDateTimeIn[0];
 		
 		Subgraph_Open[0] = sc.Open[0];
-		Subgraph_High[0] = static_cast<float>(sc.RoundToTickSize(sc.Close[0], r_CurrentBoxSize));//round off to the nearest box size
-		Subgraph_Low[0] = static_cast<float>(sc.RoundToTickSize(sc.Close[0], r_CurrentBoxSize));//round off to the nearest box size
+		Subgraph_High[0] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(static_cast<double>(sc.Close[0]), r_CurrentBoxSize));//round off to the nearest box size
+		Subgraph_Low[0] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(static_cast<double>(sc.Close[0]), r_CurrentBoxSize));//round off to the nearest box size
 		Subgraph_Last[0] = sc.Close[0];
 		Subgraph_TrueLast[0] = sc.Close[0];
 
-		NextSessionStart = SCDateTime(sc.GetTradingDayStartDateTimeOfBar(sc.BaseDateTimeIn[0])) + SCDateTime::DAYS(1);
+		r_NextSessionStart = SCDateTime(sc.GetTradingDayStartDateTimeOfBar(sc.BaseDateTimeIn[0])) + SCDateTime::DAYS(1);
 
 		if (Input_OnlyUseClosePrices.GetYesNo())
 			Input_IgnoreLastBarUntilComplete.SetYesNo(1);
@@ -1716,7 +1716,7 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 
 		sc.GraphName.Format("Point & Figure Chart %.6gx%g %s", 
 			r_CurrentBoxSize, 
-			Input_ReversalSize.GetFloat(),
+			Input_ReversalSize.GetDouble(),
 			sc.GetStudyNameFromChart(sc.ChartNumber, 0).GetChars());
 	}
 	else if (!Input_IgnoreLastBarUntilComplete.GetYesNo())
@@ -1728,7 +1728,7 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 
 		for (int SubgraphIndex = 0; SubgraphIndex < ArrayCount; ++SubgraphIndex)
 		{
-			sc.Subgraph[SubgraphIndex][AvgStartIndex] = sc.GetPersistentFloat(SubgraphIndex + PersistentPriorOutDataBaseKey);
+			sc.Subgraph[SubgraphIndex][AvgStartIndex] = sc.GetPersistentDouble(SubgraphIndex + PersistentPriorOutDataBaseKey);
 		}
 	}
 
@@ -1752,7 +1752,7 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 		{
 			SCDateTime IndexDateTime = sc.BaseDateTimeIn[InputBarIndex];
 
-			if (IndexDateTime >= NextSessionStart)
+			if (IndexDateTime >= r_NextSessionStart)
 			{
 				sc.CalculateOHLCAverages(OutputIndex);
 
@@ -1765,12 +1765,12 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 				sc.DateTimeOut[OutputIndex] = sc.BaseDateTimeIn[InputBarIndex];
 
 				Subgraph_Open[OutputIndex] = OpenInputData[InputBarIndex];
-				Subgraph_High[OutputIndex] = static_cast<float>(sc.RoundToTickSize(CloseInputData[InputBarIndex], r_CurrentBoxSize));//round off to the nearest box size
-				Subgraph_Low[OutputIndex] = static_cast<float>(sc.RoundToTickSize(CloseInputData[InputBarIndex], r_CurrentBoxSize));//round off to the nearest box size
+				Subgraph_High[OutputIndex] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(static_cast<double>(CloseInputData[InputBarIndex]), r_CurrentBoxSize));//round off to the nearest box size
+				Subgraph_Low[OutputIndex] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(static_cast<double>(CloseInputData[InputBarIndex]), r_CurrentBoxSize));//round off to the nearest box size
 				Subgraph_Last[OutputIndex] = CloseInputData[InputBarIndex];
 				Subgraph_TrueLast[OutputIndex] = CloseInputData[InputBarIndex];
 
-				NextSessionStart = SCDateTime(sc.GetTradingDayStartDateTimeOfBar(IndexDateTime)) + SCDateTime::DAYS(1);
+				r_NextSessionStart = SCDateTime(sc.GetTradingDayStartDateTimeOfBar(IndexDateTime)) + SCDateTime::DAYS(1);
 			}
 		}
 
@@ -1783,7 +1783,7 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 
 			for (int SubgraphIndex = 0; SubgraphIndex < ArrayCount; ++SubgraphIndex)
 			{
-				sc.GetPersistentFloat(SubgraphIndex + PersistentPriorOutDataBaseKey) = sc.Subgraph[SubgraphIndex][OutputIndex];
+				sc.GetPersistentDouble(SubgraphIndex + PersistentPriorOutDataBaseKey) = sc.Subgraph[SubgraphIndex][OutputIndex];
 			}
 		}
 
@@ -1809,9 +1809,9 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 			UseHighFirst = true;
 		else if(OpenToHighLow == -1)
 			UseHighFirst = false;
-		else if (sc.FormattedEvaluate(OpenInputData[InputBarIndex] , sc.BaseGraphValueFormat, GREATER_OPERATOR, CloseInputData[InputBarIndex], sc.BaseGraphValueFormat))
+		else if (sc.FormattedEvaluateUsingDoubles(OpenInputData[InputBarIndex] , sc.BaseGraphValueFormat, GREATER_OPERATOR, CloseInputData[InputBarIndex], sc.BaseGraphValueFormat))
 			UseHighFirst = true;
-		else if (sc.FormattedEvaluate(OpenInputData[InputBarIndex] , sc.BaseGraphValueFormat, LESS_OPERATOR, CloseInputData[InputBarIndex], sc.BaseGraphValueFormat))
+		else if (sc.FormattedEvaluateUsingDoubles(OpenInputData[InputBarIndex] , sc.BaseGraphValueFormat, LESS_OPERATOR, CloseInputData[InputBarIndex], sc.BaseGraphValueFormat))
 			UseHighFirst = false;
 		else if (Subgraph_DirectionArray[OutputIndex] == 1) // Up Bar
 			UseHighFirst = true;
@@ -1824,15 +1824,15 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 			{
 				if ((UseHighFirst && PassNumber == 0 ) || (!UseHighFirst && PassNumber == 1))
 				{
-					if (sc.FormattedEvaluate(HighInputData[InputBarIndex], sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, Subgraph_High[OutputIndex] + r_CurrentBoxSize, sc.BaseGraphValueFormat))
+					if (sc.FormattedEvaluateUsingDoubles(HighInputData[InputBarIndex], sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, Subgraph_High[OutputIndex] + r_CurrentBoxSize, sc.BaseGraphValueFormat))
 					{
-						Subgraph_High[OutputIndex] = static_cast<float>(PointAndFigureAddBoxes(sc, HighInputData[InputBarIndex], r_CurrentBoxSize, 1, sc.TickSize));
+						Subgraph_High[OutputIndex] = static_cast<t_ChartArrayDataType>(PointAndFigureAddBoxes(sc, HighInputData[InputBarIndex], r_CurrentBoxSize, 1, sc.TickSize));
 					}
 				}
 
 				if ((PassNumber == 0) || (UseHighFirst && PassNumber == 1))
 				{
-					if (sc.FormattedEvaluate(LowInputData[InputBarIndex], sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, Subgraph_High[OutputIndex] - r_CurrentBoxSize * Input_ReversalSize.GetFloat(), sc.BaseGraphValueFormat))
+					if (sc.FormattedEvaluateUsingDoubles(LowInputData[InputBarIndex], sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, Subgraph_High[OutputIndex] - r_CurrentBoxSize * Input_ReversalSize.GetDouble(), sc.BaseGraphValueFormat))
 					{
 						Subgraph_Last[OutputIndex] = Subgraph_High[OutputIndex];
 
@@ -1840,11 +1840,11 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 
 						if (Input_AllowOneBoxReversals.GetYesNo() //If one box is allowed upon a reversal
 							//Column contains at least two boxes. One box would have a zero range. Two boxes has a range of r_CurrentBoxSize. 
-							|| sc.FormattedEvaluate((Subgraph_High[OutputIndex] - Subgraph_Low[OutputIndex]), sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, r_CurrentBoxSize, sc.BaseGraphValueFormat)
+							|| sc.FormattedEvaluateUsingDoubles((Subgraph_High[OutputIndex] - Subgraph_Low[OutputIndex]), sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, r_CurrentBoxSize, sc.BaseGraphValueFormat)
 							)
 						{
 							// Calculate the number of boxes for the column
-							Subgraph_NumberOfBoxes[OutputIndex] = static_cast<float>(sc.Round((Subgraph_High[OutputIndex] - Subgraph_Low[OutputIndex]) / r_CurrentBoxSize + 1));
+							Subgraph_NumberOfBoxes[OutputIndex] = static_cast<t_ChartArrayDataType>(sc.Round((Subgraph_High[OutputIndex] - Subgraph_Low[OutputIndex]) / r_CurrentBoxSize + 1));
 
 							sc.CalculateOHLCAverages(OutputIndex);
 
@@ -1855,13 +1855,13 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 							OutputIndex++;
 							sc.DateTimeOut[OutputIndex] = sc.BaseDateTimeIn[InputBarIndex];
 
-							Subgraph_High[OutputIndex] = Subgraph_High[OutputIndex - 1] - r_CurrentBoxSize;
+							Subgraph_High[OutputIndex] = static_cast<t_ChartArrayDataType>(Subgraph_High[OutputIndex - 1] - r_CurrentBoxSize);
 
 							SetOpen = true;
 						}
 
 						Subgraph_DirectionArray[OutputIndex] = -1;
-						Subgraph_Low[OutputIndex] = static_cast<float>(PointAndFigureAddBoxes(sc, LowInputData[InputBarIndex], r_CurrentBoxSize, -1, sc.TickSize));
+						Subgraph_Low[OutputIndex] = static_cast<t_ChartArrayDataType>(PointAndFigureAddBoxes(sc, LowInputData[InputBarIndex], r_CurrentBoxSize, -1, sc.TickSize));
 
 						if (SetOpen)
 							Subgraph_Open[OutputIndex] = Subgraph_Low[OutputIndex];
@@ -1877,25 +1877,25 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 			{
 				if ((!UseHighFirst && PassNumber == 0) || (UseHighFirst && PassNumber == 1))
 				{
-					if (sc.FormattedEvaluate(LowInputData[InputBarIndex] , sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, Subgraph_Low[OutputIndex] - r_CurrentBoxSize, sc.BaseGraphValueFormat))
+					if (sc.FormattedEvaluateUsingDoubles(LowInputData[InputBarIndex] , sc.BaseGraphValueFormat, LESS_EQUAL_OPERATOR, Subgraph_Low[OutputIndex] - r_CurrentBoxSize, sc.BaseGraphValueFormat))
 					{
-						Subgraph_Low[OutputIndex] = static_cast<float>(PointAndFigureAddBoxes(sc, LowInputData[InputBarIndex], r_CurrentBoxSize, -1, sc.TickSize));
+						Subgraph_Low[OutputIndex] = static_cast<t_ChartArrayDataType>(PointAndFigureAddBoxes(sc, LowInputData[InputBarIndex], r_CurrentBoxSize, -1, sc.TickSize));
 					}
 				}
 
 				if (PassNumber == 0 || (!UseHighFirst && PassNumber == 1))
 				{
-					if (sc.FormattedEvaluate(HighInputData[InputBarIndex] , sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, Subgraph_Low[OutputIndex] + r_CurrentBoxSize * Input_ReversalSize.GetFloat(), sc.BaseGraphValueFormat))
+					if (sc.FormattedEvaluateUsingDoubles(HighInputData[InputBarIndex] , sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, Subgraph_Low[OutputIndex] + r_CurrentBoxSize * Input_ReversalSize.GetDouble(), sc.BaseGraphValueFormat))
 					{
 						Subgraph_Last[OutputIndex] = Subgraph_Low[OutputIndex];
 
 						bool SetOpen = false;
 						if (Input_AllowOneBoxReversals.GetYesNo()
-							|| sc.FormattedEvaluate((Subgraph_High[OutputIndex] - Subgraph_Low[OutputIndex]), sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, r_CurrentBoxSize, sc.BaseGraphValueFormat)
+							|| sc.FormattedEvaluateUsingDoubles((Subgraph_High[OutputIndex] - Subgraph_Low[OutputIndex]), sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, r_CurrentBoxSize, sc.BaseGraphValueFormat)
 							)
 						{
 							// Calculate the number of boxes for the column
-							Subgraph_NumberOfBoxes[OutputIndex] = static_cast<float>(sc.Round((Subgraph_High[OutputIndex] - Subgraph_Low[OutputIndex]) / r_CurrentBoxSize + 1));
+							Subgraph_NumberOfBoxes[OutputIndex] = static_cast<t_ChartArrayDataType>(sc.Round((Subgraph_High[OutputIndex] - Subgraph_Low[OutputIndex]) / r_CurrentBoxSize + 1));
 
 							sc.CalculateOHLCAverages(OutputIndex);
 
@@ -1906,13 +1906,13 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 							OutputIndex++;
 							sc.DateTimeOut[OutputIndex] = sc.BaseDateTimeIn[InputBarIndex];
 	
-							Subgraph_Low[OutputIndex] = Subgraph_Low[OutputIndex - 1] + r_CurrentBoxSize;
+							Subgraph_Low[OutputIndex] = static_cast<t_ChartArrayDataType>(Subgraph_Low[OutputIndex - 1] + r_CurrentBoxSize);
 
 							SetOpen = true;
 						}
 
 						Subgraph_DirectionArray[OutputIndex] = 1;
-						Subgraph_High[OutputIndex] = static_cast<float>(PointAndFigureAddBoxes(sc, HighInputData[InputBarIndex], r_CurrentBoxSize, 1, sc.TickSize));
+						Subgraph_High[OutputIndex] = static_cast<t_ChartArrayDataType>(PointAndFigureAddBoxes(sc, HighInputData[InputBarIndex], r_CurrentBoxSize, 1, sc.TickSize));
 
 						if (SetOpen)
 							Subgraph_Open[OutputIndex] = Subgraph_High[OutputIndex];
@@ -1928,13 +1928,13 @@ SCSFExport scsf_PointAndFigureChart(SCStudyInterfaceRef sc)
 		Subgraph_TrueLast[OutputIndex] = CloseInputData[InputBarIndex];
 		Subgraph_Last[OutputIndex] = CloseInputData[InputBarIndex];
 		sc.CalculateOHLCAverages(OutputIndex);
-		Subgraph_NumberOfBoxes[OutputIndex] = static_cast<float>(sc.Round((Subgraph_High[OutputIndex] - Subgraph_Low[OutputIndex]) / r_CurrentBoxSize + 1));
+		Subgraph_NumberOfBoxes[OutputIndex] = static_cast<t_ChartArrayDataType>(sc.Round((Subgraph_High[OutputIndex] - Subgraph_Low[OutputIndex]) / r_CurrentBoxSize + 1));
 
 		// Add in volume and open interest
 		Subgraph_Volume[OutputIndex] += sc.Volume[InputBarIndex];
 		Subgraph_NumTrades[OutputIndex] += sc.OpenInterest[InputBarIndex];
-		float BidAskDiffHigh = 0;
-		float BidAskDiffLow = 0;
+		t_ChartArrayDataType BidAskDiffHigh = 0;
+		t_ChartArrayDataType BidAskDiffLow = 0;
 		if (sc.BaseDataIn.GetArraySize() >= SC_ASKBID_DIFF_LOW+1)
 		{
 			BidAskDiffHigh = Subgraph_AskVol[OutputIndex] - Subgraph_BidVol[OutputIndex] + sc.BaseDataIn[SC_ASKBID_DIFF_HIGH][InputBarIndex];
@@ -2072,7 +2072,7 @@ SCSFExport scsf_StudyOverlayOHLC(SCStudyInterfaceRef sc)
 	int StudyID = Input_ChartStudySubgraphReference.GetStudyID();
 	int StudySubgraphNumber = Input_ChartStudySubgraphReference.GetSubgraphIndex();
 
-	float MultiplierVal = Input_Multiplier.GetFloat();
+	t_ChartArrayDataType MultiplierVal = Input_Multiplier.GetFloat();
 	if (MultiplierVal == 0.0f)
 		MultiplierVal = 1.0f;
 
@@ -2084,10 +2084,10 @@ SCSFExport scsf_StudyOverlayOHLC(SCStudyInterfaceRef sc)
 	SCGraphData ReferenceArrays;
 	sc.GetStudyArraysFromChartUsingID(ChartNumber, StudyID, ReferenceArrays);
 
-	c_ArrayWrapper<float>* p_ReferenceOpen = nullptr;
-	c_ArrayWrapper<float>* p_ReferenceHigh = nullptr;
-	c_ArrayWrapper<float>* p_ReferenceLow = nullptr;
-	c_ArrayWrapper<float>* p_ReferenceClose = nullptr;
+	c_ArrayWrapper<t_ChartArrayDataType>* p_ReferenceOpen = nullptr;
+	c_ArrayWrapper<t_ChartArrayDataType>* p_ReferenceHigh = nullptr;
+	c_ArrayWrapper<t_ChartArrayDataType>* p_ReferenceLow = nullptr;
+	c_ArrayWrapper<t_ChartArrayDataType>* p_ReferenceClose = nullptr;
 
 	if (Input_UseStandardOHLCSubgraphsFromSourceStudy.GetYesNo())
 	{
@@ -2146,7 +2146,7 @@ SCSFExport scsf_StudyOverlayOHLC(SCStudyInterfaceRef sc)
 	int RefDataStartIndex = sc.GetStudyDataStartIndexFromChartUsingID(ChartNumber, StudyID);
 
 	sc.DataStartIndex = 
-		sc.GetContainingIndexForSCDateTime(sc.ChartNumber, ReferenceChartDateTimeArray[RefDataStartIndex].GetAsDouble());
+		sc.GetContainingIndexForSCDateTime(sc.ChartNumber, ReferenceChartDateTimeArray[RefDataStartIndex]);
 
 	int ArraySize = sc.BaseDateTimeIn.GetArraySize();
 	int RefArraySize = ReferenceChartDateTimeArray.GetArraySize();
@@ -2155,7 +2155,7 @@ SCSFExport scsf_StudyOverlayOHLC(SCStudyInterfaceRef sc)
 	int StudyStartIndex = max(sc.DataStartIndex, sc.UpdateStartIndex - 1);
 
 	// Find the appropriate reference index
-	RefIndex = sc.GetContainingIndexForSCDateTime(ChartNumber, sc.BaseDateTimeIn[StudyStartIndex].GetAsDouble());
+	RefIndex = sc.GetContainingIndexForSCDateTime(ChartNumber, sc.BaseDateTimeIn[StudyStartIndex]);
 
 	// If no exact match is found, IndexForDateTime returns index right before the specified date and time
 	if (sc.BaseDateTimeIn[StudyStartIndex] > ReferenceChartDateTimeArray[RefIndex])
@@ -2168,10 +2168,10 @@ SCSFExport scsf_StudyOverlayOHLC(SCStudyInterfaceRef sc)
 
 	int StartingPoint = StudyStartIndex; // for CalculateAverages afterwards
 
-	float OpenVal = (*p_ReferenceOpen)[RefIndex];
-	float HighVal = (*p_ReferenceHigh)[RefIndex];
-	float LowVal = (*p_ReferenceLow)[RefIndex];
-	float CloseVal = (*p_ReferenceClose)[RefIndex];
+	t_ChartArrayDataType OpenVal = (*p_ReferenceOpen)[RefIndex];
+	t_ChartArrayDataType HighVal = (*p_ReferenceHigh)[RefIndex];
+	t_ChartArrayDataType LowVal = (*p_ReferenceLow)[RefIndex];
+	t_ChartArrayDataType CloseVal = (*p_ReferenceClose)[RefIndex];
 
 	for (int OutputArrayIndex = StudyStartIndex; OutputArrayIndex < ArraySize; OutputArrayIndex++)
 	{
@@ -2393,7 +2393,6 @@ SCSFExport scsf_StarcBands(SCStudyInterfaceRef sc)
 	Subgraph_BottomBand[sc.Index] = Subgraph_KeltnerAverage[sc.Index] - (Subgraph_Temp4[sc.Index] * Input_BottomBandMult.GetFloat());
 }
 
-
 /*==========================================================================*/
 SCSFExport scsf_BarTimeDuration(SCStudyInterfaceRef sc)
 {
@@ -2436,6 +2435,7 @@ SCSFExport scsf_BarTimeDuration(SCStudyInterfaceRef sc)
 	}
 
 	SCDateTime BarEndDateTime;
+
 	if (Input_UseActualBarEndingDateTime.GetYesNo())
 		BarEndDateTime = sc.BaseDataEndDateTime[sc.Index];
 	else
@@ -2444,7 +2444,7 @@ SCSFExport scsf_BarTimeDuration(SCStudyInterfaceRef sc)
 	SCDateTime BarBeginDateTime = sc.BaseDateTimeIn[sc.Index];
 	const SCDateTime TotalTime = BarEndDateTime - BarBeginDateTime + SCDateTime::MICROSECONDS(1);
 
-#ifdef _DEBUG
+#if 0//def _DEBUG
 	if (sc.Index >= (sc.ArraySize - 20))
 	{
 		sc.AddMessageToLog(sc.TimeToString(TotalTime), 0);
@@ -2452,7 +2452,7 @@ SCSFExport scsf_BarTimeDuration(SCStudyInterfaceRef sc)
 	}
 #endif
 
-	Subgraph_TimeDiff[sc.Index] = static_cast<float>(TotalTime.GetAsDouble());
+	Subgraph_TimeDiff[sc.Index] = static_cast<t_ChartArrayDataType>(TotalTime.GetAsDouble());
 
 	if (Subgraph_TimeDiff[sc.Index] < 0)
 		Subgraph_TimeDiff[sc.Index] = 0;
@@ -2462,7 +2462,7 @@ SCSFExport scsf_BarTimeDuration(SCStudyInterfaceRef sc)
 		SCDateTime MaxTime(0,Input_MaxDuration.GetTime());
 
 		if (Subgraph_TimeDiff[sc.Index]  > MaxTime.GetAsDouble())
-			Subgraph_TimeDiff[sc.Index] = static_cast<float>(MaxTime.GetAsDouble());
+			Subgraph_TimeDiff[sc.Index] = static_cast<t_ChartArrayDataType>(MaxTime.GetAsDouble());
 	}
 }
 
@@ -2508,19 +2508,19 @@ SCSFExport scsf_ReferenceDataFromAnotherChart(SCStudyInterfaceRef sc)
 	// Get the index in the specified chart that is 
 	// nearest to current index.
 	int RefChartIndex = sc.GetNearestMatchForDateTimeIndex(Input_ChartStudyInput.GetChartNumber(), sc.Index);
-	float NearestRefChartHigh = HighArray[RefChartIndex];
+	t_ChartArrayDataType NearestRefChartHigh = HighArray[RefChartIndex];
 
 	// Get the index in the specified chart that contains
 	// the DateTime of the bar at the current index.
 	RefChartIndex = sc.GetContainingIndexForDateTimeIndex(Input_ChartStudyInput.GetChartNumber(), sc.Index);
-	float ContainingRefChartHigh = HighArray[RefChartIndex];
+	t_ChartArrayDataType ContainingRefChartHigh = HighArray[RefChartIndex];
 
 	// Get the index in the specified chart that exactly
 	// matches the DateTime of the current index.
 	RefChartIndex = sc.GetExactMatchForSCDateTime(Input_ChartStudyInput.GetChartNumber(), sc.BaseDateTimeIn[sc.Index]);
 	if(RefChartIndex != -1)
 	{
-		float ExactMatchRefChartHigh = HighArray[RefChartIndex];
+		t_ChartArrayDataType ExactMatchRefChartHigh = HighArray[RefChartIndex];
 	}
 	
 	
@@ -2549,19 +2549,19 @@ SCSFExport scsf_ReferenceDataFromAnotherChart(SCStudyInterfaceRef sc)
 	// Get the index in the specified chart that is nearest
 	// to current index.
 	RefChartIndex = sc.GetNearestMatchForDateTimeIndex(Input_ChartStudyInput.GetChartNumber(), sc.Index);
-	float NearestSubgraphValue = SubgraphArray[RefChartIndex];
+	t_ChartArrayDataType NearestSubgraphValue = SubgraphArray[RefChartIndex];
 
 	// Get the index in the specified chart that contains 
 	// the DateTime of the bar at the current index.
 	RefChartIndex = sc.GetContainingIndexForDateTimeIndex(Input_ChartStudyInput.GetChartNumber(), sc.Index);
-	float ContainingSubgraphValue = SubgraphArray[RefChartIndex];
+	t_ChartArrayDataType ContainingSubgraphValue = SubgraphArray[RefChartIndex];
 
 	// Get the index in the specified chart that exactly
 	// matches the DateTime of the current index.
 	RefChartIndex = sc.GetExactMatchForSCDateTime(Input_ChartStudyInput.GetChartNumber(), sc.BaseDateTimeIn[sc.Index]);
 	if(RefChartIndex != -1)//-1 means that there was not an exact match and therefore we do not have a valid index to work with
 	{
-		float ExactMatchSubgraphValue = SubgraphArray[RefChartIndex];
+		t_ChartArrayDataType ExactMatchSubgraphValue = SubgraphArray[RefChartIndex];
 	}
 }
 
@@ -2606,7 +2606,7 @@ SCSFExport scsf_ReferenceStudyData(SCStudyInterfaceRef sc)
 	// at sc.Index. For example, this could be
 	// a moving average value if the study we got in
 	// the prior step is a moving average.
-	float RefStudyCurrentValue = Study1Array[sc.Index];
+	t_ChartArrayDataType RefStudyCurrentValue = Study1Array[sc.Index];
 
 	// Here we will add 10 to this value and compute 
 	// an average of it. Since the moving average
@@ -2818,7 +2818,7 @@ SCSFExport scsf_StudySubgraphAddition(SCStudyInterfaceRef sc)
 	for (int Index = CalculationStartIndex; Index < sc.ArraySize; Index++)
 	{
 
-		float BasedOnStudySubgraphValue = sc.BaseData[Input_Data.GetInputDataIndex()][Index];
+		t_ChartArrayDataType BasedOnStudySubgraphValue = sc.BaseData[Input_Data.GetInputDataIndex()][Index];
 
 		if (Input_AddToZeroValuesInBasedOnStudy.GetYesNo() == 0 && BasedOnStudySubgraphValue == 0.0)
 		{
@@ -2882,7 +2882,7 @@ SCSFExport scsf_StudySubgraphSubtraction(SCStudyInterfaceRef sc)
 	for (int Index = CalculationStartIndex; Index < sc.ArraySize; Index++)
 	{
 
-		float BasedOnStudySubgraphValue = sc.BaseData[Input_Data.GetInputDataIndex()][Index];
+		t_ChartArrayDataType BasedOnStudySubgraphValue = sc.BaseData[Input_Data.GetInputDataIndex()][Index];
 
 		if (Input_SubtractFromZeroValuesInBasedOnStudy.GetYesNo() == 0 && BasedOnStudySubgraphValue == 0.0)
 		{
@@ -2946,8 +2946,8 @@ SCSFExport scsf_StudySubgraphStandardDeviation(SCStudyInterfaceRef sc)
 
 		sc.StdDeviation(sc.BaseData[Input_Data.GetInputDataIndex()], Array_StdDev, Index, Input_StdDevLength.GetInt());
 
-		float Value = sc.BaseData[Input_Data.GetInputDataIndex()][Index];
-		float ChannelSize = Input_StdDevMultiplier.GetFloat() * Array_StdDev[Index];
+		t_ChartArrayDataType Value = sc.BaseData[Input_Data.GetInputDataIndex()][Index];
+		t_ChartArrayDataType ChannelSize = Input_StdDevMultiplier.GetFloat() * Array_StdDev[Index];
 
 		Subgraph_StdDevTop[Index] = Value + ChannelSize;
 		Subgraph_StdDevBottom[Index] = Value - ChannelSize;
@@ -3000,7 +3000,7 @@ SCSFExport scsf_VolumeAtPriceArrayTest(SCStudyInterfaceRef sc)
 
 
 	// Get the sum of the volumes from all of the prices at this bar
-	unsigned int TotalVolume = 0;
+	double TotalVolume = 0;
 	
 	const s_VolumeAtPriceV2 *p_VolumeAtPrice= nullptr;
 	int VAPSizeAtBarIndex = sc.VolumeAtPriceForBars->GetSizeAtBarIndex(sc.Index);
@@ -3009,18 +3009,18 @@ SCSFExport scsf_VolumeAtPriceArrayTest(SCStudyInterfaceRef sc)
 		if (!sc.VolumeAtPriceForBars->GetVAPElementAtIndex(sc.Index, VAPIndex, &p_VolumeAtPrice))
 			break;
 
-		TotalVolume += p_VolumeAtPrice->Volume;
+		TotalVolume += p_VolumeAtPrice->GetVolume();
 
 		//Calculate the price.  This requires multiplying p_VolumeAtPrice->PriceInTicks by the tick size
-		float Price = p_VolumeAtPrice->PriceInTicks * sc.TickSize;
+		double Price = p_VolumeAtPrice->PriceInTicks * sc.TickSize;
 
 		//Other members available:
-		unsigned int AskVolume = p_VolumeAtPrice->AskVolume;
-		unsigned int BidVolume = p_VolumeAtPrice->BidVolume;
+		double AskVolume = p_VolumeAtPrice->GetAskVolume();
+		double BidVolume = p_VolumeAtPrice->GetBidVolume();
 		unsigned int NumberOfTrades = p_VolumeAtPrice->NumberOfTrades;
 	}
 
-	Subgraph_VolumeAtPriceVolume[sc.Index] = static_cast<float>(TotalVolume);
+	Subgraph_VolumeAtPriceVolume[sc.Index] = static_cast<t_ChartArrayDataType>(TotalVolume);
 
 
 	// Get the sum of the volumes from all of the prices at this bar by using sc.VolumeAtPriceForBars->GetVAPElementAtIndex()
@@ -3033,11 +3033,11 @@ SCSFExport scsf_VolumeAtPriceArrayTest(SCStudyInterfaceRef sc)
 
 			//verify the pointer is not a null, otherwise an exception will occur
 			if (p_VolumeAtPriceAtIndex)
-				TotalVolume += p_VolumeAtPriceAtIndex->Volume;
+				TotalVolume += p_VolumeAtPriceAtIndex->GetVolume();
 		
 	}
 
-	Subgraph_VolumeAtPriceVolume[sc.Index] = static_cast<float>(TotalVolume);
+	Subgraph_VolumeAtPriceVolume[sc.Index] = static_cast<t_ChartArrayDataType>(TotalVolume);
 
 }
 
@@ -3243,9 +3243,9 @@ SCSFExport scsf_RockwellTrading(SCStudyInterfaceRef sc)
 		if(DailyRangeAverageData.GetArraySize() == 0)
 			return;
 
-		float PriorDayDailyRangeAverage = DailyRangeAverageData[DailyRangeAverageData.GetArraySize()-2]; // Get the prior day's daily range average
-		float CurrentStopLoss = static_cast<float>(sc.RoundToTickSize(PriorDayDailyRangeAverage*Input_StopLossMultiplier.GetFloat(),sc.TickSize));
-		float CurrentProfitTarget = static_cast<float>(sc.RoundToTickSize(PriorDayDailyRangeAverage*Input_ProfitTargetMultiplier.GetFloat(),sc.TickSize));
+		t_ChartArrayDataType PriorDayDailyRangeAverage = DailyRangeAverageData[DailyRangeAverageData.GetArraySize()-2]; // Get the prior day's daily range average
+		t_ChartArrayDataType CurrentStopLoss = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(PriorDayDailyRangeAverage*Input_StopLossMultiplier.GetFloat(),sc.TickSize));
+		t_ChartArrayDataType CurrentProfitTarget = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(PriorDayDailyRangeAverage*Input_ProfitTargetMultiplier.GetFloat(),sc.TickSize));
 
 
 
@@ -3255,7 +3255,7 @@ SCSFExport scsf_RockwellTrading(SCStudyInterfaceRef sc)
 		Tool_DailyRangeAverage.ChartNumber = sc.ChartNumber;
 		Tool_DailyRangeAverage.DrawingType = DRAWING_TEXT;
 		Tool_DailyRangeAverage.LineNumber = 72342;
-		Tool_DailyRangeAverage.BeginDateTime = 5;
+		Tool_DailyRangeAverage.BeginDateTime = SCDateTime::DAYS(5);
 		Tool_DailyRangeAverage.BeginValue = 95;
 		Tool_DailyRangeAverage.UseRelativeVerticalValues= true;
 		Tool_DailyRangeAverage.Region = sc.GraphRegion;
@@ -3279,7 +3279,7 @@ SCSFExport scsf_RockwellTrading(SCStudyInterfaceRef sc)
 			Tool_StopLoss.ChartNumber = sc.ChartNumber;
 			Tool_StopLoss.DrawingType = DRAWING_TEXT;
 			Tool_StopLoss.LineNumber = 72343;
-			Tool_StopLoss.BeginDateTime = 5;
+			Tool_StopLoss.BeginDateTime = SCDateTime::DAYS(5);
 			Tool_StopLoss.BeginValue = 90;
 			Tool_StopLoss.UseRelativeVerticalValues= true;
 			Tool_StopLoss.Region = sc.GraphRegion;
@@ -3306,7 +3306,7 @@ SCSFExport scsf_RockwellTrading(SCStudyInterfaceRef sc)
 			Tool_ProfitTarget.ChartNumber = sc.ChartNumber;
 			Tool_ProfitTarget.DrawingType = DRAWING_TEXT;
 			Tool_ProfitTarget.LineNumber = 72344;
-			Tool_ProfitTarget.BeginDateTime = 5;
+			Tool_ProfitTarget.BeginDateTime = SCDateTime::DAYS(5);
 			Tool_ProfitTarget.BeginValue = 85;
 			Tool_ProfitTarget.UseRelativeVerticalValues= true;
 			Tool_ProfitTarget.Region = sc.GraphRegion;
@@ -3535,7 +3535,7 @@ SCSFExport scsf_DailyOHLC(SCStudyInterfaceRef sc)
 		sc.Subgraph[Index].DrawZeros = Input_DrawZeros.GetYesNo();
 	
 
-	float Open = 0.0f, High = 0.0f, Low = 0.0f, Close = 0.0f, Volume = 0.0f;
+	t_ChartArrayDataType Open = 0.0f, High = 0.0f, Low = 0.0f, Close = 0.0f, Volume = 0.0f;
 
 	int IsValid = 1;
 
@@ -3548,7 +3548,7 @@ SCSFExport scsf_DailyOHLC(SCStudyInterfaceRef sc)
 		sc.GetChartDateTimeArray(InDailyChartNumber, DailyChartDateTimes);
 	}
 	
-	float HighestHigh = -FLT_MAX, LowestLow = FLT_MAX;
+	t_ChartArrayDataType HighestHigh = -MAX_CHART_DATA_VALUE, LowestLow = MAX_CHART_DATA_VALUE;
 	
 	int StartIndex = sc.UpdateStartIndex;
 
@@ -3583,7 +3583,7 @@ SCSFExport scsf_DailyOHLC(SCStudyInterfaceRef sc)
 
 		SCDateTime BarDateTime = sc.BaseDateTimeIn[Index];
 		
-		SCDateTimeMS CurrentBarTradingDayDate = sc.GetTradingDayDate(sc.BaseDateTimeIn[Index]);
+		SCDateTimeMS CurrentBarTradingDayDate = SCDateTime::DAYS(sc.GetTradingDayDate(sc.BaseDateTimeIn[Index]));
 
 		if (InIncludeFridayEveningSessionWithSundayEveningSession
 			&& CurrentBarTradingDayDate.IsSaturday())
@@ -3618,8 +3618,8 @@ SCSFExport scsf_DailyOHLC(SCStudyInterfaceRef sc)
 					InUseSundayData
 				);
 			
-			HighestHigh = -FLT_MAX;
-			LowestLow = FLT_MAX;
+			HighestHigh = -MAX_CHART_DATA_VALUE;
+			LowestLow = MAX_CHART_DATA_VALUE;
 		}
 		
 		if (!IsValid)
@@ -3654,11 +3654,11 @@ SCSFExport scsf_DailyOHLC(SCStudyInterfaceRef sc)
 		}
 
 
-		float SubgraphOpen = Open;
-		float SubgraphHigh = High;
-		float SubgraphLow = Low;
-		float SubgraphClose = Close;
-		float SubgraphVolume = Volume;
+		t_ChartArrayDataType SubgraphOpen = Open;
+		t_ChartArrayDataType SubgraphHigh = High;
+		t_ChartArrayDataType SubgraphLow = Low;
+		t_ChartArrayDataType SubgraphClose = Close;
+		t_ChartArrayDataType SubgraphVolume = Volume;
 
 		if (Input_UseDaySessionOnly.GetYesNo() 
 			&& Input_UsePreviousValuesUntilNewDaySession.GetYesNo()
@@ -3674,10 +3674,10 @@ SCSFExport scsf_DailyOHLC(SCStudyInterfaceRef sc)
 
 		if (InRoundToTickSize)
 		{
-			SubgraphOpen = static_cast<float>(sc.RoundToTickSize(SubgraphOpen, sc.TickSize));
-			SubgraphHigh = static_cast<float>(sc.RoundToTickSize(SubgraphHigh, sc.TickSize));
-			SubgraphLow = static_cast<float>(sc.RoundToTickSize(SubgraphLow, sc.TickSize));
-			SubgraphClose = static_cast<float>(sc.RoundToTickSize(SubgraphClose, sc.TickSize));
+			SubgraphOpen = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(SubgraphOpen, sc.TickSize));
+			SubgraphHigh = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(SubgraphHigh, sc.TickSize));
+			SubgraphLow = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(SubgraphLow, sc.TickSize));
+			SubgraphClose = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(SubgraphClose, sc.TickSize));
 		}
 
 
@@ -3791,15 +3791,15 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 	int DisplayPriceLabels = Input_DisplayHighLowPriceLabels.GetYesNo();
 	int InDrawExtensionLines = Input_DrawExtensionLines.GetYesNo();
 
-	float Open = 0.0f, High = 0.0f, Low = 0.0f, Close = 0.0f, Volume = 0.0f;
+	t_ChartArrayDataType Open = 0.0f, High = 0.0f, Low = 0.0f, Close = 0.0f, Volume = 0.0f;
 	int IntradayChartDate = 0;
 	int IsValid = 1;
 
 
-	int& IndexOfMostRecentHigh = sc.GetPersistentInt(1);
-	int& IndexOfMostRecentLow = sc.GetPersistentInt(2);
-	int& LineNumberOfMostRecentHighValue = sc.GetPersistentInt(3);
-	int& LineNumberOfMostRecentLowValue = sc.GetPersistentInt(4);
+	int& r_IndexOfMostRecentHigh = sc.GetPersistentInt(1);
+	int& r_IndexOfMostRecentLow = sc.GetPersistentInt(2);
+	int& r_LineNumberOfMostRecentHighValue = sc.GetPersistentInt(3);
+	int& r_LineNumberOfMostRecentLowValue = sc.GetPersistentInt(4);
 
 	// we get chart data only once for speed
 	SCGraphData DailyChartData;
@@ -3813,10 +3813,10 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 
 	if (sc.IsFullRecalculation)
 	{
-		IndexOfMostRecentHigh = -1;
-		IndexOfMostRecentLow =  -1;
-		LineNumberOfMostRecentHighValue = 0;
-		LineNumberOfMostRecentLowValue = 0;
+		r_IndexOfMostRecentHigh = -1;
+		r_IndexOfMostRecentLow =  -1;
+		r_LineNumberOfMostRecentHighValue = 0;
+		r_LineNumberOfMostRecentLowValue = 0;
 	}
 
 
@@ -3833,12 +3833,12 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 		if (IntradayChartDate != sc.GetTradingDayDate(sc.BaseDateTimeIn[Index]))
 		{
 			// A new day has been entered, existing text drawings and extension lines need to remain. So remove the reference to those.
-			if (IndexOfMostRecentHigh < Index || IndexOfMostRecentLow < Index)
+			if (r_IndexOfMostRecentHigh < Index || r_IndexOfMostRecentLow < Index)
 			{
-				IndexOfMostRecentHigh = -1;
-				IndexOfMostRecentLow = -1;
-				LineNumberOfMostRecentHighValue = 0;
-				LineNumberOfMostRecentLowValue = 0;
+				r_IndexOfMostRecentHigh = -1;
+				r_IndexOfMostRecentLow = -1;
+				r_LineNumberOfMostRecentHighValue = 0;
+				r_LineNumberOfMostRecentLowValue = 0;
 			}
 
 			IntradayChartDate = sc.GetTradingDayDate(sc.BaseDateTimeIn[Index]);
@@ -3846,7 +3846,7 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 			IsValid = 
 				CalculateDailyOHLC(
 				sc,
-				IntradayChartDate,
+				SCDateTime::DAYS(IntradayChartDate),
 				0,
 				InNumberOfDaysToCalculate,
 				InUseSaturdayData,
@@ -3870,12 +3870,12 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 			continue;
 
 
-		if(sc.FormattedEvaluate(Open,sc.BaseGraphValueFormat,EQUAL_OPERATOR,sc.Open[Index], sc.BaseGraphValueFormat))
+		if(sc.FormattedEvaluateUsingDoubles(Open,sc.BaseGraphValueFormat,EQUAL_OPERATOR,sc.Open[Index], sc.BaseGraphValueFormat))
 			sc.Subgraph[SC_OPEN][Index] = Open;
 		else
 			sc.Subgraph[SC_OPEN][Index] = 0.0;
 
-		if(sc.FormattedEvaluate(High,sc.BaseGraphValueFormat,EQUAL_OPERATOR,sc.High[Index], sc.BaseGraphValueFormat))
+		if(sc.FormattedEvaluateUsingDoubles(High,sc.BaseGraphValueFormat,EQUAL_OPERATOR,sc.High[Index], sc.BaseGraphValueFormat))
 		{
 			sc.Subgraph[SC_HIGH][Index] = High;
 			
@@ -3887,8 +3887,8 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 				Tool.DrawingType = DRAWING_TEXT;
 				Tool.Region		 = sc.GraphRegion;
 
-				if (LineNumberOfMostRecentHighValue != 0)
-					Tool.LineNumber  = LineNumberOfMostRecentHighValue;
+				if (r_LineNumberOfMostRecentHighValue != 0)
+					Tool.LineNumber  = r_LineNumberOfMostRecentHighValue;
 
 				Tool.BeginIndex  = Index;
 				Tool.BeginValue	 = High;
@@ -3902,13 +3902,13 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 
 				sc.UseTool(Tool);
 
-				LineNumberOfMostRecentHighValue = Tool.LineNumber;
+				r_LineNumberOfMostRecentHighValue = Tool.LineNumber;
 			}
 
 			if (InDrawExtensionLines)
 			{
-				if (IndexOfMostRecentHigh != -1)//First delete the existing line
-					sc.DeleteLineUntilFutureIntersection(IndexOfMostRecentHigh, 1);
+				if (r_IndexOfMostRecentHigh != -1)//First delete the existing line
+					sc.DeleteLineUntilFutureIntersection(r_IndexOfMostRecentHigh, 1);
 
 				sc.AddLineUntilFutureIntersection
 					( Index
@@ -3923,13 +3923,13 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 					);
 			}
 
-			IndexOfMostRecentHigh = Index;
+			r_IndexOfMostRecentHigh = Index;
 		}
 		else
 			sc.Subgraph[SC_HIGH][Index] = 0.0;
 
 
-		if(sc.FormattedEvaluate(Low,sc.BaseGraphValueFormat,EQUAL_OPERATOR,sc.Low[Index], sc.BaseGraphValueFormat))
+		if(sc.FormattedEvaluateUsingDoubles(Low,sc.BaseGraphValueFormat,EQUAL_OPERATOR,sc.Low[Index], sc.BaseGraphValueFormat))
 		{
 			sc.Subgraph[SC_LOW][Index] = Low;
 
@@ -3940,8 +3940,8 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 				Tool.DrawingType = DRAWING_TEXT;
 				Tool.Region		 = sc.GraphRegion;
 
-				if (LineNumberOfMostRecentLowValue != 0)
-					Tool.LineNumber  = LineNumberOfMostRecentLowValue;
+				if (r_LineNumberOfMostRecentLowValue != 0)
+					Tool.LineNumber  = r_LineNumberOfMostRecentLowValue;
 
 				Tool.BeginIndex  = Index;
 				Tool.BeginValue	 = Low;
@@ -3955,13 +3955,13 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 
 				sc.UseTool(Tool);
 
-				LineNumberOfMostRecentLowValue = Tool.LineNumber;
+				r_LineNumberOfMostRecentLowValue = Tool.LineNumber;
 			}
 
 			if (InDrawExtensionLines)
 			{
-				if (IndexOfMostRecentLow != -1)//First delete the existing line
-					sc.DeleteLineUntilFutureIntersection(IndexOfMostRecentLow, 2);
+				if (r_IndexOfMostRecentLow != -1)//First delete the existing line
+					sc.DeleteLineUntilFutureIntersection(r_IndexOfMostRecentLow, 2);
 
 				sc.AddLineUntilFutureIntersection
 					( Index
@@ -3976,13 +3976,13 @@ SCSFExport scsf_DailyOHLCSinglePoint(SCStudyInterfaceRef sc)
 					);
 			}
 
-			IndexOfMostRecentLow = Index;
+			r_IndexOfMostRecentLow = Index;
 		}
 		else
 			sc.Subgraph[SC_LOW][Index] = 0.0;
 
 
-		if(sc.FormattedEvaluate(Close,sc.BaseGraphValueFormat,EQUAL_OPERATOR,sc.Close[Index], sc.BaseGraphValueFormat))
+		if(sc.FormattedEvaluateUsingDoubles(Close,sc.BaseGraphValueFormat,EQUAL_OPERATOR,sc.Close[Index], sc.BaseGraphValueFormat))
 			sc.Subgraph[SC_LAST][Index] = Close;
 		else
 			sc.Subgraph[SC_LAST][Index] = 0.0;
@@ -4254,10 +4254,10 @@ SCSFExport scsf_PivotPointsDaily(SCStudyInterfaceRef sc)
 		Input_ReferenceDailyChartForData .SetYesNo(!Input_ReferenceDailyChartForData .GetYesNo());
 	}
 
-	float fPivotPoint= 0, fPivotPointHigh = 0, fPivotPointLow = 0;
+	t_ChartArrayDataType fPivotPoint= 0, fPivotPointHigh = 0, fPivotPointLow = 0;
 
-	float fR0_5 = 0, fR1 = 0, fR1_5 = 0, fR2 = 0, fR2_5 = 0, fR3 = 0, fR3_5 = 0, fR4 = 0, fR4_5 = 0, fR5 = 0, fR6 = 0, fR7 = 0, fR8 = 0, fR9 = 0, fR10 = 0;
-	float fS0_5 = 0, fS1 = 0, fS1_5 = 0, fS2 = 0, fS2_5 = 0, fS3 = 0, fS3_5 = 0, fS4 = 0, fS4_5 = 0, fS5 = 0, fS6 = 0, fS7 = 0, fS8 = 0, fS9 = 0, fS10 = 0;
+	t_ChartArrayDataType fR0_5 = 0, fR1 = 0, fR1_5 = 0, fR2 = 0, fR2_5 = 0, fR3 = 0, fR3_5 = 0, fR4 = 0, fR4_5 = 0, fR5 = 0, fR6 = 0, fR7 = 0, fR8 = 0, fR9 = 0, fR10 = 0;
+	t_ChartArrayDataType fS0_5 = 0, fS1 = 0, fS1_5 = 0, fS2 = 0, fS2_5 = 0, fS3 = 0, fS3_5 = 0, fS4 = 0, fS4_5 = 0, fS5 = 0, fS6 = 0, fS7 = 0, fS8 = 0, fS9 = 0, fS10 = 0;
 	
 	int IntradayChartDate = 0;
 	int ValidPivotPoint = 1;
@@ -4348,40 +4348,40 @@ SCSFExport scsf_PivotPointsDaily(SCStudyInterfaceRef sc)
 		
 		if (Input_RoundToTickSize.GetYesNo() != 0)
 		{
-			Subgraph_R1[Index] = static_cast<float>(sc.RoundToTickSize(fR1, sc.TickSize));
-			Subgraph_R2[Index] = static_cast<float>(sc.RoundToTickSize(fR2, sc.TickSize));
-			Subgraph_S1[Index] = static_cast<float>(sc.RoundToTickSize(fS1, sc.TickSize));
-			Subgraph_S2[Index] = static_cast<float>(sc.RoundToTickSize(fS2, sc.TickSize));
+			Subgraph_R1[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR1, sc.TickSize));
+			Subgraph_R2[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR2, sc.TickSize));
+			Subgraph_S1[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS1, sc.TickSize));
+			Subgraph_S2[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS2, sc.TickSize));
 
-			Subgraph_R0_5[Index] = static_cast<float>(sc.RoundToTickSize(fR0_5, sc.TickSize));
-			Subgraph_R1_5[Index] = static_cast<float>(sc.RoundToTickSize(fR1_5, sc.TickSize));
-			Subgraph_R2_5[Index] = static_cast<float>(sc.RoundToTickSize(fR2_5, sc.TickSize));
-			Subgraph_R3[Index] = static_cast<float>(sc.RoundToTickSize(fR3, sc.TickSize));
-			Subgraph_S0_5[Index] = static_cast<float>(sc.RoundToTickSize(fS0_5, sc.TickSize));
-			Subgraph_S1_5[Index] = static_cast<float>(sc.RoundToTickSize(fS1_5, sc.TickSize));
-			Subgraph_S2_5[Index] = static_cast<float>(sc.RoundToTickSize(fS2_5, sc.TickSize));
-			Subgraph_S3[Index] = static_cast<float>(sc.RoundToTickSize(fS3, sc.TickSize));
-			Subgraph_PP[Index] = static_cast<float>(sc.RoundToTickSize(fPivotPoint, sc.TickSize));
-			Subgraph_PPHigh[Index] = static_cast<float>(sc.RoundToTickSize(fPivotPointHigh, sc.TickSize));
-			Subgraph_PPLow[Index] = static_cast<float>(sc.RoundToTickSize(fPivotPointLow, sc.TickSize));
-			Subgraph_R4[Index] = static_cast<float>(sc.RoundToTickSize(fR4, sc.TickSize));
-			Subgraph_R4_5[Index] = static_cast<float>(sc.RoundToTickSize(fR4_5, sc.TickSize));
-			Subgraph_S4[Index] = static_cast<float>(sc.RoundToTickSize(fS4, sc.TickSize));
-			Subgraph_S4_5[Index] = static_cast<float>(sc.RoundToTickSize(fS4_5, sc.TickSize));
-			Subgraph_R3_5[Index] = static_cast<float>(sc.RoundToTickSize(fR3_5, sc.TickSize));
-			Subgraph_S3_5[Index] = static_cast<float>(sc.RoundToTickSize(fS3_5, sc.TickSize));
-			Subgraph_R5[Index] = static_cast<float>(sc.RoundToTickSize(fR5, sc.TickSize));
-			Subgraph_S5[Index] = static_cast<float>(sc.RoundToTickSize(fS5, sc.TickSize));
-			Subgraph_R6[Index] = static_cast<float>(sc.RoundToTickSize(fR6, sc.TickSize));
-			Subgraph_S6[Index] = static_cast<float>(sc.RoundToTickSize(fS6, sc.TickSize));
-			Subgraph_R7[Index] = static_cast<float>(sc.RoundToTickSize(fR7, sc.TickSize));
-			Subgraph_S7[Index] = static_cast<float>(sc.RoundToTickSize(fS7, sc.TickSize));
-			Subgraph_R8[Index] = static_cast<float>(sc.RoundToTickSize(fR8, sc.TickSize));
-			Subgraph_S8[Index] = static_cast<float>(sc.RoundToTickSize(fS8, sc.TickSize));
-			Subgraph_R9[Index] = static_cast<float>(sc.RoundToTickSize(fR9, sc.TickSize));
-			Subgraph_S9[Index] = static_cast<float>(sc.RoundToTickSize(fS9, sc.TickSize));
-			Subgraph_R10[Index] = static_cast<float>(sc.RoundToTickSize(fR10, sc.TickSize));
-			Subgraph_S10[Index] = static_cast<float>(sc.RoundToTickSize(fS10, sc.TickSize));
+			Subgraph_R0_5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR0_5, sc.TickSize));
+			Subgraph_R1_5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR1_5, sc.TickSize));
+			Subgraph_R2_5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR2_5, sc.TickSize));
+			Subgraph_R3[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR3, sc.TickSize));
+			Subgraph_S0_5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS0_5, sc.TickSize));
+			Subgraph_S1_5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS1_5, sc.TickSize));
+			Subgraph_S2_5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS2_5, sc.TickSize));
+			Subgraph_S3[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS3, sc.TickSize));
+			Subgraph_PP[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fPivotPoint, sc.TickSize));
+			Subgraph_PPHigh[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fPivotPointHigh, sc.TickSize));
+			Subgraph_PPLow[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fPivotPointLow, sc.TickSize));
+			Subgraph_R4[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR4, sc.TickSize));
+			Subgraph_R4_5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR4_5, sc.TickSize));
+			Subgraph_S4[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS4, sc.TickSize));
+			Subgraph_S4_5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS4_5, sc.TickSize));
+			Subgraph_R3_5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR3_5, sc.TickSize));
+			Subgraph_S3_5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS3_5, sc.TickSize));
+			Subgraph_R5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR5, sc.TickSize));
+			Subgraph_S5[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS5, sc.TickSize));
+			Subgraph_R6[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR6, sc.TickSize));
+			Subgraph_S6[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS6, sc.TickSize));
+			Subgraph_R7[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR7, sc.TickSize));
+			Subgraph_S7[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS7, sc.TickSize));
+			Subgraph_R8[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR8, sc.TickSize));
+			Subgraph_S8[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS8, sc.TickSize));
+			Subgraph_R9[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR9, sc.TickSize));
+			Subgraph_S9[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS9, sc.TickSize));
+			Subgraph_R10[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR10, sc.TickSize));
+			Subgraph_S10[Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS10, sc.TickSize));
 		}
 		else 
 		{
@@ -4640,8 +4640,8 @@ SCSFExport scsf_PivotPointsVariablePeriod(SCStudyInterfaceRef sc)
 		Input_FormulaType.SetInt(0);
 
 		Input_MinimumRequiredTimePeriodAsPercent.Name = "Minimum Required Time Period as %";
-		Input_MinimumRequiredTimePeriodAsPercent.SetFloat(25.0f);
-		Input_MinimumRequiredTimePeriodAsPercent.SetFloatLimits(1.0f, 100.0f);
+		Input_MinimumRequiredTimePeriodAsPercent.SetDouble(25.0);
+		Input_MinimumRequiredTimePeriodAsPercent.SetDoubleLimits(1.0, 100.0);
 
 		Input_RoundToTickSize.Name = "Round to Tick Size";
 		Input_RoundToTickSize.SetYesNo(0);
@@ -4664,11 +4664,11 @@ SCSFExport scsf_PivotPointsVariablePeriod(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	float f_PivotPoint= 0, f_PivotPointHigh = 0, f_PivotPointLow = 0;
+	t_ChartArrayDataType f_PivotPoint= 0, f_PivotPointHigh = 0, f_PivotPointLow = 0;
 
-	float fR0_5 = 0, fR1 = 0, fR1_5 = 0, fR2 = 0, fR2_5 = 0, fR3 = 0, fR3_5 = 0, fR4 = 0, fR4_5 = 0, fR5 = 0, fR6 = 0, fR7 = 0, fR8 = 0, fR9 = 0, fR10 = 0;
+	t_ChartArrayDataType fR0_5 = 0, fR1 = 0, fR1_5 = 0, fR2 = 0, fR2_5 = 0, fR3 = 0, fR3_5 = 0, fR4 = 0, fR4_5 = 0, fR5 = 0, fR6 = 0, fR7 = 0, fR8 = 0, fR9 = 0, fR10 = 0;
 	
-	float fS0_5 = 0, fS1 = 0, fS1_5 = 0, fS2 = 0, fS2_5 = 0, fS3 = 0, fS3_5 = 0, fS4 = 0, fS4_5 = 0, fS5 = 0, fS6 = 0, fS7 = 0, fS8 = 0, fS9 = 0, fS10 = 0;
+	t_ChartArrayDataType fS0_5 = 0, fS1 = 0, fS1_5 = 0, fS2 = 0, fS2_5 = 0, fS3 = 0, fS3_5 = 0, fS4 = 0, fS4_5 = 0, fS5 = 0, fS6 = 0, fS7 = 0, fS8 = 0, fS9 = 0, fS10 = 0;
 
 	int ValidPivotPoint = 1;
 
@@ -4724,7 +4724,7 @@ SCSFExport scsf_PivotPointsVariablePeriod(SCStudyInterfaceRef sc)
 	int LastDateInChart = sc.BaseDateTimeIn[sc.ArraySize - 1].GetDate();
 	int FirstDateToCalculate = LastDateInChart - Input_NumberOfDaysToCalculate.GetInt() + 1;
 
-	float Open = 0, High = 0, Low = 0, Close = 0, NextOpen = 0;
+	t_ChartArrayDataType Open = 0, High = 0, Low = 0, Close = 0, NextOpen = 0;
 
 	SCDateTime BeginOfRefDateTime, EndOfRefDateTime;
 	SCDateTime CurrentPeriodBeginDateTime;
@@ -4823,7 +4823,7 @@ SCSFExport scsf_PivotPointsVariablePeriod(SCStudyInterfaceRef sc)
 					sc.AddMessageToLog(Message,0);
 				}
 
-				SCDateTime MinimumTimeSpan = (TimeIncrement.GetAsDouble() * Input_MinimumRequiredTimePeriodAsPercent.GetFloat() / 100.0);
+				SCDateTime MinimumTimeSpan = (TimeIncrement.GetAsDouble() * Input_MinimumRequiredTimePeriodAsPercent.GetDouble() / 100.0);
 
 				if (TotalTimeSpan >= MinimumTimeSpan)
 					break;
@@ -4843,40 +4843,40 @@ SCSFExport scsf_PivotPointsVariablePeriod(SCStudyInterfaceRef sc)
 
 		if (Input_RoundToTickSize.GetYesNo() != 0)
 		{
-			Subgraph_R1[index] = static_cast<float>(sc.RoundToTickSize(fR1, sc.TickSize));
-			Subgraph_R2[index] = static_cast<float>(sc.RoundToTickSize(fR2, sc.TickSize));
-			Subgraph_S1[index] = static_cast<float>(sc.RoundToTickSize(fS1, sc.TickSize));
-			Subgraph_S2[index] = static_cast<float>(sc.RoundToTickSize(fS2, sc.TickSize));
+			Subgraph_R1[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR1, sc.TickSize));
+			Subgraph_R2[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR2, sc.TickSize));
+			Subgraph_S1[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS1, sc.TickSize));
+			Subgraph_S2[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS2, sc.TickSize));
 
-			Subgraph_R0_5[index] = static_cast<float>(sc.RoundToTickSize(fR0_5, sc.TickSize));
-			Subgraph_R1_5[index] = static_cast<float>(sc.RoundToTickSize(fR1_5, sc.TickSize));
-			Subgraph_R2_5[index] = static_cast<float>(sc.RoundToTickSize(fR2_5, sc.TickSize));
-			Subgraph_R3[index] = static_cast<float>(sc.RoundToTickSize(fR3, sc.TickSize));
-			Subgraph_S0_5[index] = static_cast<float>(sc.RoundToTickSize(fS0_5, sc.TickSize));
-			Subgraph_S1_5[index] = static_cast<float>(sc.RoundToTickSize(fS1_5, sc.TickSize));
-			Subgraph_S2_5[index] = static_cast<float>(sc.RoundToTickSize(fS2_5, sc.TickSize));
-			Subgraph_S3[index] = static_cast<float>(sc.RoundToTickSize(fS3, sc.TickSize));
-			Subgraph_PP[index] = static_cast<float>(sc.RoundToTickSize(f_PivotPoint, sc.TickSize));
-			Subgraph_PPHigh[index] = static_cast<float>(sc.RoundToTickSize(f_PivotPointHigh, sc.TickSize));
-			Subgraph_PPLow[index] = static_cast<float>(sc.RoundToTickSize(f_PivotPointLow, sc.TickSize));
-			Subgraph_R4[index] = static_cast<float>(sc.RoundToTickSize(fR4, sc.TickSize));
-			Subgraph_R4_5[index] = static_cast<float>(sc.RoundToTickSize(fR4_5, sc.TickSize));
-			Subgraph_S4[index] = static_cast<float>(sc.RoundToTickSize(fS4, sc.TickSize));
-			Subgraph_S4_5[index] = static_cast<float>(sc.RoundToTickSize(fS4_5, sc.TickSize));
-			Subgraph_R3_5[index] = static_cast<float>(sc.RoundToTickSize(fR3_5, sc.TickSize));
-			Subgraph_S3_5[index] = static_cast<float>(sc.RoundToTickSize(fS3_5, sc.TickSize));
-			Subgraph_R5[index] = static_cast<float>(sc.RoundToTickSize(fR5, sc.TickSize));
-			Subgraph_S5[index] = static_cast<float>(sc.RoundToTickSize(fS5, sc.TickSize));
-			Subgraph_R6[index] = static_cast<float>(sc.RoundToTickSize(fR6, sc.TickSize));
-			Subgraph_S6[index] = static_cast<float>(sc.RoundToTickSize(fS6, sc.TickSize));
-			Subgraph_R7[index] = static_cast<float>(sc.RoundToTickSize(fR7, sc.TickSize));
-			Subgraph_S7[index] = static_cast<float>(sc.RoundToTickSize(fS7, sc.TickSize));
-			Subgraph_R8[index] = static_cast<float>(sc.RoundToTickSize(fR8, sc.TickSize));
-			Subgraph_S8[index] = static_cast<float>(sc.RoundToTickSize(fS8, sc.TickSize));
-			Subgraph_R9[index] = static_cast<float>(sc.RoundToTickSize(fR9, sc.TickSize));
-			Subgraph_S9[index] = static_cast<float>(sc.RoundToTickSize(fS9, sc.TickSize));
-			Subgraph_R10[index] = static_cast<float>(sc.RoundToTickSize(fR10, sc.TickSize));
-			Subgraph_S10[index] = static_cast<float>(sc.RoundToTickSize(fS10, sc.TickSize));
+			Subgraph_R0_5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR0_5, sc.TickSize));
+			Subgraph_R1_5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR1_5, sc.TickSize));
+			Subgraph_R2_5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR2_5, sc.TickSize));
+			Subgraph_R3[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR3, sc.TickSize));
+			Subgraph_S0_5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS0_5, sc.TickSize));
+			Subgraph_S1_5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS1_5, sc.TickSize));
+			Subgraph_S2_5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS2_5, sc.TickSize));
+			Subgraph_S3[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS3, sc.TickSize));
+			Subgraph_PP[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(f_PivotPoint, sc.TickSize));
+			Subgraph_PPHigh[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(f_PivotPointHigh, sc.TickSize));
+			Subgraph_PPLow[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(f_PivotPointLow, sc.TickSize));
+			Subgraph_R4[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR4, sc.TickSize));
+			Subgraph_R4_5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR4_5, sc.TickSize));
+			Subgraph_S4[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS4, sc.TickSize));
+			Subgraph_S4_5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS4_5, sc.TickSize));
+			Subgraph_R3_5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR3_5, sc.TickSize));
+			Subgraph_S3_5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS3_5, sc.TickSize));
+			Subgraph_R5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR5, sc.TickSize));
+			Subgraph_S5[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS5, sc.TickSize));
+			Subgraph_R6[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR6, sc.TickSize));
+			Subgraph_S6[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS6, sc.TickSize));
+			Subgraph_R7[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR7, sc.TickSize));
+			Subgraph_S7[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS7, sc.TickSize));
+			Subgraph_R8[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR8, sc.TickSize));
+			Subgraph_S8[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS8, sc.TickSize));
+			Subgraph_R9[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR9, sc.TickSize));
+			Subgraph_S9[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS9, sc.TickSize));
+			Subgraph_R10[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fR10, sc.TickSize));
+			Subgraph_S10[index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(fS10, sc.TickSize));
 		}
 		else 
 		{
@@ -4996,8 +4996,8 @@ SCSFExport scsf_PivotRangeVariablePeriod(SCStudyInterfaceRef sc)
 
 
 		Input_MinimumRequiredTP.Name = "Minimum Required Time Period as %";
-		Input_MinimumRequiredTP.SetFloat(25.0f);
-		Input_MinimumRequiredTP.SetFloatLimits(1.0f, 100.0f);
+		Input_MinimumRequiredTP.SetDouble(25.0);
+		Input_MinimumRequiredTP.SetDoubleLimits(1.0, 100.0);
 
 		Input_RoundToTickSize.Name = "Round to Tick Size";
 		Input_RoundToTickSize.SetYesNo(0);
@@ -5042,7 +5042,7 @@ SCSFExport scsf_PivotRangeVariablePeriod(SCStudyInterfaceRef sc)
 	int LastDateInChart = sc.BaseDateTimeIn[sc.ArraySize - 1].GetDate();
 	int FirstDateToCalculate = LastDateInChart - Input_NumberOfDaysToCalculate.GetInt() + 1;
 
-	float PreviousOpen = 0, PreviousHigh = 0, PreviousLow = 0, PreviousClose = 0, NextOpen = 0;
+	t_ChartArrayDataType PreviousOpen = 0, PreviousHigh = 0, PreviousLow = 0, PreviousClose = 0, NextOpen = 0;
 
 	SCDateTime BeginOfRefDateTime,EndOfRefDateTime;
 	SCDateTime CurrentPeriodBeginDateTime;
@@ -5134,7 +5134,7 @@ SCSFExport scsf_PivotRangeVariablePeriod(SCStudyInterfaceRef sc)
 					sc.AddMessageToLog(Message,0);
 				}
 
-				SCDateTime MinimumTimeSpan = (TimeIncrement.GetAsDouble() * Input_MinimumRequiredTP.GetFloat() / 100.0);
+				SCDateTime MinimumTimeSpan = (TimeIncrement.GetAsDouble() * Input_MinimumRequiredTP.GetDouble() / 100.0);
 				if (TotalTimeSpan >= MinimumTimeSpan)
 					break;
 			}
@@ -5147,7 +5147,7 @@ SCSFExport scsf_PivotRangeVariablePeriod(SCStudyInterfaceRef sc)
 
 		Subgraph_HLAvg[index]= (PreviousHigh + PreviousLow)/2.0f ;
 
-		float HLCAvgMinusHLAvg = Subgraph_PreviousHLCAvg[index] - Subgraph_HLAvg[index];
+		t_ChartArrayDataType HLCAvgMinusHLAvg = Subgraph_PreviousHLCAvg[index] - Subgraph_HLAvg[index];
 		
 		Subgraph_HLCAvgPlusHLCAvgMinusHLAvg [index]=Subgraph_PreviousHLCAvg[index] + HLCAvgMinusHLAvg;
 		Subgraph_HLCAvgMinusHLCAvgMinusHLAvg [index]=Subgraph_PreviousHLCAvg[index] - HLCAvgMinusHLAvg;
@@ -5171,12 +5171,12 @@ int IsSwingLowAllowEqualBackwardsOnly(SCStudyInterfaceRef sc, int AllowEqual, in
 	{
 		if (AllowEqual)
 		{
-			if (sc.FormattedEvaluate(sc.BaseData [SC_LOW][Index] , sc.BaseGraphValueFormat, GREATER_OPERATOR, sc.BaseData [SC_LOW][Index-i], sc.BaseGraphValueFormat))
+			if (sc.FormattedEvaluateUsingDoubles(sc.BaseData [SC_LOW][Index] , sc.BaseGraphValueFormat, GREATER_OPERATOR, sc.BaseData [SC_LOW][Index-i], sc.BaseGraphValueFormat))
 				return 0;
 		}
 		else
 		{
-			if (sc.FormattedEvaluate(sc.BaseData [SC_LOW][Index] , sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, sc.BaseData [SC_LOW][Index-i], sc.BaseGraphValueFormat))
+			if (sc.FormattedEvaluateUsingDoubles(sc.BaseData [SC_LOW][Index] , sc.BaseGraphValueFormat, GREATER_EQUAL_OPERATOR, sc.BaseData [SC_LOW][Index-i], sc.BaseGraphValueFormat))
 				return 0;
 		}
 	}
@@ -5417,9 +5417,13 @@ SCSFExport scsf_StochasticMomentumIndicator(SCStudyInterfaceRef sc)
 	sc.ExponentialMovAvg(TempAvgDiffMA, TempAvgDiff, Input_PercentDLength.GetInt());
 
 	if (TempAvgDiff[sc.Index] != 0.0f)
+	{
 		Subgraph_SMI[sc.Index] = TempAvgRel[sc.Index] / (TempAvgDiff[sc.Index] / 2.0f) * 100.0f;
+	}
 	else
-		Subgraph_SMI[sc.Index] = 0.0f;
+	{
+		Subgraph_SMI[sc.Index] = Subgraph_SMI[sc.Index - 1];
+	}
 
 	sc.ExponentialMovAvg(Subgraph_SMI, Subgraph_AvgSMI, Input_ExpMovAvgLength.GetInt());
 
@@ -5542,8 +5546,8 @@ SCSFExport scsf_BidVolumeVersusAskVolume(SCStudyInterfaceRef sc)
 		// Loop through the new indexes to fill in
 		for (int DestIndex = StartIndex; DestIndex < sc.ArraySize; ++DestIndex)
 		{
-			float BidVolumeVal = sc.BidVolume[DestIndex];
-			float AskVolumeVal = sc.AskVolume[DestIndex];
+			t_ChartArrayDataType BidVolumeVal = sc.BidVolume[DestIndex];
+			t_ChartArrayDataType AskVolumeVal = sc.AskVolume[DestIndex];
 
 			Subgraph_AskVolume[DestIndex] = AskVolumeVal * Invert;
 
@@ -5608,26 +5612,26 @@ SCSFExport scsf_HTTPTest(SCStudyInterfaceRef sc)
 		return;
 	}
 	
-	int& RequestState = sc.GetPersistentInt(1);
+	int& r_RequestState = sc.GetPersistentInt(1);
 	
 	
 	// Do data processing
 	
 	if (sc.Index == 0)
 	{
-		if (RequestState == HTTP_REQUEST_ERROR || RequestState == HTTP_REQUEST_RECEIVED)
+		if (r_RequestState == HTTP_REQUEST_ERROR || r_RequestState == HTTP_REQUEST_RECEIVED)
 		{
 			// Make a request for a text file on the server. When the request is complete and all of the data has been downloaded, this study function will be called with the file placed into the sc.HTTPResponse character string array.
 			if (!sc.MakeHTTPRequest("http://www.sierrachart.com/ACSILHTTPTest.txt"))
 				sc.AddMessageToLog("Error making HTTP request.", 1);
 			
-			RequestState = HTTP_REQUEST_MADE;
+			r_RequestState = HTTP_REQUEST_MADE;
 		}
 	}
 	
-	if (RequestState == HTTP_REQUEST_MADE && sc.HTTPRequestID != 0)
+	if (r_RequestState == HTTP_REQUEST_MADE && sc.HTTPRequestID != 0)
 	{
-		RequestState = HTTP_REQUEST_RECEIVED;
+		r_RequestState = HTTP_REQUEST_RECEIVED;
 		
 		// Display the response from the Web server in the Message Log
 		sc.AddMessageToLog(sc.HTTPResponse, 1); 
@@ -5651,13 +5655,13 @@ SCSFExport scsf_HTTPTestWithPOST(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	int& RequestState = sc.GetPersistentInt(1);
+	int& r_RequestState = sc.GetPersistentInt(1);
 
 	// Do data processing
 
 	if (sc.UpdateStartIndex == 0 && sc.IsFullRecalculation)
 	{
-		if (RequestState == HTTP_REQUEST_ERROR || RequestState == HTTP_REQUEST_RECEIVED)
+		if (r_RequestState == HTTP_REQUEST_ERROR || r_RequestState == HTTP_REQUEST_RECEIVED)
 		{
 			n_ACSIL::s_HTTPHeader HTTPHeader;
 			HTTPHeader.Name = "Custom";
@@ -5672,13 +5676,13 @@ SCSFExport scsf_HTTPTestWithPOST(SCStudyInterfaceRef sc)
 				sc.AddMessageToLog("Error making HTTP request.", 1);
 			}
 
-			RequestState = HTTP_REQUEST_MADE;
+			r_RequestState = HTTP_REQUEST_MADE;
 		}
 	}
 
-	if (RequestState == HTTP_REQUEST_MADE && sc.HTTPRequestID != 0)
+	if (r_RequestState == HTTP_REQUEST_MADE && sc.HTTPRequestID != 0)
 	{
-		RequestState = HTTP_REQUEST_RECEIVED;
+		r_RequestState = HTTP_REQUEST_RECEIVED;
 
 		// Display the response from the Web server in the Message Log
 		sc.AddMessageToLog(sc.HTTPResponse, 1);
@@ -5693,6 +5697,7 @@ SCSFExport scsf_TimeRangeHighlight(SCStudyInterfaceRef sc)
 	SCInputRef Input_StartTime = sc.Input[0];
 	SCInputRef Input_EndTime = sc.Input[1];
 	SCInputRef Input_Version = sc.Input[2];
+	SCInputRef Input_UseChartStandardSessionTimes = sc.Input[3];
 
 	SCInputRef ForwardProject = sc.Input[4];
 
@@ -5704,13 +5709,10 @@ SCSFExport scsf_TimeRangeHighlight(SCStudyInterfaceRef sc)
 		sc.ValueFormat = 0;
 		sc.ScaleRangeType = SCALE_INDEPENDENT;
 
-
 		Subgraph_ColorBackground.Name = "TR";
 		Subgraph_ColorBackground.DrawStyle = DRAWSTYLE_BACKGROUND;
 		Subgraph_ColorBackground.PrimaryColor = RGB(64, 64, 64);
 		Subgraph_ColorBackground.DrawZeros = false;
-
-
 
 		Input_StartTime.Name = "Start Time";
 		Input_StartTime.SetTime(0);
@@ -5721,7 +5723,10 @@ SCSFExport scsf_TimeRangeHighlight(SCStudyInterfaceRef sc)
 		Input_Version.SetInt(1);
 
 		ForwardProject.Name = "Display in Forward Projection Area";
-		ForwardProject.SetYesNo(false);
+		ForwardProject.SetYesNo(false);		
+		
+		Input_UseChartStandardSessionTimes.Name = "Use Chart Standard Session Times";
+		Input_UseChartStandardSessionTimes.SetYesNo(false);
 
 		return;
 	}
@@ -5734,10 +5739,18 @@ SCSFExport scsf_TimeRangeHighlight(SCStudyInterfaceRef sc)
 	}
 
 	int NumberForwardBars = 0;
+	
 	if(ForwardProject.GetYesNo())
 	{
 		NumberForwardBars = 200;
 		Subgraph_ColorBackground.ExtendedArrayElementsToGraph = NumberForwardBars;
+	}
+	
+	
+	if (sc.IsFullRecalculation && Input_UseChartStandardSessionTimes.GetYesNo())
+	{
+		Input_StartTime.SetTime(sc.StartTime1);
+		Input_EndTime.SetTime(sc.EndTime1);
 	}
 
 	for (int Index = sc.UpdateStartIndex; Index < (sc.ArraySize + NumberForwardBars); Index++)
@@ -5748,11 +5761,16 @@ SCSFExport scsf_TimeRangeHighlight(SCStudyInterfaceRef sc)
 		bool ShouldHighLight = false;
 
 		if (InputsReversed)
+		{
 			ShouldHighLight = (IndexDateTime.GetTimeInSeconds() >= Input_StartTime.GetTime() || IndexDateTime.GetTimeInSeconds() <= Input_EndTime.GetTime());
+		}
 		else
+		{
 			ShouldHighLight = (IndexDateTime.GetTimeInSeconds() >= Input_StartTime.GetTime() && IndexDateTime.GetTimeInSeconds() <= Input_EndTime.GetTime());
+		}
 
 		int CloseIndex = Index;
+
 		if(CloseIndex >= sc.ArraySize)
 			CloseIndex = sc.ArraySize - 1;
 
@@ -5904,11 +5922,11 @@ SCSFExport scsf_ColoredCCI(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	float CCILow = -50.0f, CCHigh = 50.0f;
+	t_ChartArrayDataType CCILow = -50.0f, CCHigh = 50.0f;
 
 	sc.DataStartIndex = Input_Length.GetInt();
 
-	float Multiplier = Input_Multiplier.GetFloat();
+	t_ChartArrayDataType Multiplier = Input_Multiplier.GetFloat();
 
 	if(Multiplier == 0.0f)
 		Multiplier = 0.015f;
@@ -6170,8 +6188,8 @@ SCSFExport scsf_StudySubgraphsAdd(SCStudyInterfaceRef sc)
 	for (int Index = CalculationStartIndex; Index < sc.ArraySize; Index++)
 	{
 
-		float Value1 = Study1Array[Index];
-		float Value2 = Study2Array[Index - Input_Study2SubgraphOffset.GetInt()];
+		t_ChartArrayDataType Value1 = Study1Array[Index];
+		t_ChartArrayDataType Value2 = Study2Array[Index - Input_Study2SubgraphOffset.GetInt()];
 
 		if (Input_PerformAddWithZeroValue.GetYesNo()
 			|| (Value1 != 0.0 && Value2 != 0.0))
@@ -6300,7 +6318,7 @@ SCSFExport scsf_StudySubgraphsDivide(SCStudyInterfaceRef sc)
 
 	for (int Index = CalculationStartIndex; Index < sc.ArraySize; Index++)
 	{
-		float Denominator = Study2Array[Index - Input_Study2SubgraphOffset.GetInt()];
+		t_ChartArrayDataType Denominator = Study2Array[Index - Input_Study2SubgraphOffset.GetInt()];
 		if (Denominator != 0.0f)
 			Subgraph_Ratio[Index] = Study1Array[Index] / Denominator;
 		else
@@ -6514,7 +6532,7 @@ SCSFExport scsf_AskBidVolumeDifferenceBars(SCStudyInterfaceRef sc)
 
 	for (int BarIndex = sc.UpdateStartIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		float BidAskDifference = InArray_AskVolume[BarIndex] - InArray_BidVolume[BarIndex];
+		t_ChartArrayDataType BidAskDifference = InArray_AskVolume[BarIndex] - InArray_BidVolume[BarIndex];
 
 		if (InArray_NumTrades[BarIndex] == 1)
 			Subgraph_Open[BarIndex] = BidAskDifference;
@@ -6555,14 +6573,14 @@ SCSFExport scsf_AskBidVolumeDifferenceBars(SCStudyInterfaceRef sc)
 			if (!sc.PullbackVolumeAtPrice->GetVAPElementAtIndex(0, VAPIndex, &p_VolumeAtPrice))
 				break;
 
-			PullBackAskVolumeBidVolumeDifference += static_cast<double>(p_VolumeAtPrice->AskVolume) - p_VolumeAtPrice->BidVolume;
+			PullBackAskVolumeBidVolumeDifference += p_VolumeAtPrice->GetAskVolume() - p_VolumeAtPrice->GetBidVolume();
 
 		}
 
 		Subgraph_Open[sc.ArraySize] = 0;
 		Subgraph_High[sc.ArraySize] = 0;
 		Subgraph_Low[sc.ArraySize] = 0;
-		Subgraph_Close[sc.ArraySize] = static_cast<float>(PullBackAskVolumeBidVolumeDifference);
+		Subgraph_Close[sc.ArraySize] = static_cast<t_ChartArrayDataType>(PullBackAskVolumeBidVolumeDifference);
 	}
 	else
 	{
@@ -6626,7 +6644,7 @@ SCSFExport scsf_UpDownVolumeDifferenceBars(SCStudyInterfaceRef sc)
 
 	for (int BarIndex = sc.UpdateStartIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
-		float UpVolumeDownVolumeDifference = Array_UpVolume[BarIndex] - Array_DownVolume[BarIndex];
+		t_ChartArrayDataType UpVolumeDownVolumeDifference = Array_UpVolume[BarIndex] - Array_DownVolume[BarIndex];
 		if (Array_NumTrades[BarIndex] == 1)
 			Subgraph_Open[BarIndex] = UpVolumeDownVolumeDifference;
 		else
@@ -7455,23 +7473,23 @@ SCSFExport scsf_FisherTransform(SCStudyInterfaceRef sc)
 	{
 		SCFloatArrayRef Price = sc.BaseData[Input_Price.GetInputDataIndex()];
 
-		float Highest = sc.GetHighest(Price, Input_Period.GetInt());
-		float Lowest  = sc.GetLowest(Price, Input_Period.GetInt());
-		float Range   = Highest - Lowest;
+		t_ChartArrayDataType Highest = sc.GetHighest(Price, Input_Period.GetInt());
+		t_ChartArrayDataType Lowest  = sc.GetLowest(Price, Input_Period.GetInt());
+		t_ChartArrayDataType Range   = Highest - Lowest;
 
 		if (Range == 0)
 			Array_Value[sc.Index] = 0;
 		else
 			Array_Value[sc.Index] = .66f * ((Price[sc.Index] - Lowest) / Range - 0.5f) + 0.67f * Array_Value[sc.Index-1];
 
-		float TruncValue = Array_Value[sc.Index];
+		t_ChartArrayDataType TruncValue = Array_Value[sc.Index];
 
 		if (TruncValue > .99f)
 			TruncValue = .999f;
 		else if (TruncValue < -.99f)
 			TruncValue = -.999f;
 
-		float Fisher = .5f * (log((1 + TruncValue) / (1 - TruncValue)) + Subgraph_FisherTransform[sc.Index-1]);
+		t_ChartArrayDataType Fisher = .5f * (log((1 + TruncValue) / (1 - TruncValue)) + Subgraph_FisherTransform[sc.Index-1]);
 
 		Subgraph_FisherTransformM1[sc.Index] = Subgraph_FisherTransform[sc.Index-1];
 		Subgraph_FisherTransform[sc.Index] = Fisher;
@@ -7607,8 +7625,8 @@ SCSFExport scsf_VolumeAtPriceThresholdAlert(SCStudyInterfaceRef sc)
 
 	SCString AlertMessage;
 
-	int Volume = 0;
-	int VolumeThreshold = 0;
+	double Volume = 0;
+	double VolumeThreshold = 0;
 	bool EnableAlerts = sc.IsFullRecalculation == 0 && !sc.ChartIsDownloadingHistoricalData(sc.ChartNumber);
 
 	for (int Index = sc.UpdateStartIndex; Index < sc.ArraySize; Index++)
@@ -7620,14 +7638,14 @@ SCSFExport scsf_VolumeAtPriceThresholdAlert(SCStudyInterfaceRef sc)
 		{
 			sc.VolumeAtPriceForBars->GetVAPElementAtIndex(Index, VAPIndex, &p_VolumeAtPrice);
 
-			float Price = p_VolumeAtPrice->PriceInTicks * sc.TickSize;
+			t_ChartArrayDataType Price = p_VolumeAtPrice->PriceInTicks * sc.TickSize;
 
 			// check the bid volume at price
 			VolumeThreshold = Input_BidVolumeThreshold.GetInt();
 
 			if (VolumeThreshold > 0 && Subgraph_PriceTriggeredForBid[Index] == 0)
 			{
-				Volume = p_VolumeAtPrice->BidVolume;
+				Volume = p_VolumeAtPrice->GetBidVolume();
 
 				if (Volume >= VolumeThreshold)
 				{
@@ -7635,7 +7653,7 @@ SCSFExport scsf_VolumeAtPriceThresholdAlert(SCStudyInterfaceRef sc)
 
 					if (EnableAlerts && Input_BidAlertNum.GetAlertSoundNumber() > 0  && Index == sc.ArraySize - 1)
 					{
-						AlertMessage.Format("Bid Volume %i triggered alert at %s", 
+						AlertMessage.Format("Bid Volume %f triggered alert at %s", 
 							Volume, 
 							sc.FormatGraphValue(Price, sc.ValueFormat).GetChars()
 							);
@@ -7650,7 +7668,7 @@ SCSFExport scsf_VolumeAtPriceThresholdAlert(SCStudyInterfaceRef sc)
 
 			if (VolumeThreshold > 0 && Subgraph_PriceTriggeredForAsk[Index] == 0)
 			{
-				Volume = p_VolumeAtPrice->AskVolume;
+				Volume = p_VolumeAtPrice->GetAskVolume();
 
 				if (Volume >= VolumeThreshold)
 				{
@@ -7658,7 +7676,7 @@ SCSFExport scsf_VolumeAtPriceThresholdAlert(SCStudyInterfaceRef sc)
 
 					if (EnableAlerts && Input_AskAlertNum.GetAlertSoundNumber() > 0  && Index == sc.ArraySize - 1)
 					{
-						AlertMessage.Format("Ask Volume %i triggered alert at %s", 
+						AlertMessage.Format("Ask Volume %f triggered alert at %s", 
 							Volume, 
 							sc.FormatGraphValue(Price, sc.ValueFormat).GetChars()
 							);
@@ -7673,7 +7691,7 @@ SCSFExport scsf_VolumeAtPriceThresholdAlert(SCStudyInterfaceRef sc)
 
 			if (VolumeThreshold > 0 && Subgraph_PriceTriggeredForTotal[Index] == 0)
 			{
-				Volume = p_VolumeAtPrice->Volume;
+				Volume = p_VolumeAtPrice->GetVolume();
 
 				if (Volume >= VolumeThreshold)
 				{
@@ -7681,7 +7699,7 @@ SCSFExport scsf_VolumeAtPriceThresholdAlert(SCStudyInterfaceRef sc)
 
 					if (EnableAlerts && Input_TotalAlertNum.GetAlertSoundNumber() > 0 && Index == sc.ArraySize - 1)
 					{
-						AlertMessage.Format("Total Volume %i triggered alert at %s", 
+						AlertMessage.Format("Total Volume %f triggered alert at %s", 
 							Volume,
 							sc.FormatGraphValue(Price, sc.ValueFormat).GetChars()
 							);
@@ -7697,10 +7715,10 @@ SCSFExport scsf_VolumeAtPriceThresholdAlert(SCStudyInterfaceRef sc)
 /*==========================================================================*/
 SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 {
-	SCSubgraphRef Subgraph_ExtensionLineProperties = sc.Subgraph[SC_SUBGRAPHS_AVAILABLE - 1];
-	SCSubgraphRef Subgraph_CountOfAlerts = sc.Subgraph[SC_SUBGRAPHS_AVAILABLE - 2];
+	SCSubgraphRef Subgraph_ExtensionLineProperties = sc.Subgraph[ACSIL_MAXIMUM_STUDY_SUBGRAPHS - 1];
+	SCSubgraphRef Subgraph_CountOfAlerts = sc.Subgraph[ACSIL_MAXIMUM_STUDY_SUBGRAPHS - 2];
 
-	int AdjacentAlertsHighlightSubgraphStartingNumber = SC_SUBGRAPHS_AVAILABLE - 12;
+	int AdjacentAlertsHighlightSubgraphStartingNumber = ACSIL_MAXIMUM_STUDY_SUBGRAPHS - 12;
 
 	SCInputRef Input_ComparisonMethod = sc.Input[0];
 	SCInputRef Input_VolumeThreshold = sc.Input[1];
@@ -7728,7 +7746,7 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 
 		sc.MaintainVolumeAtPriceData = 1;  // true
 	
-		for (int SubgraphIndex = 0; SubgraphIndex < SC_SUBGRAPHS_AVAILABLE - 13; ++SubgraphIndex)
+		for (int SubgraphIndex = 0; SubgraphIndex < ACSIL_MAXIMUM_STUDY_SUBGRAPHS - 13; ++SubgraphIndex)
 		{
 			SCString SubgraphName;
 			SubgraphName.Format("Trigger %d", SubgraphIndex);
@@ -7868,7 +7886,7 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 		|| sc.Subgraph[1].LineWidth != sc.Subgraph[0].LineWidth
 	)
 	{
-		for (int SubgraphIndex = 1; SubgraphIndex < SC_SUBGRAPHS_AVAILABLE - 13; ++SubgraphIndex)
+		for (int SubgraphIndex = 1; SubgraphIndex < ACSIL_MAXIMUM_STUDY_SUBGRAPHS - 13; ++SubgraphIndex)
 		{
 			sc.Subgraph[SubgraphIndex].PrimaryColor = sc.Subgraph[0].PrimaryColor;
 			sc.Subgraph[SubgraphIndex].DrawStyle = sc.Subgraph[0].DrawStyle;
@@ -7945,11 +7963,11 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 		int AdjacentAlertsCountInGroup = 0;
 
 		//Reset all subgraph values
-		for (int SubgraphIndex = 0; SubgraphIndex < SC_SUBGRAPHS_AVAILABLE - 2; ++SubgraphIndex)
+		for (int SubgraphIndex = 0; SubgraphIndex < ACSIL_MAXIMUM_STUDY_SUBGRAPHS - 2; ++SubgraphIndex)
 			sc.Subgraph[SubgraphIndex].Data[BarIndex] = 0;
 
 		bool GotExtensionLineForGroup = false;
-		float AdjacentAlertsHighlightBottomPrice = 0.0f;
+		t_ChartArrayDataType AdjacentAlertsHighlightBottomPrice = 0.0;
 
 		int NumberOfPricesAtBarIndex = sc.VolumeAtPriceForBars->GetSizeAtBarIndex(BarIndex);
 
@@ -7967,8 +7985,8 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 				sc.VolumeAtPriceForBars->GetVAPElementAtIndex(BarIndex, PriceIndex + 1, &p_NextVolumeAtPrice);
 			}
 
-			float Price = p_VolumeAtPrice->PriceInTicks * sc.TickSize;
-			float PriceForExtensionLine = Price;
+			t_ChartArrayDataType Price = p_VolumeAtPrice->PriceInTicks * sc.TickSize;
+			t_ChartArrayDataType PriceForExtensionLine = Price;
 
 			// Check if condition has been met
 			int ComparisonMethodIndex = Input_ComparisonMethod.GetIndex();
@@ -7980,8 +7998,8 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 			if (ComparisonMethodIndex == 0)//Bid Volume
 			{
 				if ((VolumeThresholdValue > 0
-					&& p_VolumeAtPrice->BidVolume >= VolumeThresholdValue)
-					|| (VolumeThresholdValue == 0 && p_VolumeAtPrice->BidVolume == 0)
+					&& p_VolumeAtPrice->GetBidVolume() >= VolumeThresholdValue)
+					|| (VolumeThresholdValue == 0 && p_VolumeAtPrice->GetBidVolume() == 0)
 					)
 					ConditionMet = true;
 
@@ -7989,16 +8007,16 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 			else if (ComparisonMethodIndex == 1)//Ask Volume
 			{
 				if (( VolumeThresholdValue > 0
-					&& p_VolumeAtPrice->AskVolume >= VolumeThresholdValue)
-					|| (VolumeThresholdValue == 0 && p_VolumeAtPrice->AskVolume == 0)
+					&& p_VolumeAtPrice->GetAskVolume() >= VolumeThresholdValue)
+					|| (VolumeThresholdValue == 0 && p_VolumeAtPrice->GetAskVolume() == 0)
 					)
 					ConditionMet = true;
 			}
 			else if (ComparisonMethodIndex == 2)//Total Volume
 			{
 				if ((VolumeThresholdValue > 0
-					&& p_VolumeAtPrice->Volume >= VolumeThresholdValue)
-					|| (VolumeThresholdValue == 0 && p_VolumeAtPrice->Volume == 0)
+					&& p_VolumeAtPrice->GetVolume() >= VolumeThresholdValue)
+					|| (VolumeThresholdValue == 0 && p_VolumeAtPrice->GetVolume() == 0)
 					)
 					ConditionMet = true;
 			}
@@ -8012,7 +8030,7 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 			}
 			else if (ComparisonMethodIndex == 4)//Ask Volume Bid Volume Difference
 			{
-				int AskVolumeBidVolumeDifference = p_VolumeAtPrice->AskVolume - p_VolumeAtPrice->BidVolume;
+				double AskVolumeBidVolumeDifference = p_VolumeAtPrice->GetAskVolume() - p_VolumeAtPrice->GetBidVolume();
 
 				int VolumeThresholdSigned = Input_VolumeThreshold.GetInt();
 
@@ -8024,12 +8042,12 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 			}
 			else if (ComparisonMethodIndex == 5)//Ask Volume Bid Volume Diagonal Difference
 			{
-				int AskVolumeBidVolumeDifference = 0;
+				double AskVolumeBidVolumeDifference = 0;
 
 				if (p_NextVolumeAtPrice != nullptr)
 				{
-					AskVolumeBidVolumeDifference = p_NextVolumeAtPrice->AskVolume - p_VolumeAtPrice->BidVolume;
-					if (p_NextVolumeAtPrice->AskVolume > p_VolumeAtPrice->BidVolume)
+					AskVolumeBidVolumeDifference = p_NextVolumeAtPrice->GetAskVolume() - p_VolumeAtPrice->GetBidVolume();
+					if (p_NextVolumeAtPrice->GetAskVolume() > p_VolumeAtPrice->GetBidVolume())
 						PriceForExtensionLine = p_NextVolumeAtPrice->PriceInTicks * sc.TickSize;
 				}
 
@@ -8047,25 +8065,25 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 				unsigned int DivideByZeroActionIndex = Input_DivideByZeroAction.GetIndex();
 				int AskVolumeBidVolumeRatioPercent = 0;
 
-				if (((p_VolumeAtPrice->AskVolume > 0 && p_VolumeAtPrice->BidVolume > 0) || AllowZeroValueComparesSetting) && p_VolumeAtPrice->Volume >= MinimumVolumeValueForRatioComparisons)
+				if (((p_VolumeAtPrice->GetAskVolume() > 0 && p_VolumeAtPrice->GetBidVolume() > 0) || AllowZeroValueComparesSetting) && p_VolumeAtPrice->GetVolume() >= MinimumVolumeValueForRatioComparisons)
 				{
-					if (p_VolumeAtPrice->AskVolume >= p_VolumeAtPrice->BidVolume)
+					if (p_VolumeAtPrice->GetAskVolume() >= p_VolumeAtPrice->GetBidVolume())
 					{
-						if (p_VolumeAtPrice->BidVolume == 0 && DivideByZeroActionIndex == 0)
-							AskVolumeBidVolumeRatioPercent = (p_VolumeAtPrice->AskVolume / 1) * 100;
-						else if (p_VolumeAtPrice->BidVolume == 0 && DivideByZeroActionIndex == 1)
+						if (p_VolumeAtPrice->GetBidVolume() == 0 && DivideByZeroActionIndex == 0)
+							AskVolumeBidVolumeRatioPercent = static_cast<int>((p_VolumeAtPrice->GetAskVolume() / 1) * 100);
+						else if (p_VolumeAtPrice->GetBidVolume() == 0 && DivideByZeroActionIndex == 1)
 							AskVolumeBidVolumeRatioPercent = 1000;
 						else
-							AskVolumeBidVolumeRatioPercent = sc.Round((static_cast<float>(p_VolumeAtPrice->AskVolume) / p_VolumeAtPrice->BidVolume) * 100);
+							AskVolumeBidVolumeRatioPercent = sc.Round((p_VolumeAtPrice->GetAskVolume() / p_VolumeAtPrice->GetBidVolume()) * 100);
 					}
 					else
 					{
-						if (p_VolumeAtPrice->AskVolume == 0 && DivideByZeroActionIndex == 0)
-							AskVolumeBidVolumeRatioPercent = (p_VolumeAtPrice->BidVolume / 1) * -100;
-						else if (p_VolumeAtPrice->AskVolume == 0 && DivideByZeroActionIndex == 1)
+						if (p_VolumeAtPrice->GetAskVolume() == 0 && DivideByZeroActionIndex == 0)
+							AskVolumeBidVolumeRatioPercent = static_cast<int>((p_VolumeAtPrice->GetBidVolume() / 1) * -100);
+						else if (p_VolumeAtPrice->GetAskVolume() == 0 && DivideByZeroActionIndex == 1)
 							AskVolumeBidVolumeRatioPercent = -1000;
 						else
-							AskVolumeBidVolumeRatioPercent = sc.Round((static_cast<float>(p_VolumeAtPrice->BidVolume) / p_VolumeAtPrice->AskVolume) * -100);
+							AskVolumeBidVolumeRatioPercent = sc.Round((p_VolumeAtPrice->GetBidVolume() / p_VolumeAtPrice->GetAskVolume()) * -100);
 					}
 				}
 
@@ -8084,28 +8102,28 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 
 				if (p_NextVolumeAtPrice != nullptr)
 				{
-					if ((p_NextVolumeAtPrice->AskVolume >= p_VolumeAtPrice->BidVolume) && (p_VolumeAtPrice->BidVolume > 0 || AllowZeroValueComparesSetting) 
-						&& p_NextVolumeAtPrice->Volume >= MinimumVolumeValueForRatioComparisons && p_VolumeAtPrice->Volume >= MinimumVolumeValueForRatioComparisons)
+					if ((p_NextVolumeAtPrice->GetAskVolume() >= p_VolumeAtPrice->GetBidVolume()) && (p_VolumeAtPrice->GetBidVolume() > 0 || AllowZeroValueComparesSetting)
+						&& p_NextVolumeAtPrice->GetVolume() >= MinimumVolumeValueForRatioComparisons && p_VolumeAtPrice->GetVolume() >= MinimumVolumeValueForRatioComparisons)
 					{
-						if (p_VolumeAtPrice->BidVolume == 0 && DivideByZeroActionIndex == 0)
-							AskVolumeBidVolumeRatioPercent = (p_NextVolumeAtPrice->AskVolume / 1) * 100;
-						else if (p_VolumeAtPrice->BidVolume == 0 && DivideByZeroActionIndex == 1)
+						if (p_VolumeAtPrice->GetBidVolume() == 0 && DivideByZeroActionIndex == 0)
+							AskVolumeBidVolumeRatioPercent = static_cast<int>((p_NextVolumeAtPrice->GetAskVolume() / 1) * 100);
+						else if (p_VolumeAtPrice->GetBidVolume() == 0 && DivideByZeroActionIndex == 1)
 							AskVolumeBidVolumeRatioPercent = 1000;
 						else
-							AskVolumeBidVolumeRatioPercent = sc.Round((static_cast<float>(p_NextVolumeAtPrice->AskVolume) / p_VolumeAtPrice->BidVolume) * 100);
+							AskVolumeBidVolumeRatioPercent = sc.Round((p_NextVolumeAtPrice->GetAskVolume() / p_VolumeAtPrice->GetBidVolume()) * 100);
 
 						Price = p_NextVolumeAtPrice->PriceInTicks * sc.TickSize;
 						PriceForExtensionLine = p_NextVolumeAtPrice->PriceInTicks * sc.TickSize;
 					}
-					else if (p_VolumeAtPrice->BidVolume > p_NextVolumeAtPrice->AskVolume && (p_NextVolumeAtPrice->AskVolume > 0 || AllowZeroValueComparesSetting)
-						&& p_VolumeAtPrice->Volume >= MinimumVolumeValueForRatioComparisons && p_NextVolumeAtPrice->Volume >= MinimumVolumeValueForRatioComparisons)
+					else if (p_VolumeAtPrice->GetBidVolume() > p_NextVolumeAtPrice->GetAskVolume() && (p_NextVolumeAtPrice->GetAskVolume() > 0 || AllowZeroValueComparesSetting)
+						&& p_VolumeAtPrice->GetVolume() >= MinimumVolumeValueForRatioComparisons && p_NextVolumeAtPrice->GetVolume() >= MinimumVolumeValueForRatioComparisons)
 					{
-						if (p_NextVolumeAtPrice->AskVolume == 0 && DivideByZeroActionIndex == 0)
-							AskVolumeBidVolumeRatioPercent = (p_VolumeAtPrice->BidVolume / 1) * -100;
-						else if (p_NextVolumeAtPrice->AskVolume == 0 && DivideByZeroActionIndex == 1)
+						if (p_NextVolumeAtPrice->GetAskVolume() == 0 && DivideByZeroActionIndex == 0)
+							AskVolumeBidVolumeRatioPercent = static_cast<int>((p_VolumeAtPrice->GetBidVolume() / 1) * -100);
+						else if (p_NextVolumeAtPrice->GetAskVolume() == 0 && DivideByZeroActionIndex == 1)
 							AskVolumeBidVolumeRatioPercent = -1000;
 						else
-							AskVolumeBidVolumeRatioPercent = sc.Round((static_cast<float>(p_VolumeAtPrice->BidVolume) / p_NextVolumeAtPrice->AskVolume) * -100);
+							AskVolumeBidVolumeRatioPercent = sc.Round((p_VolumeAtPrice->GetBidVolume() / p_NextVolumeAtPrice->GetAskVolume()) * -100);
 					}
 				}
 
@@ -8120,12 +8138,12 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 			{
 				if (
 					((VolumeThresholdValue > 0
-						&& p_VolumeAtPrice->BidVolume >= VolumeThresholdValue)
-						|| (VolumeThresholdValue == 0 && p_VolumeAtPrice->BidVolume == 0))
+						&& p_VolumeAtPrice->GetBidVolume() >= VolumeThresholdValue)
+						|| (VolumeThresholdValue == 0 && p_VolumeAtPrice->GetBidVolume() == 0))
 					&&
 					((AdditionalVolumeThresholdValue > 0
-						&& p_VolumeAtPrice->AskVolume >= AdditionalVolumeThresholdValue)
-						|| (AdditionalVolumeThresholdValue == 0 && p_VolumeAtPrice->AskVolume == 0))
+						&& p_VolumeAtPrice->GetAskVolume() >= AdditionalVolumeThresholdValue)
+						|| (AdditionalVolumeThresholdValue == 0 && p_VolumeAtPrice->GetAskVolume() == 0))
 					)
 					ConditionMet = true;
 			}
@@ -8407,7 +8425,7 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 					}
 				}
 
-				if (AvailableSubgraphIndex < SC_SUBGRAPHS_AVAILABLE - 13)
+				if (AvailableSubgraphIndex < ACSIL_MAXIMUM_STUDY_SUBGRAPHS - 13)
 				{
 					++AvailableSubgraphIndex;
 				}
@@ -8420,7 +8438,6 @@ SCSFExport scsf_VolumeAtPriceThresholdAlertV2(SCStudyInterfaceRef sc)
 		}
 	}
 }
-
 
 /*==========================================================================*/
 SCSFExport scsf_MaximumAskVolumeBidVolumeDifferenceHighlight(SCStudyInterfaceRef sc)
@@ -8441,12 +8458,12 @@ SCSFExport scsf_MaximumAskVolumeBidVolumeDifferenceHighlight(SCStudyInterfaceRef
 
 		sc.MaintainVolumeAtPriceData = 1;  // true
 
-			Subgraph_AVBVDMaxHighlight.Name = "MaxHighlight";
-			Subgraph_AVBVDMaxHighlight.PrimaryColor = RGB(255, 128, 0);
-			Subgraph_AVBVDMaxHighlight.DrawStyle = DRAWSTYLE_SQUARE_OFFSET_LEFT_FOR_CANDLESTICK;
-			Subgraph_AVBVDMaxHighlight.LineWidth = 8;
-			Subgraph_AVBVDMaxHighlight.DrawZeros = 0;
-			Subgraph_AVBVDMaxHighlight.DisplayNameValueInWindowsFlags = 0;
+		Subgraph_AVBVDMaxHighlight.Name = "MaxHighlight";
+		Subgraph_AVBVDMaxHighlight.PrimaryColor = RGB(255, 128, 0);
+		Subgraph_AVBVDMaxHighlight.DrawStyle = DRAWSTYLE_SQUARE_OFFSET_LEFT_FOR_CANDLESTICK;
+		Subgraph_AVBVDMaxHighlight.LineWidth = 8;
+		Subgraph_AVBVDMaxHighlight.DrawZeros = 0;
+		Subgraph_AVBVDMaxHighlight.DisplayNameValueInWindowsFlags = 0;
 
 
 		Input_ComparisonMethod.Name = "Comparison Method";
@@ -8488,11 +8505,11 @@ SCSFExport scsf_MaximumAskVolumeBidVolumeDifferenceHighlight(SCStudyInterfaceRef
 		int AdjacentAlertsCountInGroup = 0;
 
 		//Reset all subgraph values
-		for (int SubgraphIndex = 0; SubgraphIndex < SC_SUBGRAPHS_AVAILABLE - 2; ++SubgraphIndex)
+		for (int SubgraphIndex = 0; SubgraphIndex < ACSIL_MAXIMUM_STUDY_SUBGRAPHS - 2; ++SubgraphIndex)
 			sc.Subgraph[SubgraphIndex].Data[BarIndex] = 0;
 
 		bool GotExtensionLineForGroup = false;
-		float AdjacentAlertsHighlightBottomPrice = 0.0f;
+		t_ChartArrayDataType AdjacentAlertsHighlightBottomPrice = 0.0f;
 
 		int NumberOfPricesAtBarIndex = sc.VolumeAtPriceForBars->GetSizeAtBarIndex(BarIndex);
 
@@ -8510,8 +8527,8 @@ SCSFExport scsf_MaximumAskVolumeBidVolumeDifferenceHighlight(SCStudyInterfaceRef
 				sc.VolumeAtPriceForBars->GetVAPElementAtIndex(BarIndex, PriceIndex + 1, &p_NextVolumeAtPrice);
 			}
 
-			float Price = p_VolumeAtPrice->PriceInTicks * sc.TickSize;
-			float PriceForExtensionLine = Price;
+			t_ChartArrayDataType Price = p_VolumeAtPrice->PriceInTicks * sc.TickSize;
+			t_ChartArrayDataType PriceForExtensionLine = Price;
 
 			// Check if condition has been met
 			int ComparisonMethodIndex = Input_ComparisonMethod.GetIndex();
@@ -8559,9 +8576,13 @@ SCSFExport scsf_MaximumAskVolumeBidVolumeDifferenceHighlight(SCStudyInterfaceRef
 				int VolumeThresholdSigned = Input_VolumeThreshold.GetInt();
 
 				if (AskVolumeBidVolumeDifference > 0 && VolumeThresholdSigned > 0 && AskVolumeBidVolumeDifference >= VolumeThresholdSigned)
+				{
 					ConditionMet = true;
+				}
 				else if (AskVolumeBidVolumeDifference < 0 && VolumeThresholdSigned < 0 && AskVolumeBidVolumeDifference <= VolumeThresholdSigned)
+				{
 					ConditionMet = true;
+				}
 
 			}
 			else if (ComparisonMethodIndex == 5)//Ask Volume Bid Volume Diagonal Difference
@@ -8571,16 +8592,23 @@ SCSFExport scsf_MaximumAskVolumeBidVolumeDifferenceHighlight(SCStudyInterfaceRef
 				if (p_NextVolumeAtPrice != nullptr)
 				{
 					AskVolumeBidVolumeDifference = p_NextVolumeAtPrice->AskVolume - p_VolumeAtPrice->BidVolume;
+
 					if (p_NextVolumeAtPrice->AskVolume > p_VolumeAtPrice->BidVolume)
+					{
 						PriceForExtensionLine = p_NextVolumeAtPrice->PriceInTicks * sc.TickSize;
+					}
 				}
 
 				int VolumeThresholdSigned = Input_VolumeThreshold.GetInt();
 
 				if (AskVolumeBidVolumeDifference > 0 && VolumeThresholdSigned > 0 && AskVolumeBidVolumeDifference >= VolumeThresholdSigned)
+				{
 					ConditionMet = true;
+				}
 				else if (AskVolumeBidVolumeDifference < 0 && VolumeThresholdSigned < 0 && AskVolumeBidVolumeDifference <= VolumeThresholdSigned)
+				{
 					ConditionMet = true;
+				}
 
 			}
 			else if (ComparisonMethodIndex == 6)//Ask Volume Bid Volume Ratio
@@ -8594,11 +8622,17 @@ SCSFExport scsf_MaximumAskVolumeBidVolumeDifferenceHighlight(SCStudyInterfaceRef
 					if (p_VolumeAtPrice->AskVolume >= p_VolumeAtPrice->BidVolume)
 					{
 						if (p_VolumeAtPrice->BidVolume == 0 && DivideByZeroActionIndex == 0)
+						{
 							AskVolumeBidVolumeRatioPercent = (p_VolumeAtPrice->AskVolume / 1) * 100;
+						}
 						else if (p_VolumeAtPrice->BidVolume == 0 && DivideByZeroActionIndex == 1)
+						{
 							AskVolumeBidVolumeRatioPercent = 1000;
+						}
 						else
+						{
 							AskVolumeBidVolumeRatioPercent = sc.Round((static_cast<float>(p_VolumeAtPrice->AskVolume) / p_VolumeAtPrice->BidVolume) * 100);
+						}
 					}
 					else
 					{
@@ -8614,9 +8648,13 @@ SCSFExport scsf_MaximumAskVolumeBidVolumeDifferenceHighlight(SCStudyInterfaceRef
 				int PercentThresholdSigned = Input_PercentageThreshold.GetInt();
 
 				if (AskVolumeBidVolumeRatioPercent > 0 && PercentThresholdSigned > 0 && AskVolumeBidVolumeRatioPercent >= PercentThresholdSigned)
+				{
 					ConditionMet = true;
+				}
 				else if (AskVolumeBidVolumeRatioPercent < 0 && PercentThresholdSigned < 0 && AskVolumeBidVolumeRatioPercent <= PercentThresholdSigned)
+				{
 					ConditionMet = true;
+				}
 			}
 			else if (ComparisonMethodIndex == 7)//Ask Volume Bid Volume Diagonal Ratio
 			{
@@ -8947,7 +8985,7 @@ SCSFExport scsf_MaximumAskVolumeBidVolumeDifferenceHighlight(SCStudyInterfaceRef
 					}
 				}
 
-				if (AvailableSubgraphIndex < SC_SUBGRAPHS_AVAILABLE - 13)
+				if (AvailableSubgraphIndex < ACSIL_MAXIMUM_STUDY_SUBGRAPHS - 13)
 				{
 					++AvailableSubgraphIndex;
 				}
@@ -9004,6 +9042,7 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 	SCSubgraphRef Subgraph_CurrentDayCumulativeVolume = sc.Subgraph[5];
 	SCSubgraphRef Subgraph_VolumeAverageVolumeDiff = sc.Subgraph[6];
 	SCSubgraphRef Subgraph_CumulativeVolumeAverageCumulativeVolumeDiff = sc.Subgraph[7];
+	SCSubgraphRef Subgraph_EarliestReferenceDate = sc.Subgraph[8];
 
 	SCFloatArrayRef Array_TimespanForDay = sc.Subgraph[0].Arrays[0];
 	SCFloatArrayRef Array_AverageVolume = Subgraph_CurrentDayCumulativeVolumeToAverageCumulativeVolumePriorDaysRatio.Arrays[0];
@@ -9023,6 +9062,7 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 	SCInputRef Input_HighThresholdColor = sc.Input[9];
 	SCInputRef Input_LowPercentThresh = sc.Input[10];
 	SCInputRef Input_LowThresholdColor = sc.Input[11];
+	SCInputRef Input_EnableDebugLogging = sc.Input[12];
 	SCInputRef Input_Version = sc.Input[13];
 // 	SCInputRef Input_DisplayAsVolumeAverageVolumeDiff = sc.Input[14];
 // 	SCInputRef Input_DisplayCumulativeVolumeAverageCumulativeVolumeDiff = sc.Input[15];
@@ -9039,7 +9079,7 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 		sc.AutoLoop = 0;//manual looping
 		sc.MaintainAdditionalChartDataArrays = 1;// needed to calculate the time span of the bar accurately.
 
-		Subgraph_RelativeVolume.Name = "Relative Volume";
+		Subgraph_RelativeVolume.Name = "Relative Volume%";
 		Subgraph_RelativeVolume.DrawStyle = DRAWSTYLE_BAR;
 		Subgraph_RelativeVolume.PrimaryColor = RGB(0, 128, 192);
 		Subgraph_RelativeVolume.LineWidth = 3;
@@ -9068,17 +9108,23 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 		Subgraph_CurrentDayCumulativeVolume.DrawStyle = DRAWSTYLE_IGNORE;
 		Subgraph_CurrentDayCumulativeVolume.PrimaryColor = COLOR_GRAY;
 
-		Subgraph_VolumeAverageVolumeDiff.Name = "Volume Average Volume Difference";
+		Subgraph_VolumeAverageVolumeDiff.Name = "Volume - Average Volume Diff";
 		Subgraph_VolumeAverageVolumeDiff.DrawStyle = DRAWSTYLE_IGNORE;
 		Subgraph_VolumeAverageVolumeDiff.LineWidth = 2;
 		Subgraph_VolumeAverageVolumeDiff.PrimaryColor = RGB(0, 200, 0);
 
-		Subgraph_CumulativeVolumeAverageCumulativeVolumeDiff.Name = "Cum Volume Average Cum Volume Difference";
+		Subgraph_CumulativeVolumeAverageCumulativeVolumeDiff.Name = "Cumulative Vol Average - Cumulative Vol";
 		Subgraph_CumulativeVolumeAverageCumulativeVolumeDiff.DrawStyle = DRAWSTYLE_IGNORE;
 		Subgraph_CumulativeVolumeAverageCumulativeVolumeDiff.LineWidth = 2;
 		Subgraph_CumulativeVolumeAverageCumulativeVolumeDiff.PrimaryColor = RGB(0, 0, 200);
 
-		Input_Period.Name = "Period - Days To Include";
+		Subgraph_EarliestReferenceDate.Name = "EarliestReferenceDate";
+		Subgraph_EarliestReferenceDate.DrawStyle = DRAWSTYLE_IGNORE;
+		Subgraph_EarliestReferenceDate.LineWidth = 1;
+		Subgraph_EarliestReferenceDate.PrimaryColor = RGB(0, 255, 0);
+		Subgraph_EarliestReferenceDate.ValueFormat = VALUEFORMAT_DATE;
+
+		Input_Period.Name = "Period - Number of Days to Include";
 		Input_Period.SetInt(5);
 		Input_Period.SetIntLimits(1, INT_MAX);
 
@@ -9105,18 +9151,21 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 		Input_MinimumRequiredDataForDayAsPercentage.SetIntLimits(0, 100);
 
 		Input_HighPercentThresh.Name = "High Percent Threshold (0-disabled, 120->120%)";
-		Input_HighPercentThresh.SetFloat(120);
-		Input_HighPercentThresh.SetFloatLimits(0, FLT_MAX);
+		Input_HighPercentThresh.SetDouble(120);
+		Input_HighPercentThresh.SetDoubleLimits(0, DBL_MAX);
 
 		Input_HighThresholdColor.Name = "High Threshold Color";
 		Input_HighThresholdColor.SetColor(COLOR_GREEN);
 
 		Input_LowPercentThresh.Name = "Low Percent Threshold (0-disabled, 80->80%)";
-		Input_LowPercentThresh.SetFloat(80);
-		Input_LowPercentThresh.SetFloatLimits(0, FLT_MAX);
+		Input_LowPercentThresh.SetDouble(80);
+		Input_LowPercentThresh.SetDoubleLimits(0, DBL_MAX);
 
 		Input_LowThresholdColor.Name = "Low Threshold Color";
 		Input_LowThresholdColor.SetColor(COLOR_RED);
+
+		Input_EnableDebugLogging.Name = "Enable Debug Logging";
+		Input_EnableDebugLogging.SetYesNo(false);
 
 // 		Input_DisplayAsVolumeAverageVolumeDiff.Name = "Display As Volume Average Volume Difference";
 // 		Input_DisplayAsVolumeAverageVolumeDiff.SetYesNo(false);
@@ -9128,6 +9177,8 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 
 		return;
 	}
+
+	Subgraph_EarliestReferenceDate.ValueFormat = VALUEFORMAT_DATE;
 
 	if (Input_Version.GetInt() < 2)
 	{
@@ -9156,7 +9207,7 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 		sc.ClearAllPersistentData();
 		
 	// References to persistent variables
-	int& LastIndex = sc.GetPersistentInt(1);
+	int& r_LastIndex = sc.GetPersistentInt(1);
 
 	if (sc.LastCallToFunction)
 	{
@@ -9165,7 +9216,7 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 
 	if (sc.IsFullRecalculation && sc.UpdateStartIndex == 0)
 	{
-		LastIndex = 0;
+		r_LastIndex = 0;
 
 		Subgraph_CurrentDayCumulativeVolume[0] = sc.BaseData[VolumeSubgraphIndex][0];
 
@@ -9217,57 +9268,71 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 		const int PriorBarTradeDate = sc.GetTradingDayDate(sc.BaseDateTimeIn[BarIndex - 1]);
 		const int NextBarTradeDate = sc.GetTradingDayDate(sc.BaseDateTimeIn[BarIndex + 1]);
 
-		bool IsNewDay = BarIndex == 0 || CurrentBarTradeDate != PriorBarTradeDate;
+		const bool IsNewDay = BarIndex == 0 || CurrentBarTradeDate != PriorBarTradeDate;
 
-		Array_TimespanForDay[BarIndex] = static_cast<float>(sc.TimeSpanOfBar(BarIndex).GetAsDouble());
+		Array_TimespanForDay[BarIndex] = static_cast<t_ChartArrayDataType>(sc.TimeSpanOfBar(BarIndex).GetAsDouble());
 
 		if (BarIndex >= 1 && !IsNewDay)
+		{
+			// For the time span 1.0 equals 1 Day. Therefore, this can be compared to a fraction where 1.0 is 100% and where .01 is 1%.
 			Array_TimespanForDay[BarIndex] += Array_TimespanForDay[BarIndex - 1];
+		}
 
 		if (CurrentBarTradeDate != NextBarTradeDate)
 		{
-			int& SufficientData = sc.GetPersistentInt(CurrentBarTradeDate);
+			int& r_SufficientData = sc.GetPersistentInt(CurrentBarTradeDate);
 
-			if (SufficientData == SufficientData_Unset)
+			if (r_SufficientData == SufficientData_Unset)
 			{
-				if (Array_TimespanForDay[BarIndex] >= (Input_MinimumRequiredDataForDayAsPercentage.GetInt() * 0.01))
+				double RequiredTimespanFraction = Input_MinimumRequiredDataForDayAsPercentage.GetInt() * 0.01;
+
+				if (Array_TimespanForDay[BarIndex]
+					>= RequiredTimespanFraction)
 				{
-					SufficientData = SufficientData_True;
+					r_SufficientData = SufficientData_True;
 				}
 				else
 				{
-					SufficientData = SufficientData_False;
-#ifdef _DEBUG
-					SCString MessageText;
-					SCString BarDateString = sc.DateTimeToString(CurrentBarTradeDate, FLAG_DT_COMPLETE_DATE);
-					MessageText.Format("Date %s has insufficient data.", BarDateString.GetChars());
-					sc.AddMessageToLog(MessageText, 0);
-#endif
+					r_SufficientData = SufficientData_False;
+
+					if (Input_EnableDebugLogging.GetYesNo())
+					{
+						SCString MessageText;
+						SCString BarDateString = sc.DateTimeToString(CurrentBarTradeDate, FLAG_DT_COMPLETE_DATE);
+						MessageText.Format("Date %s has insufficient data.", BarDateString.GetChars());
+						sc.AddMessageToLog(MessageText, 0);
+					}
 				}
 			}
 		}
 
 		// track cumulative volume
 		if (!DrawValuesAtIndex)
+		{
 			Subgraph_CurrentDayCumulativeVolume[BarIndex] = 0;
-		else if (CurrentBarTradeDate != PriorBarTradeDate)
+		}
+		else if (CurrentBarTradeDate != PriorBarTradeDate)// New day. Reset
+		{
 			Subgraph_CurrentDayCumulativeVolume[BarIndex] = sc.BaseData[VolumeSubgraphIndex][BarIndex];
+		}
 		else
+		{
 			Subgraph_CurrentDayCumulativeVolume[BarIndex] = Subgraph_CurrentDayCumulativeVolume[BarIndex - 1] + sc.BaseData[VolumeSubgraphIndex][BarIndex];
+		}
 
 		bool CalculateMedian = Input_VolumeAvergeType.GetIndex() == 1;
 
-		if (BarIndex != LastIndex)
+		if (BarIndex != r_LastIndex)
 		{
-			float SumOfBarVol = 0;
-			float SumOfAccumVol = 0;
-			int   NumValues = 0;
+			double SumOfBarVolume = 0;
+			double SumOfCurrentDayCumulativeVolume = 0;
+			int NumValues = 0;
 
 			SCDateTime PriorDateTime = BarDateTime;
-			const int NumDaysToCalc = Input_Period.GetInt();
+			const int NumDaysToCalculate = Input_Period.GetInt();
 			int DaysBack = 0;
 
-			for (; DaysBack < NumDaysToCalc; ++DaysBack)
+			for (; DaysBack < NumDaysToCalculate; ++DaysBack)
 			{
 				int PriorIndex = -1;
 				int SkipCount = 0;
@@ -9282,9 +9347,10 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 
 					SCDateTime PriorTradingDayDate = sc.GetTradingDayDate(PriorDateTime);
 
-					int& SufficientData = sc.GetPersistentInt(PriorTradingDayDate.GetDate());
+					int& r_SufficientData = sc.GetPersistentInt(PriorTradingDayDate.GetDate());
 
-					if (SufficientData == SufficientData_False || SufficientData == SufficientData_Unset)
+					if (r_SufficientData == SufficientData_False 
+						|| r_SufficientData == SufficientData_Unset)
 					{
 						SkipCount++;
 						continue;
@@ -9294,7 +9360,7 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 				}
 
 
-				PriorIndex = sc.GetContainingIndexForSCDateTime(sc.ChartNumber, PriorDateTime.GetAsDouble());
+				PriorIndex = sc.GetContainingIndexForSCDateTime(sc.ChartNumber, PriorDateTime);
 
 				//If the found Date-Time is within the time comparison tolerance of what is expected, then use it
 				if (SCDateTime(sc.BaseDateTimeIn[PriorIndex] - PriorDateTime).GetAbsoluteValue() > SCDateTime::MINUTES(Input_TimeComparisonTolerance.GetInt()))
@@ -9303,12 +9369,13 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 				}
 
 
-				SumOfBarVol += sc.BaseData[VolumeSubgraphIndex][PriorIndex];
-				SumOfAccumVol += Subgraph_CurrentDayCumulativeVolume[PriorIndex];
+				SumOfBarVolume += sc.BaseData[VolumeSubgraphIndex][PriorIndex];
+				SumOfCurrentDayCumulativeVolume += Subgraph_CurrentDayCumulativeVolume[PriorIndex];
 
 				if (CalculateMedian && BarIndex >= NumValues)
 				{
 					Array_MedianVolumeTemp[BarIndex - NumValues] = sc.BaseData[VolumeSubgraphIndex][PriorIndex];
+
 					Array_MedianCumulativeVolumeTemp[BarIndex - NumValues] = Subgraph_CurrentDayCumulativeVolume[PriorIndex];
 				}
 
@@ -9318,28 +9385,34 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 					break;
 			}
 
-			if (NumValues > 0 && DaysBack >= NumDaysToCalc - 1)
+			if (NumValues > 0 && DaysBack >= NumDaysToCalculate - 1)
 			{
 				if (CalculateMedian)
 				{
 					MovingMedian_S(Array_MedianVolumeTemp, Array_AverageVolume, Array_MedianTemp, BarIndex, NumValues);
+
 					MovingMedian_S(Array_MedianCumulativeVolumeTemp, Array_AverageCumulativeVolumeForPriorDays, Array_MedianTemp, BarIndex, NumValues);
 				}
 				else
 				{
-					Array_AverageVolume[BarIndex] = SumOfBarVol / NumValues;
-					Array_AverageCumulativeVolumeForPriorDays[BarIndex] = SumOfAccumVol / NumValues;
+					Array_AverageVolume[BarIndex] = static_cast<t_ChartArrayDataType>(SumOfBarVolume / NumValues);
+
+					Array_AverageCumulativeVolumeForPriorDays[BarIndex] = static_cast<t_ChartArrayDataType>(SumOfCurrentDayCumulativeVolume / NumValues);
 				}
+
+				Subgraph_EarliestReferenceDate[BarIndex] = static_cast<t_ChartArrayDataType>(PriorDateTime.GetDate());
 			}
 
-			LastIndex = BarIndex;
+			r_LastIndex = BarIndex;
 		}
 
 		if (DrawValuesAtIndex)
 		{
 			// express relative and average accumulated volume as percentages
 			if (Array_AverageVolume[BarIndex] != 0)
+			{
 				Subgraph_RelativeVolume[BarIndex] = (sc.BaseData[VolumeSubgraphIndex][BarIndex] / Array_AverageVolume[BarIndex]) * 100.0f;
+			}
 
 			if (Array_AverageCumulativeVolumeForPriorDays[BarIndex] != 0)
 			{
@@ -9352,9 +9425,9 @@ SCSFExport scsf_RelativeVolume(SCStudyInterfaceRef sc)
 			Subgraph_CumulativeVolumeAverageCumulativeVolumeDiff[BarIndex] = Subgraph_CurrentDayCumulativeVolume[BarIndex] - Subgraph_AverageCumulativeVolume[BarIndex];
 
 			// finally color bars
-			if (Subgraph_RelativeVolume[BarIndex] <= Input_LowPercentThresh.GetFloat() && Input_LowPercentThresh.GetFloat() != 0)
+			if (Subgraph_RelativeVolume[BarIndex] <= Input_LowPercentThresh.GetDouble() && Input_LowPercentThresh.GetDouble() != 0)
 				Subgraph_RelativeVolume.DataColor[BarIndex] = Input_LowThresholdColor.GetColor();
-			else if (Subgraph_RelativeVolume[BarIndex] >= Input_HighPercentThresh.GetFloat() && Input_HighPercentThresh.GetFloat() != 0)
+			else if (Subgraph_RelativeVolume[BarIndex] >= Input_HighPercentThresh.GetDouble() && Input_HighPercentThresh.GetDouble() != 0)
 				Subgraph_RelativeVolume.DataColor[BarIndex] = Input_HighThresholdColor.GetColor();
 			else
 				Subgraph_RelativeVolume.DataColor[BarIndex] = Subgraph_RelativeVolume.PrimaryColor;
@@ -9412,7 +9485,7 @@ SCSFExport scsf_ForecastOscillator(SCStudyInterfaceRef sc)
 
 	sc.LinearRegressionIndicator(BaseDataArray, Array_Avg, Input_Period.GetInt());
 
-	float InputValue = BaseDataArray[sc.Index];
+	t_ChartArrayDataType InputValue = BaseDataArray[sc.Index];
 
 	if (InputValue != 0)
 		Subgraph_ForecastOscillator[sc.Index] = 100.0f * ((InputValue - Array_Avg[sc.Index]) / InputValue);
@@ -9435,19 +9508,19 @@ SCSFExport scsf_DetectingNewBarsAdded(SCStudyInterfaceRef sc)
 	}
 
 	// Do data processing
-	int& PriorArraySize = sc.GetPersistentInt(1);
+	int& r_PriorArraySize = sc.GetPersistentInt(1);
 
 	//This is not a full recalculation of the study
 	if (!sc.IsFullRecalculation)
 	{
 		// If there are new bars added
-		if (PriorArraySize < sc.ArraySize)
+		if (r_PriorArraySize < sc.ArraySize)
 		{
 			// put processing here that is required for when new bars are added to the chart
 		}
 	}
 	
-	PriorArraySize = sc.ArraySize;
+	r_PriorArraySize = sc.ArraySize;
 }
 
 /*==========================================================================*/
@@ -9567,7 +9640,7 @@ SCSFExport scsf_LoadDaySessionOnlyAtOpen(SCStudyInterfaceRef sc)
 		CurrentDateTime = sc.CurrentSystemDateTime;
 
 	// This code does not consider if the Start Time is 00:00:00. It is assumed to be greater than that.
-	if (r_PreviousCurrentTime != 0.0
+	if (r_PreviousCurrentTime != SCDateTime()
 		&& sc.UseSecondStartEndTimes
 		&& CurrentDateTime.GetTimeInSeconds() >= sc.StartTime1
 		&& r_PreviousCurrentTime.GetTimeInSeconds() < sc.StartTime1)
@@ -9647,15 +9720,15 @@ SCSFExport scsf_DivergenceDetector(SCStudyInterfaceRef sc)
 
 		//If the divergence of the slope of the main price graph and the slope of the study subgraph being referenced exceeds this threshold, then it is considered there is a divergence.
 		Input_DivergenceThreshold.Name = "Divergence Threshold in Degrees";
-		Input_DivergenceThreshold.SetFloat(45.0f);
-		Input_DivergenceThreshold.SetFloatLimits(-90,90);
+		Input_DivergenceThreshold.SetDouble(45.0);
+		Input_DivergenceThreshold.SetDoubleLimits(-90,90);
 
 		Input_OppositeSlopeDivergenceThreshold.Name = "Opposite Slope Divergence Threshold in Degrees";
-		Input_OppositeSlopeDivergenceThreshold.SetFloat(10.0f);
-		Input_OppositeSlopeDivergenceThreshold.SetFloatLimits(-90,90);
+		Input_OppositeSlopeDivergenceThreshold.SetDouble(10.0);
+		Input_OppositeSlopeDivergenceThreshold.SetDoubleLimits(-90,90);
 
 		Input_ValuePerPointForStudyReference.Name = "Value Per Point for Study Reference";
-		Input_ValuePerPointForStudyReference.SetFloat(1.0f);
+		Input_ValuePerPointForStudyReference.SetDouble(1.0);
 
 
 		sc.CalculationPrecedence = LOW_PREC_LEVEL;
@@ -9679,12 +9752,12 @@ SCSFExport scsf_DivergenceDetector(SCStudyInterfaceRef sc)
 
 	double StudySlope = 0;
 	double StudyY_Intercept = 0;
-	Array_StudyDataInPoints[sc.Index] = StudySubgraphArray[sc.Index] / Input_ValuePerPointForStudyReference.GetFloat();
+	Array_StudyDataInPoints[sc.Index] = static_cast<t_ChartArrayDataType>(StudySubgraphArray[sc.Index] / Input_ValuePerPointForStudyReference.GetDouble());
 	sc.CalculateRegressionStatistics(Array_StudyDataInPoints, StudySlope, StudyY_Intercept ,Input_Length.GetInt());
 
 	
-	float  ThresholdDegrees = Input_DivergenceThreshold.GetFloat();
-	float  OppositeSlopeDivergenceThresholdDegrees = Input_OppositeSlopeDivergenceThreshold.GetFloat();
+	double ThresholdDegrees = Input_DivergenceThreshold.GetDouble();
+	double  OppositeSlopeDivergenceThresholdDegrees = Input_OppositeSlopeDivergenceThreshold.GetDouble();
 
 	double MainGraphAngle = sc.SlopeToAngleInDegrees(MainGraphSlope);
 
@@ -9692,10 +9765,10 @@ SCSFExport scsf_DivergenceDetector(SCStudyInterfaceRef sc)
 
 	double AngleDifference = (MainGraphAngle-StudyAngle);
 
-	Subgraph_AngleDifference[sc.Index] = static_cast<float>(AngleDifference);
+	Subgraph_AngleDifference[sc.Index] = static_cast<t_ChartArrayDataType>(AngleDifference);
 
-	Subgraph_MainGraphAngle.Data[sc.Index] = static_cast<float>(MainGraphAngle);
-	Subgraph_StudyAngle.Data[sc.Index] = static_cast<float>(StudyAngle);
+	Subgraph_MainGraphAngle.Data[sc.Index] = static_cast<t_ChartArrayDataType>(MainGraphAngle);
+	Subgraph_StudyAngle.Data[sc.Index] = static_cast<t_ChartArrayDataType>(StudyAngle);
 
 	if ((fabs(AngleDifference) >= ThresholdDegrees)
 		|| (MainGraphAngle > 0 && StudyAngle < 0 && fabs(AngleDifference) >= OppositeSlopeDivergenceThresholdDegrees)
@@ -9747,20 +9820,20 @@ SCSFExport scsf_CandlestickBodyGapExtend(SCStudyInterfaceRef sc)
 	if(sc.Index == 0)
 		return;
 
-	float PriorBarOpen = sc.BaseData[SC_OPEN][sc.Index-1];
-	float PriorBarClose = sc.BaseData[SC_LAST][sc.Index-1];
-	float BarOpen = sc.BaseData[SC_OPEN][sc.Index];
-	float BarClose = sc.BaseData[SC_LAST][sc.Index];
-	float PriorBarMin = min(PriorBarOpen, PriorBarClose);
-	float PriorBarMax = max(PriorBarOpen, PriorBarClose);
-	float BarMin = min(BarOpen, BarClose);
-	float BarMax = max(BarOpen, BarClose);
+	t_ChartArrayDataType PriorBarOpen = sc.BaseData[SC_OPEN][sc.Index-1];
+	t_ChartArrayDataType PriorBarClose = sc.BaseData[SC_LAST][sc.Index-1];
+	t_ChartArrayDataType BarOpen = sc.BaseData[SC_OPEN][sc.Index];
+	t_ChartArrayDataType BarClose = sc.BaseData[SC_LAST][sc.Index];
+	t_ChartArrayDataType PriorBarMin = min(PriorBarOpen, PriorBarClose);
+	t_ChartArrayDataType PriorBarMax = max(PriorBarOpen, PriorBarClose);
+	t_ChartArrayDataType BarMin = min(BarOpen, BarClose);
+	t_ChartArrayDataType BarMax = max(BarOpen, BarClose);
 	
 
 
-	if(sc.FormattedEvaluate(PriorBarMin, sc.BaseGraphValueFormat, GREATER_OPERATOR, BarMax, sc.BaseGraphValueFormat))
+	if(sc.FormattedEvaluateUsingDoubles(PriorBarMin, sc.BaseGraphValueFormat, GREATER_OPERATOR, BarMax, sc.BaseGraphValueFormat))
 		Subgraph_LineExtension[sc.Index] = 1;
-	else if(sc.FormattedEvaluate(PriorBarMax, sc.BaseGraphValueFormat, LESS_OPERATOR, BarMin, sc.BaseGraphValueFormat))
+	else if(sc.FormattedEvaluateUsingDoubles(PriorBarMax, sc.BaseGraphValueFormat, LESS_OPERATOR, BarMin, sc.BaseGraphValueFormat))
 		Subgraph_LineExtension[sc.Index] = 1;
 	else
 		Subgraph_LineExtension[sc.Index] = 0;
@@ -9768,7 +9841,6 @@ SCSFExport scsf_CandlestickBodyGapExtend(SCStudyInterfaceRef sc)
 
 	
 }
-
 
 /*==========================================================================*/
 SCSFExport scsf_CalculateTimeSpanAcrossChartBarsExample(SCStudyInterfaceRef sc)
@@ -9787,9 +9859,11 @@ SCSFExport scsf_CalculateTimeSpanAcrossChartBarsExample(SCStudyInterfaceRef sc)
 		sc.GraphRegion = 1;
 		sc.ValueFormat = VALUEFORMAT_TIME;
 		sc.AutoLoop = 1;
+
+		return;
 	}
 
-	Subgraph_TimeDiff[sc.Index] = static_cast<float>(sc.CalculateTimeSpanAcrossChartBars(sc.Index, sc.Index ).GetAsDouble());
+	Subgraph_TimeDiff[sc.Index] = static_cast<t_ChartArrayDataType>(sc.CalculateTimeSpanAcrossChartBars(sc.Index, sc.Index ).GetAsDouble());
 
 }
 
@@ -9806,6 +9880,7 @@ SCSFExport scsf_StudySubgraphAsTextAboveBelowBarV2(SCStudyInterfaceRef sc)
 	SCInputRef Input_DrawZeros = sc.Input[3];
 	SCInputRef Input_AdditionalForwardColumns = sc.Input[4];
 	SCInputRef Input_OffsetInTextHeights = sc.Input[5];//Graph.m_Arrays[SubgraphIndex][1].
+	SCInputRef Input_EnableVerticalText = sc.Input[6];
 
 	if (sc.SetDefaults)
 	{
@@ -9826,7 +9901,7 @@ SCSFExport scsf_StudySubgraphAsTextAboveBelowBarV2(SCStudyInterfaceRef sc)
 		Input_StudySubgraph1.SetStudySubgraphValues(0, 0);
 
 		Input_DisplayAboveOrBelow.Name = "Display Location";
-		Input_DisplayAboveOrBelow.SetCustomInputStrings("Top of Bar;Bottom of Bar;Bottom of Chart Region");
+		Input_DisplayAboveOrBelow.SetCustomInputStrings("Top of Bar;Bottom of Bar;Bottom of Chart Region;Top of Chart Region");
 		Input_DisplayAboveOrBelow.SetCustomInputIndex(0);
 
 		Input_OffsetInTicks.Name = "Offset in Ticks";
@@ -9841,10 +9916,14 @@ SCSFExport scsf_StudySubgraphAsTextAboveBelowBarV2(SCStudyInterfaceRef sc)
 		Input_OffsetInTextHeights.Name = "Offset in Text Heights (+/-)";
 		Input_OffsetInTextHeights.SetInt(0);
 
+		Input_EnableVerticalText.Name = "Enable Vertical Text";
+		Input_EnableVerticalText.SetCustomInputStrings("No;Yes");
+		Input_EnableVerticalText.SetCustomInputIndex(0);
+
 		return;
 	}
 
-	if (Input_DisplayAboveOrBelow.GetIndex() != 2)
+	if (Input_DisplayAboveOrBelow.GetIndex() == 0 || Input_DisplayAboveOrBelow.GetIndex() == 1)
 	{
 		sc.ScaleRangeType = SCALE_AUTO;
 	}
@@ -9872,14 +9951,19 @@ SCSFExport scsf_StudySubgraphAsTextAboveBelowBarV2(SCStudyInterfaceRef sc)
 	{	
 		int BarValueIndex = min(BarIndex, sc.ArraySize - 1);
 
-		float ValueFromReferencedSubgraph = Study1Array[BarIndex];
+		t_ChartArrayDataType ValueFromReferencedSubgraph = Study1Array[BarIndex];
 
 		if (Input_OffsetInTextHeights.GetInt() != 0)
 		{
-			Subgraph_StudyReference.Arrays[1][BarIndex] = static_cast<float>(Input_OffsetInTextHeights.GetInt());
+			Subgraph_StudyReference.Arrays[1][BarIndex] = static_cast<t_ChartArrayDataType>(Input_OffsetInTextHeights.GetInt());
+		}
+
+		if (Input_EnableVerticalText.GetIndex() == 1)
+		{
+			Subgraph_StudyReference.Arrays[2][BarIndex] = VERTICAL_TEXT_ORIENTATION_FOR_DRAW_STYLE;
 		}
 		
-		if(ValueFromReferencedSubgraph != FLT_MAX && ValueFromReferencedSubgraph != -FLT_MAX)
+		if(ValueFromReferencedSubgraph != MAX_CHART_DATA_VALUE && ValueFromReferencedSubgraph != -MAX_CHART_DATA_VALUE)
 		{
 			Subgraph_StudyReference[BarIndex] = ValueFromReferencedSubgraph;
 			
@@ -9892,9 +9976,13 @@ SCSFExport scsf_StudySubgraphAsTextAboveBelowBarV2(SCStudyInterfaceRef sc)
 			{
 				Array_TextPosition[BarIndex] = sc.Low[BarValueIndex] - (Input_OffsetInTicks.GetInt() * sc.TickSize);
 			}
-			else
+			else if(DisplayPositionIndex == 2)
 			{
 				Array_TextPosition[BarIndex] = 5;
+			}			
+			else if(DisplayPositionIndex == 3)
+			{
+				Array_TextPosition[BarIndex] = 95;
 			}
 		}
 		else
@@ -10299,7 +10387,7 @@ SCSFExport scsf_PolarizedFractalEfficiency(SCStudyInterfaceRef sc)
 		return;
 	}
 
-	float DenominatorSum = 0;
+	t_ChartArrayDataType DenominatorSum = 0;
 
 	if (sc.Index < Input_Period.GetInt())
 		Subgraph_PFE[sc.Index] = 0;
@@ -10307,14 +10395,14 @@ SCSFExport scsf_PolarizedFractalEfficiency(SCStudyInterfaceRef sc)
 	{
 		for (int Index = 0; Index <= Input_Period.GetInt() - 2; Index++)
 		{
-			float PriceChangeDenominator = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - Index] - sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - Index - 1];
-			float PriceChangeDenominatorSquared = PriceChangeDenominator * PriceChangeDenominator;
+			t_ChartArrayDataType PriceChangeDenominator = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - Index] - sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - Index - 1];
+			t_ChartArrayDataType PriceChangeDenominatorSquared = PriceChangeDenominator * PriceChangeDenominator;
 
 			DenominatorSum += sqrt(PriceChangeDenominatorSquared + 1);
 		}
 
-		float PriceChangeNumerator = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index] - sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - Input_Period.GetInt()];
-		float PriceChangeNumeratorSquared = PriceChangeNumerator * PriceChangeNumerator;
+		t_ChartArrayDataType PriceChangeNumerator = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index] - sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index - Input_Period.GetInt()];
+		t_ChartArrayDataType PriceChangeNumeratorSquared = PriceChangeNumerator * PriceChangeNumerator;
 
 		Subgraph_PFE[sc.Index] = 100 * sqrt(PriceChangeNumeratorSquared + Input_Period.GetInt()*Input_Period.GetInt()) / DenominatorSum;
 
@@ -10456,7 +10544,7 @@ SCSFExport scsf_StudySubgraphReverseOrder(SCStudyInterfaceRef sc)
 
 	for (int Index = CalculationStartIndex; Index < sc.ArraySize; Index++)
 	{
-		float BasedOnStudySubgraphValue = sc.BaseData[Input_InputData.GetInputDataIndex()][Index];
+		t_ChartArrayDataType BasedOnStudySubgraphValue = sc.BaseData[Input_InputData.GetInputDataIndex()][Index];
 
 		Subgraph_ReverseOrder[OutputIndex] = BasedOnStudySubgraphValue;
 		OutputIndex--;
@@ -10542,8 +10630,8 @@ SCSFExport scsf_ElliottWaves(SCStudyInterfaceRef sc)
 		Input_InputData.SetInputDataIndex(SC_LAST);
 
 		Input_RetracementToleranceLevel.Name = "Retracement Tolerance Fraction  (1%=.01,100%=1)";
-		Input_RetracementToleranceLevel.SetFloat(0.0f);
-		Input_RetracementToleranceLevel.SetFloatLimits(0.0f, 1.0f);
+		Input_RetracementToleranceLevel.SetDouble(0.0);
+		Input_RetracementToleranceLevel.SetDoubleLimits(0.0, 1.0);
 
 		return;
 	}
@@ -10576,7 +10664,7 @@ SCSFExport scsf_ElliottWaves(SCStudyInterfaceRef sc)
 
 		double PriorPrice = sc.BaseDataIn[InputDataIndex][BarIndex - 1];
 		double Price = sc.BaseDataIn[InputDataIndex][BarIndex];
-		const double RetracementToleranceFraction = Input_RetracementToleranceLevel.GetFloat();
+		const double RetracementToleranceFraction = Input_RetracementToleranceLevel.GetDouble();
 
 		double FractionOfAbsoluteValuePriceDifference = RetracementToleranceFraction * fabs(Price - PriorPrice);
 

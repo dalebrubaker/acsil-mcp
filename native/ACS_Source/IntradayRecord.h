@@ -1,6 +1,8 @@
 #ifndef INTRADAY_RECORD_H
 #define INTRADAY_RECORD_H
 
+#include "ACSILTypes.h"
+
 /********************************************************************/
 // s_IntradayRecord
 
@@ -9,37 +11,32 @@ const float SINGLE_TRADE_WITH_BID_ASK = 0.0F;
 const float FIRST_SUB_TRADE_OF_UNBUNDLED_TRADE_VALUE = -1.99900095e+37F;
 const float LAST_SUB_TRADE_OF_UNBUNDLED_TRADE_VALUE = -1.99900197e+37F;
 
+const float OPEN_VALUE_ODD_LOT_TRADE = -1.99900285e+37F;
+const float OPEN_VALUE_FINRA_ALTERNATIVE_DISPLAY_FACILITY_TRADE = -1.99900298e+37F;
+
 struct s_IntradayRecord
 {
-	//--- Static Members ---------------------------------------------
-	
 	//--- Members ----------------------------------------------------
 
 	SCDateTimeMS DateTime;
 
-	float Open;
-	float High;
-	float Low;
-	float Close;
+	float Open = 0.0f;
+	float High = 0.0f;
+	float Low = 0.0f;
+	float Close = 0.0f;
 
-	uint32_t NumTrades;
-	uint32_t TotalVolume;
-	uint32_t BidVolume;
-	uint32_t AskVolume;
+	uint32_t NumTrades = 0;
+	uint32_t TotalVolume = 0;
+	uint32_t BidVolume = 0;
+	uint32_t AskVolume = 0;
 
 	//--- Methods ----------------------------------------------------
 
-	s_IntradayRecord();
-	s_IntradayRecord(int Value);
-
-	bool operator == (const s_IntradayRecord& Record) const;
-
-	s_IntradayRecord& operator = (const s_IntradayRecord& Record);
+	bool operator==(const s_IntradayRecord& Right) const;
 
 	s_IntradayRecord& operator += (const float Amount);
-	s_IntradayRecord& operator *= (const float Multiplier);
+	s_IntradayRecord& operator *= (const double Multiplier);
 	s_IntradayRecord& operator /= (const float Divisor);
-
 
 	void AddAdjustment
 		( const float Amount
@@ -59,12 +56,21 @@ struct s_IntradayRecord
 	bool IsFirstOrLastSubTradeOfUnbundledTrade() const;
 	bool IsBidAskUpdateOnly() const;
 
-	float GetOpen() const;
-	float GetHigh() const;
-	float GetLow() const;
-	float GetClose() const;
-	float GetBidPrice() const;
-	float GetAskPrice() const;
+	double GetOpen() const;
+	double GetHigh() const;
+	double GetLow() const;
+	double GetClose() const;
+	double GetBidPrice() const;
+	double GetAskPrice() const;
+
+	void SetOpen(double NewValue);
+	void SetHigh(double NewValue);
+	void SetLow(double NewValue);
+	void SetClose(double NewValue);
+
+	void SetTotalVolume(double NewValue);
+	void SetBidVolume(double NewValue);
+	void SetAskVolume(double NewValue);
 };
 
 /********************************************************************/
@@ -74,71 +80,34 @@ struct s_IntradayFileHeader
 {
 	static const uint32_t UNIQUE_HEADER_ID = 0x44494353;  // "SCID"
 
-	uint32_t FileTypeUniqueHeaderID;  // "SCID"
-	uint32_t HeaderSize;
+	uint32_t FileTypeUniqueHeaderID = UNIQUE_HEADER_ID;  // "SCID"
+	uint32_t HeaderSize = sizeof(s_IntradayFileHeader);
 
-	uint32_t RecordSize;
-	uint16_t Version;
+	uint32_t RecordSize = sizeof(s_IntradayRecord);
+	uint16_t Version = 1;
 
-	uint16_t Unused1;
+	uint16_t Unused1 = 0;
 
-	uint32_t Unused2;
+	uint32_t Unused2 = 0;
 
-	char Reserve[36];
-
-
-	s_IntradayFileHeader()
-		: FileTypeUniqueHeaderID(UNIQUE_HEADER_ID)
-		, HeaderSize(sizeof(s_IntradayFileHeader))
-		, RecordSize(sizeof(s_IntradayRecord))
-		, Version(1)
-		, Unused1(0)
-		, Unused2(0)
-	{
-		memset(Reserve, 0, sizeof(Reserve));
-	}
+	char Reserve[36] = {};
 };
-
-
 
 /****************************************************************************/
 // s_IntradayRecord
 
 /*==========================================================================*/
-inline s_IntradayRecord::s_IntradayRecord()
+inline bool s_IntradayRecord::operator==(const s_IntradayRecord& Right) const
 {
-	Clear();
-}
-
-/*============================================================================
-This constructor is to support using this structure as an c_SCArray
-element.
-----------------------------------------------------------------------------*/
-inline s_IntradayRecord::s_IntradayRecord(int Value)
-{
-	Clear();
-}
-
-/*==========================================================================*/
-inline bool s_IntradayRecord::operator ==
-(const s_IntradayRecord& Record
-	) const
-{
-	return memcmp(this, &Record, sizeof(s_IntradayRecord)) == 0;
-}
-
-/*==========================================================================*/
-inline s_IntradayRecord&
-s_IntradayRecord::operator =
-(const s_IntradayRecord& Record
-	)
-{
-	if (&Record == this)
-		return *this;
-
-	memcpy(this, &Record, sizeof(s_IntradayRecord));
-
-	return *this;
+	return DateTime == Right.DateTime
+		&& Open == Right.Open
+		&& High == Right.High
+		&& Low == Right.Low
+		&& Close == Right.Close
+		&& NumTrades == Right.NumTrades
+		&& TotalVolume == Right.TotalVolume
+		&& BidVolume == Right.BidVolume
+		&& AskVolume == Right.AskVolume;
 }
 
 /*==========================================================================*/
@@ -157,14 +126,14 @@ s_IntradayRecord::operator += (const float Amount)
 
 /*==========================================================================*/
 inline s_IntradayRecord&
-s_IntradayRecord::operator *= (const float Multiplier)
+s_IntradayRecord::operator *= (const double Multiplier)
 {
 	if (!IsSingleTradeWithBidAsk())
-		Open *= Multiplier;
+		Open *= static_cast<float>(Multiplier);
 
-	High *= Multiplier;
-	Low *= Multiplier;
-	Close *= Multiplier;
+	High *= static_cast<float>(Multiplier);
+	Low *= static_cast<float>(Multiplier);
+	Close *= static_cast<float>(Multiplier);
 
 	return *this;
 }
@@ -222,15 +191,7 @@ inline bool s_IntradayRecord::IsEmpty() const
 /*==========================================================================*/
 inline void s_IntradayRecord::Clear()
 {
-	DateTime.Clear();
-	Open = 0.0f;
-	High = 0.0f;
-	Low = 0.0f;
-	Close = 0.0f;
-	NumTrades = 0;
-	TotalVolume = 0;
-	BidVolume = 0;
-	AskVolume = 0;
+	*this = {};
 }
 
 /*==========================================================================*/
@@ -297,7 +258,7 @@ inline bool s_IntradayRecord::IsBidAskUpdateOnly() const
 }
 
 /*==========================================================================*/
-inline float s_IntradayRecord::GetOpen() const
+inline double s_IntradayRecord::GetOpen() const
 {
 	if (IsSingleTradeWithBidAsk())
 		return Close;
@@ -306,7 +267,7 @@ inline float s_IntradayRecord::GetOpen() const
 }
 
 /*==========================================================================*/
-inline float s_IntradayRecord::GetHigh() const
+inline double s_IntradayRecord::GetHigh() const
 {
 	if (IsSingleTradeWithBidAsk())
 		return Close;
@@ -315,7 +276,7 @@ inline float s_IntradayRecord::GetHigh() const
 }
 
 /*==========================================================================*/
-inline float s_IntradayRecord::GetLow() const
+inline double s_IntradayRecord::GetLow() const
 {
 	if (IsSingleTradeWithBidAsk())
 		return Close;
@@ -324,13 +285,13 @@ inline float s_IntradayRecord::GetLow() const
 }
 
 /*==========================================================================*/
-inline float s_IntradayRecord::GetClose() const
+inline double s_IntradayRecord::GetClose() const
 {
 	return Close;
 }
 
 /*==========================================================================*/
-inline float s_IntradayRecord::GetBidPrice() const
+inline double s_IntradayRecord::GetBidPrice() const
 {
 	if (!IsSingleTradeWithBidAsk())
 		return 0.0f;
@@ -339,11 +300,54 @@ inline float s_IntradayRecord::GetBidPrice() const
 }
 
 /*==========================================================================*/
-inline float s_IntradayRecord::GetAskPrice() const
+inline double s_IntradayRecord::GetAskPrice() const
 {
 	if (!IsSingleTradeWithBidAsk())
 		return 0.0f;
 
 	return High;
 }
+
+/*==========================================================================*/
+inline void s_IntradayRecord::SetOpen(double NewValue)
+{
+	Open = static_cast<float>(NewValue);
+}
+
+/*==========================================================================*/
+inline void s_IntradayRecord::SetHigh(double NewValue)
+{
+	High = static_cast<float>(NewValue);
+}
+
+/*==========================================================================*/
+inline void s_IntradayRecord::SetLow(double NewValue)
+{
+	Low = static_cast<float>(NewValue);
+}
+
+/*==========================================================================*/
+inline void s_IntradayRecord::SetClose(double NewValue)
+{
+	Close = static_cast<float>(NewValue);
+}
+
+/*==========================================================================*/
+inline void s_IntradayRecord::SetTotalVolume(double NewValue)
+{
+	TotalVolume = static_cast<uint32_t>(NewValue);
+}
+
+/*==========================================================================*/
+inline void s_IntradayRecord::SetBidVolume(double NewValue)
+{
+	BidVolume = static_cast<uint32_t>(NewValue);
+}
+
+/*==========================================================================*/
+inline void s_IntradayRecord::SetAskVolume(double NewValue)
+{
+	AskVolume = static_cast<uint32_t>(NewValue);
+}
+
 #endif

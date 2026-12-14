@@ -160,7 +160,7 @@ SCSFExport scsf_ReverseOrderCopyOfBaseGraph(SCStudyInterfaceRef sc)
 	}
 
 
-	int &PriorBaseGraphArraySize = sc.GetPersistentInt(1);
+	int &r_PriorBaseGraphArraySize = sc.GetPersistentInt(1);
 
 	// If there is a full recalculation, then we want to clear the existing chart
 	// data, if any, so we start clean to avoid any possible problems.  This
@@ -174,7 +174,7 @@ SCSFExport scsf_ReverseOrderCopyOfBaseGraph(SCStudyInterfaceRef sc)
 			sc.Subgraph[SubgraphIndex].Name = sc.GetStudySubgraphName(0, SubgraphIndex);
 		}
 
-		PriorBaseGraphArraySize = 0;
+		r_PriorBaseGraphArraySize = 0;
 	}
 
 	int RequiredBarElements = min(sc.ArraySize, Input_InNumberOfBarsToReverse.GetInt());
@@ -193,11 +193,11 @@ SCSFExport scsf_ReverseOrderCopyOfBaseGraph(SCStudyInterfaceRef sc)
 		}
 
 		//if there is no change in based graph array size, then one iteration is sufficient
-		if (PriorBaseGraphArraySize == sc.ArraySize)
+		if (r_PriorBaseGraphArraySize == sc.ArraySize)
 			break;
 	}
 
 
-	PriorBaseGraphArraySize = sc.ArraySize;
+	r_PriorBaseGraphArraySize = sc.ArraySize;
 }
 

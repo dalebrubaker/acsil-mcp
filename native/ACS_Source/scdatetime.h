@@ -12,18 +12,6 @@ class SCDateTime;
 #include <string.h>  // stricmp
 #include <time.h>  // time_t
 
-// Set 1 to enable warning of usage the SCDateTime `deprecated` functions
-#define SHOW_WARNING_IF_DEPRECATED 0
-
-#if SHOW_WARNING_IF_DEPRECATED
-# define DEPRECATED(MESSAGE) __declspec(deprecated(MESSAGE))
-
-// Disable warning within SCDateTime.h file because we want to use these deprecated functions internally
-# pragma warning(push)
-# pragma warning(disable: 4996)
-#else
-# define DEPRECATED(MESSAGE)
-#endif
 
 // A date in the number of days since EPOCH.
 typedef int t_SCDate;
@@ -127,6 +115,47 @@ static const auto SCDATETIME_EPOCH_SYSTEM_CLOCK
 	= std::chrono::system_clock::from_time_t(-25569ll * 86400ll);
 #endif
 
+// Date-time to string constants
+static constexpr int FLAG_DT_YEAR                              = 0x00000001;
+static constexpr int FLAG_DT_MONTH                             = 0x00000002;
+static constexpr int FLAG_DT_DAY                               = 0x00000004;
+static constexpr int FLAG_DT_HOUR                              = 0x00000008;
+static constexpr int FLAG_DT_MINUTE                            = 0x00000010;
+static constexpr int FLAG_DT_SECOND                            = 0x00000020;
+static constexpr int FLAG_DT_PLUS_WITH_TIME                    = 0x00000040;
+static constexpr int FLAG_DT_NO_ZERO_PADDING_FOR_DATE          = 0x00000080;
+static constexpr int FLAG_DT_HIDE_SECONDS_IF_ZERO              = 0x00000100;
+static constexpr int FLAG_DT_NO_HOUR_PADDING                   = 0x00000200;
+static constexpr int FLAG_DT_MILLISECOND                       = 0x00000400;
+static constexpr int FLAG_DT_COMPACT_DATE                      = 0x00000800;  // DDMonYY
+static constexpr int FLAG_DT_MILLISECOND_OPT                   = 0x00001000;
+static constexpr int FLAG_DT_WEEKDAY                           = 0x00002000;
+static constexpr int FLAG_DT_SINGLE_SPACE                      = 0x00004000;
+static constexpr int FLAG_DT_DATE_TIME_AS_TIME_DURATION_FORMAT = 0x00008000;
+static constexpr int FLAG_DT_MICROSECOND                       = 0x00010000;
+static constexpr int FLAG_DT_AM_PM                             = 0x00020000;
+
+static constexpr int FLAG_DT_COMPLETE_DATE
+	= FLAG_DT_YEAR | FLAG_DT_MONTH | FLAG_DT_DAY;
+
+static constexpr int FLAG_DT_COMPLETE_TIME
+	= FLAG_DT_HOUR | FLAG_DT_MINUTE | FLAG_DT_SECOND;
+
+static constexpr int FLAG_DT_COMPLETE_TIME_MS
+	= FLAG_DT_COMPLETE_TIME | FLAG_DT_MILLISECOND;
+
+static constexpr int FLAG_DT_COMPLETE_TIME_US
+	= FLAG_DT_COMPLETE_TIME | FLAG_DT_MICROSECOND;
+
+static constexpr int FLAG_DT_COMPLETE_DATETIME
+	= FLAG_DT_COMPLETE_DATE | FLAG_DT_COMPLETE_TIME;
+
+static constexpr int FLAG_DT_COMPLETE_DATETIME_MS
+	= FLAG_DT_COMPLETE_DATE | FLAG_DT_COMPLETE_TIME_MS;
+
+static constexpr int FLAG_DT_COMPLETE_DATETIME_US
+	= FLAG_DT_COMPLETE_DATE | FLAG_DT_COMPLETE_TIME_US;
+
 /*==========================================================================*/
 inline int DaysSince1Jan0AtYearBeginning(const int Year)
 {
@@ -135,894 +164,6 @@ inline int DaysSince1Jan0AtYearBeginning(const int Year)
 
 static const int DAYS_BEFORE_UNIX_EPOCH = DaysSince1Jan0AtYearBeginning(1970) + 1;	// 1970-01-01
 static const int DAYS_BEFORE_SC_EPOCH = DaysSince1Jan0AtYearBeginning(1900) - 1;	// 1899-12-30
-
-int64_t SCDateTimeDoubleToSCDateTime(const double DateTime);
-
-/*==========================================================================*/
-DEPRECATED("The IS_UNSET is deprecated. Use portable SCDateTime::IsUnset() instead.")
-inline bool IS_UNSET(const double DateTime)
-{
-	return DateTime == DATETIME_UNSET_DOUBLE;
-}
-/*==========================================================================*/
-DEPRECATED("The IS_UNSET is deprecated. Use portable SCDateTime::IsUnset() instead.")
-inline bool IS_UNSET(const int64_t DateTime)
-{
-	return DateTime == DATETIME_UNSET;
-}
-
-/*==========================================================================*/
-inline int64_t ADJUST(const int64_t Value, const int64_t Epsilon)
-{
-	if (Value < 0)
-		return Value - Epsilon;
-	else
-		return Value + Epsilon;
-}
-
-/*==========================================================================*/
-inline double ADJUST(const double Value, const double Epsilon = 0.5)
-{
-	if (Value < 0)
-		return Value - Epsilon;
-	else
-		return Value + Epsilon;
-}
-
-/*==========================================================================*/
-DEPRECATED("The ROUND_US is private and deprecated.")
-inline double ROUND_US(const double DateTime)
-{
-	return ADJUST(DateTime, 1.0 / MICROSECONDS_PER_DAY / 2);
-}
-
-/*==========================================================================*/
-DEPRECATED("The ADJUST_ROUND_SECOND is private and deprecated.")
-inline int64_t ADJUST_ROUND_SECOND(int64_t DateTime)
-{
-	return ADJUST(DateTime, MICROSECONDS_PER_SECOND / 2);
-}
-
-/*============================================================================
-	Add 500 microseconds to the given DateTime value.
-----------------------------------------------------------------------------*/
-DEPRECATED("The ADJUST_ROUND_MS is private and deprecated.")
-inline int64_t ADJUST_ROUND_MS(int64_t DateTime)
-{
-	return ADJUST(DateTime, MICROSECONDS_PER_MILLISECOND / 2);
-}
-
-/*============================================================================
-	Gets the date part of a SCDateTime.  Returns the number of days since
-	1899-12-30.
-----------------------------------------------------------------------------*/
-DEPRECATED("The DATE_PART is deprecated. Use portable SCDateTime::GetDate() instead.")
-inline int DATE_PART(const int64_t DateTime) 
-{
-	return static_cast<int>(ADJUST_ROUND_SECOND(DateTime) / MICROSECONDS_PER_DAY);
-}
-
-/*==========================================================================*/
-DEPRECATED("Usage of DATE_PART is deprecated. Use portable SCDateTime::GetDate() instead.")
-inline int DATE_PART(double DateTimeDouble)
-{
-	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
-
-	return DATE_PART(DateTime);
-}
-
-/*============================================================================
-	Returns only the time part (ignoring the date) of the given DateTime
-	value as the number of seconds since midnight.  The return value will be
-	in the range [0..86399].  The given value is rounded to the nearest
-	second.
-----------------------------------------------------------------------------*/
-DEPRECATED("Usage of TIME_PART is deprecated. Use portable SCDateTime::GetTime() instead.")
-inline int TIME_PART(const int64_t DateTime)
-{
-	int64_t DateTimeAdjusted = ADJUST_ROUND_SECOND(DateTime);
-	DateTimeAdjusted %= MICROSECONDS_PER_DAY; // remove the date part
-	int64_t TimeInSeconds = DateTimeAdjusted / MICROSECONDS_PER_SECOND;
-
-	if (TimeInSeconds >= SECONDS_PER_DAY)
-		TimeInSeconds = 0;
-
-	return static_cast<int>(TimeInSeconds);
-}
-
-/*==========================================================================*/
-DEPRECATED("Usage of TIME_PART is deprecated. Use portable SCDateTime::GetTime() instead.")
-inline int TIME_PART(double DateTimeDouble)
-{
-	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
-
-	return TIME_PART(DateTime);
-}
-
-/*============================================================================
-	Gets the date part of a SCDateTime.  Returns
-	the number of days since EPOCH.
-----------------------------------------------------------------------------*/
-DEPRECATED("Usage of DATE_PART_MS is deprecated. Use portable SCDateTime::GetDateMS() instead.")
-inline int DATE_PART_MS(const int64_t DateTime)
-{
-	return static_cast<int>(DateTime / MICROSECONDS_PER_DAY);
-}
-
-/*==========================================================================*/
-DEPRECATED("Usage of DATE_PART_MS is deprecated. Use portable SCDateTime::GetDateMS() instead.")
-inline int DATE_PART_MS(double DateTimeDouble)
-{
-	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
-
-	return DATE_PART_MS(DateTime);
-}
-/*============================================================================
-	Returns only the time part (ignoring the date) of the given DateTime
-	value as the number of seconds since midnight.  The return value will be
-	in the range 0 to 86399. The microsecond component is discarded so that the
-	value is truncated to the containing second.
-----------------------------------------------------------------------------*/
-DEPRECATED("Usage of TIME_PART_MS is deprecated. Use portable SCDateTime::GetTime() instead.")
-inline int TIME_PART_MS(const int64_t DateTime)
-{
-	int64_t TimeOnly = DateTime;
-	TimeOnly %= MICROSECONDS_PER_DAY; // remove the date part
-	int64_t TimeInSeconds = TimeOnly / MICROSECONDS_PER_SECOND;
-
-	if (TimeInSeconds >= SECONDS_PER_DAY)
-		TimeInSeconds = 0;
-
-	return static_cast<int>(TimeInSeconds);
-}
-
-/*==========================================================================*/
-DEPRECATED("Usage of TIME_PART_MS is deprecated. Use portable SCDateTime::GetTime() instead.")
-inline int TIME_PART_MS(double DateTimeDouble)
-{
-	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
-
-	return TIME_PART_MS(DateTime);
-}
-
-/*============================================================================
-	Returns only the seconds part of the given DateTime, ignoring any
-	date part or time part that is 1 minute or greater.  The return value
-	will be in the range [0..59].  The given value is rounded to the nearest
-	second.
-----------------------------------------------------------------------------*/
-DEPRECATED("The SECONDS_PART is deprecated. Use portable SCDateTime::GetSecond() instead.")
-inline int SECONDS_PART(const int64_t DateTime)
-{
-	// Round to the nearest second
-	const int64_t DateTimeAdjusted = ADJUST_ROUND_SECOND(DateTime);
-
-	int SecondsPart
-		= static_cast<int>
-			( (DateTimeAdjusted / MICROSECONDS_PER_SECOND)
-				% SECONDS_PER_MINUTE
-			);
-
-	if (DateTime < 0)
-		SecondsPart = -SecondsPart;
-
-	return SecondsPart;
-}
-
-/*==========================================================================*/
-DEPRECATED("The SECONDS_PART is deprecated. Use portable SCDateTime::GetSecond() instead.")
-inline int SECONDS_PART(double DateTimeDouble)
-{
-	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
-
-	return SECONDS_PART(DateTime);
-}
-
-/*============================================================================
-	Returns only the milliseconds part of the given DateTime, ignoring any
-	date part or time part that is 1 second or greater.  The return value
-	will be in the range [0..999].
-----------------------------------------------------------------------------*/
-DEPRECATED("The MS_PART is deprecated. Use portable SCDateTime::GetMillisecond() instead.")
-inline int MS_PART(const int64_t DateTime)
-{
-	const int MillisecondsPart
-		= static_cast<int>
-			( (DateTime / MICROSECONDS_PER_MILLISECOND)
-				% MILLISECONDS_PER_SECOND
-			);
-
-	return MillisecondsPart;
-}
-
-/*==========================================================================*/
-DEPRECATED("The MS_PART is deprecated. Use portable SCDateTime::GetMillisecond() instead.")
-inline int MS_PART(double DateTimeDouble)
-{
-	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
-
-	return MS_PART(DateTime);
-}
-
-/*============================================================================
-	Combines a date (days since 1899-12-30) and time (seconds since midnight)
-	into a SCDateTime/OLE Date Time value.
-----------------------------------------------------------------------------*/
-DEPRECATED("The COMBINE_DATE_TIME is deprecated. Use SCDateTime::SCDateTime(int Date, int TimeInSeconds) constructor instead.")
-inline double COMBINE_DATE_TIME(int Date, int Time)
-{
-	return (Date) + Time / static_cast<double>(SECONDS_PER_DAY);
-}
-
-/*==========================================================================*/
-DEPRECATED("The COMBINE_DATE_TIME is deprecated. Use SCDateTime::SCDateTime(int Date, int TimeInSeconds) constructor instead.")
-inline int64_t COMBINE_DATE_TIME_US(int Date, int Time)
-{
-	return (Date)* MICROSECONDS_PER_DAY + Time * MICROSECONDS_PER_SECOND;
-}
-
-/*==========================================================================*/
-DEPRECATED("The DAY_OF_WEEK is deprecated. Use SCDateTime::GetDayOfWeek() instead.")
-inline DayOfWeekEnum DAY_OF_WEEK(int Date)
-{
-	Date -= 1;
-	Date %= DAYS_PER_WEEK;
-	if (Date < 0)
-		Date += DAYS_PER_WEEK;
-
-	return static_cast<DayOfWeekEnum>(Date);
-}
-
-/*==========================================================================*/
-DEPRECATED("The DAY_OF_WEEK is deprecated. Use SCDateTime::GetDayOfWeek() instead.")
-inline DayOfWeekEnum DAY_OF_WEEK(double DateTime)
-{
-	return DAY_OF_WEEK(DATE_PART(DateTime));
-}
-
-/*==========================================================================*/
-DEPRECATED("The DAY_OF_WEEK_MONDAY_BASED is deprecated. Use SCDateTime::GetDayOfWeekMondayBased() instead.")
-inline DayOfWeekMondayBasedEnum DAY_OF_WEEK_MONDAY_BASED(int Date)
-{
-	Date -= 2;
-	Date %= DAYS_PER_WEEK;
-	if (Date < 0)
-		Date += DAYS_PER_WEEK;
-
-	return static_cast<DayOfWeekMondayBasedEnum>(Date);
-}
-/*==========================================================================*/
-inline const char* GetFullNameForMonth(int Month)
-{
-	if (Month < JANUARY || Month > DECEMBER)
-		return FULL_NAME_FOR_MONTH[0];
-	
-	return FULL_NAME_FOR_MONTH[Month];
-}
-
-/*==========================================================================*/
-inline const char* GetShortNameForMonth(int Month)
-{
-	if (Month < JANUARY || Month > DECEMBER)
-		return SHORT_NAME_FOR_MONTH[0];
-	
-	return SHORT_NAME_FOR_MONTH[Month];
-}
-
-/*==========================================================================*/
-inline int GetMonthFromShortName(const char* ShortName)
-{
-	if (ShortName == nullptr)
-		return 0;
-	
-	for (int Month = JANUARY; Month <= DECEMBER; ++Month)
-	{
-		#if _MSC_VER >= 1400
-		if (_stricmp(ShortName, SHORT_NAME_FOR_MONTH[Month]) == 0)
-		#elif __linux__
-		if (strcasecmp(ShortName, SHORT_NAME_FOR_MONTH[Month]) == 0)
-		#else
-		if (stricmp(ShortName, SHORT_NAME_FOR_MONTH[Month]) == 0)
-		#endif
-			return Month;
-	}
-	
-	return 0;
-}
-
-/*============================================================================
-	Returns the month (JANUARY-DECEMBER) for the given MonthCode.  Returns 0
-	if the given MonthCode does not match any of the futures codes for months.
-----------------------------------------------------------------------------*/
-inline int GetMonthFromFuturesCode(char MonthCode)
-{
-	static constexpr char MONTH_FROM_CODE[26] = 
-		{ 0, 0, 0, 0, 0          // A-E (invalid) 
-		, 1, 2, 3, 0, 4          // F=Jan, G=Feb, H=Mar, I=invalid, J=Apr 
-		, 5, 0, 6, 7, 0          // K=May, L=invalid, M=Jun, N=Jul, O=invalid 
-		, 0, 8, 0, 0, 0          // P=invalid, Q=Aug, R=invalid, S=invalid, T=invalid 
-		, 9,10, 0,11, 0          // U=Sep, V=Oct, W=invalid, X=Nov, Y=invalid
-		,12                      // Z=Dec 
-		};
-
-	// Make uppercase
-	if (MonthCode >= 'a' && MonthCode <= 'z')
-		MonthCode += 'A' - 'a';
-	
-	if (MonthCode < 'A' || MonthCode > 'Z') 
-		return 0;
-
-	return MONTH_FROM_CODE[MonthCode - 'A'];
-}
-
-/*==========================================================================*/
-inline bool IsValidFuturesMonthCode(char MonthCode)
-{
-	return (GetMonthFromFuturesCode(MonthCode) != 0);
-}
-
-/*==========================================================================*/
-inline const char* GetFullNameForDayOfWeek(int DayOfWeek)
-{
-	if (DayOfWeek < SUNDAY || DayOfWeek > SATURDAY)
-		return "";
-	
-	return FULL_NAME_FOR_DAY_OF_WEEK[DayOfWeek];
-}
-
-/*==========================================================================*/
-inline const char* GetShortNameForDayOfWeek(int DayOfWeek)
-{
-	if (DayOfWeek < SUNDAY || DayOfWeek > SATURDAY)
-		return "";
-	
-	return SHORT_NAME_FOR_DAY_OF_WEEK[DayOfWeek];
-}
-
-/*==========================================================================*/
-inline const char* GetTwoCharNameForDayOfWeek(int DayOfWeek)
-{
-	if (DayOfWeek < SUNDAY || DayOfWeek > SATURDAY)
-		return "";
-
-	return TWO_CHAR_NAME_FOR_DAY_OF_WEEK[DayOfWeek];
-}
-
-/*==========================================================================*/
-inline DayOfWeekEnum GetDayOfWeekFromInt(int DayOfWeek)
-{
-	if (DayOfWeek < SUNDAY || DayOfWeek > SATURDAY)
-		return DAY_OF_WEEK_NOT_SET;
-
-	return static_cast<DayOfWeekEnum>(DayOfWeek);
-}
-
-/*==========================================================================*/
-inline DayOfWeekEnum GetDayOfWeekFromFullName(const char* FullName)
-{
-	if (FullName == nullptr)
-		return DAY_OF_WEEK_NOT_SET;
-
-	for (int DayOfWeek = SUNDAY; DayOfWeek <= SATURDAY; ++DayOfWeek)
-	{
-		#if _MSC_VER >= 1400
-		if (_stricmp(FullName, FULL_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
-		#elif __linux__
-		if (strcasecmp(FullName, FULL_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
-		#else
-		if (stricmp(FullName, FULL_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
-		#endif
-			return static_cast<DayOfWeekEnum>(DayOfWeek);
-	}
-
-	return DAY_OF_WEEK_NOT_SET;
-}
-
-/*==========================================================================*/
-inline DayOfWeekEnum GetDayOfWeekFromShortName(const char* ShortName)
-{
-	if (ShortName == nullptr)
-		return DAY_OF_WEEK_NOT_SET;
-
-	for (int DayOfWeek = SUNDAY; DayOfWeek <= SATURDAY; ++DayOfWeek)
-	{
-		#if _MSC_VER >= 1400
-		if (_stricmp(ShortName, SHORT_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
-		#elif __linux__
-		if (strcasecmp(ShortName, SHORT_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
-		#else
-		if (stricmp(ShortName, SHORT_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
-		#endif
-			return static_cast<DayOfWeekEnum>(DayOfWeek);
-	}
-
-	return DAY_OF_WEEK_NOT_SET;
-}
-
-/*==========================================================================*/
-DEPRECATED("The IsSaturday is deprecated. Use SCDateTime::IsSaturday() instead.")
-inline bool IsSaturday(int Date)
-{
-	return (DAY_OF_WEEK(Date) == SATURDAY);
-}
-
-/*==========================================================================*/
-DEPRECATED("The IsSaturday is deprecated. Use SCDateTime::IsSaturday() instead.")
-inline bool IsSaturday(double DateTime)
-{
-	return (DAY_OF_WEEK(DateTime) == SATURDAY);
-}
-
-/*==========================================================================*/
-DEPRECATED("The IsSunday is deprecated. Use SCDateTime::IsSunday() instead.")
-inline bool IsSunday(int Date)
-{
-	return (DAY_OF_WEEK(Date) == SUNDAY);
-}
-
-/*==========================================================================*/
-DEPRECATED("The IsSunday is deprecated. Use SCDateTime::IsSunday() instead.")
-inline bool IsSunday(double DateTime)
-{
-	return (DAY_OF_WEEK(DateTime) == SUNDAY);
-}
-
-/*==========================================================================*/
-DEPRECATED("The IsWeekend is deprecated. Use SCDateTime::IsWeekend() instead.")
-inline bool IsWeekend(int Date)
-{
-	const int DayOfWeek = DAY_OF_WEEK(Date);
-
-	return (DayOfWeek == SUNDAY || DayOfWeek == SATURDAY);
-}
-
-/*==========================================================================*/
-DEPRECATED("The IsWeekend is deprecated. Use SCDateTime::IsWeekend() instead.")
-inline bool IsWeekend(double DateTime)
-{
-	const int DayOfWeek = DAY_OF_WEEK(DateTime);
-
-	return (DayOfWeek == SUNDAY || DayOfWeek == SATURDAY);
-}
-
-/*==========================================================================*/
-inline bool IsWeekend(int Date, bool UseSaturdayData)
-{
-	const int DayOfWeek = DAY_OF_WEEK(Date);
-
-	return (DayOfWeek == SUNDAY || (!UseSaturdayData && DayOfWeek == SATURDAY));
-}
-
-/*==========================================================================*/
-inline bool IsWeekend(double DateTime, bool UseSaturdayData)
-{
-	const int DayOfWeek = DAY_OF_WEEK(DateTime);
-
-	return (DayOfWeek == SUNDAY || (!UseSaturdayData && DayOfWeek == SATURDAY));
-}
-
-/*==========================================================================*/
-inline bool IsBusinessDay(int Date)
-{
-	return !IsWeekend(Date);
-}
-
-/*==========================================================================*/
-inline bool IsLeapYear(int Year)
-{
-	return ((Year & 3) == 0) && ((Year % 100) != 0 || (Year % 400) == 0);
-}
-
-/*==========================================================================*/
-inline int GetDaysInMonth(int Month, int Year)
-{
-	if (Month < JANUARY || Month > DECEMBER)
-		return 0;
-	
-	if (Month == FEBRUARY && IsLeapYear(Year))
-		return DAYS_IN_MONTH[Month] + 1;
-	else
-		return DAYS_IN_MONTH[Month];
-}
-
-/*============================================================================
-	This function returns the number of weekdays within the given date span,
-	including both the FirstDate and the LastDate.  Neither Saturdays nor
-	Sundays are counted.
-----------------------------------------------------------------------------*/
-inline int DaysInDateSpanNotIncludingWeekends(int FirstDate, int LastDate)
-{
-	if (FirstDate > LastDate)
-	{
-		// Swap the dates
-		const int EarlierDate = LastDate;
-		LastDate = FirstDate;
-		FirstDate = EarlierDate;
-	}
-	
-	const int SpanDifference = LastDate - FirstDate;
-	const int FirstDayOfWeek = DAY_OF_WEEK(FirstDate);
-	const int SundayBasedSpan = SpanDifference + FirstDayOfWeek;
-	
-	int NumSaturdays;
-	if (SundayBasedSpan - SATURDAY < 0)
-		NumSaturdays = 0;
-	else
-		NumSaturdays = (SundayBasedSpan - SATURDAY) / DAYS_PER_WEEK + 1;
-	
-	int NumSundays = SundayBasedSpan / DAYS_PER_WEEK;
-	if (FirstDayOfWeek == SUNDAY)
-		++NumSundays;
-	
-	return SpanDifference + 1 - NumSaturdays - NumSundays;
-}
-
-/*============================================================================
-	SCDateTime values are the same as Excel DateTime values.  These are
-	stored as a floating point value (double) representing the number of days
-	since 1899-12-30 00:00:00.  (Time is represented as a fraction of a day.)
-	Unix-style timestamps are stored as integer values representing the
-	number of seconds since 1970-01-01 00:00:00.  These two functions are
-	used to convert from one to the other.
-----------------------------------------------------------------------------*/
-DEPRECATED("The SCDateTimeDoubleToUNIXTime is deprecated. Use SCDateTime::ToUNIXTime() instead.")
-inline time_t SCDateTimeDoubleToUNIXTime(double DateTimeDouble)
-{
-	if (IS_UNSET(DateTimeDouble))
-		return 0;
-
-	return static_cast<time_t>
-		( ADJUST((DateTimeDouble - SCDATETIME_UNIX_EPOCH) * SECONDS_PER_DAY)
-		);
-}
-/*==========================================================================*/
-DEPRECATED("The SCDateTimeToFloatUNIXTime is deprecated. Use SCDateTime::ToFloatUNIXTime() instead.")
-inline double SCDateTimeToFloatUNIXTime(double DateTimeDouble)
-{
-	if (IS_UNSET(DateTimeDouble))
-		return DATETIME_UNSET_DOUBLE;
-
-	return ((DateTimeDouble - SCDATETIME_UNIX_EPOCH) * SECONDS_PER_DAY);
-}
-/*==========================================================================*/
-DEPRECATED("The SCDateTimeDoubleToSCDateTime is private and deprecated")
-inline int64_t SCDateTimeDoubleToSCDateTime(const double DateTime)
-{
-	if (IS_UNSET(DateTime))
-		return DATETIME_UNSET;
-
-	return static_cast<int64_t>(ADJUST(DateTime * MICROSECONDS_PER_DAY));
-}
-
-/*==========================================================================*/
-inline double SCUNIXTimeToSCDateTime(const int64_t SCUnixTime)
-{
-	return double(SCUnixTime) / MICROSECONDS_PER_DAY;
-}
-
-/*==========================================================================*/
-// UNIXTime is in seconds.
-DEPRECATED("The UNIXTimeToSCDateTime is deprecated. Use SCDateTime::SetUNIXTime() instead.")
-inline double UNIXTimeToSCDateTime(time_t UnixTime)
-{
-	if (UnixTime == 0)
-		return DATETIME_UNSET_DOUBLE;
-
-	return static_cast<double>(UnixTime) / SECONDS_PER_DAY
-		+ SCDATETIME_UNIX_EPOCH;
-}
-
-/*==========================================================================*/
-DEPRECATED("The UNIXTimeToSCDateTimeUNIX is deprecated. Use SCDateTime::SetUNIXTime() instead.")
-inline int64_t UNIXTimeToSCDateTimeUNIX(time_t UnixTime)
-{
-	if (UnixTime == 0)
-		return DATETIME_UNSET;
-
-	return UnixTime * MICROSECONDS_PER_SECOND + SCDATETIME_UNIX_EPOCH_DATE * MICROSECONDS_PER_DAY;
-}
-
-/*==========================================================================*/
-DEPRECATED("The UNIXTimeWithMillisecondsToSCDateTime is deprecated. Use SCDateTime::SetUNIXTimeWithMilliseconds() instead.")
-inline double UNIXTimeWithMillisecondsToSCDateTime(double UnixTimeWithMilliseconds)
-{
-	if (UnixTimeWithMilliseconds == 0.0)
-		return DATETIME_UNSET_DOUBLE;
-
-	return UnixTimeWithMilliseconds / SECONDS_PER_DAY + SCDATETIME_UNIX_EPOCH;
-}
-
-/*==========================================================================*/
-DEPRECATED("The UNIXTimeWithMillisecondsToSCDateTimeUNIX is deprecated. Use SCDateTime::SetUNIXTimeWithMilliseconds() instead.")
-inline int64_t UNIXTimeWithMillisecondsToSCDateTimeUNIX(double UnixTimeWithMilliseconds)
-{
-	if (UnixTimeWithMilliseconds == 0.0)
-		return DATETIME_UNSET;
-
-	return static_cast<int64_t>(ADJUST(UnixTimeWithMilliseconds * MICROSECONDS_PER_SECOND)) + SCDATETIME_UNIX_EPOCH_DATE * MICROSECONDS_PER_DAY;
-}
-
-/*==========================================================================*/
-inline int64_t HMS_MS_DATETIME(int Hour, int Minute, int Second, int Millisecond)
-{
-	return Hour * MICROSECONDS_PER_HOUR 
-		+ Minute * MICROSECONDS_PER_MINUTE 
-		+ Second * MICROSECONDS_PER_SECOND 
-		+ Millisecond * MICROSECONDS_PER_MILLISECOND;
-}
-
-/*============================================================================
-	This function expects one based values for Month and Day.
-----------------------------------------------------------------------------*/
-inline int64_t YMDHMS_MS_DATETIME(int Year, int Month, int Day, int Hour, int Minute, int Second, int Millisecond)
-{
-	// Validate year and month (ignore day of week)
-	if (Year > 9999 || Year < -9999 || Month < 1 || Month > 12)
-		return DATETIME_UNSET;
-
-	//  Check for leap year and set the number of days in the month
-	const bool bLeapYear = IsLeapYear(Year);
-
-	const int nDaysInMonth
-		= DAYS_IN_YEAR_AT_MONTH_END[Month] - DAYS_IN_YEAR_AT_MONTH_END[Month - 1]
-		+ ((bLeapYear && Day == 29 && Month == 2) ? 1 : 0);
-
-	// Finish validating the date
-	if ( Day < 1 || Day > nDaysInMonth
-	)
-	{
-		return DATETIME_UNSET;
-	}
-
-	//It is a valid date; make Jan 1, 1AD be 1
-	int nDate = DaysSince1Jan0AtYearBeginning(Year)
-		+ DAYS_IN_YEAR_AT_MONTH_END[Month - 1] 
-		+ Day;
-
-	//  If leap year and it's before March, subtract 1:
-	if (Month <= 2 && bLeapYear)
-		--nDate;
-
-	//  Offset so that 12/30/1899 is 0
-	nDate -= DAYS_BEFORE_SC_EPOCH;
-
-	const int64_t Time = HMS_MS_DATETIME(Hour, Minute, Second, Millisecond);
-
-	return nDate * MICROSECONDS_PER_DAY + ((nDate >= 0) ? Time : -Time);
-}
-
-/*==========================================================================*/
-DEPRECATED("The YMDHMS_DATETIME is deprecated. Use SCDateTime::GetDateYMD() instead.")
-inline int64_t YMDHMS_DATETIME(int Year, int Month, int Day, int Hour, int Minute, int Second)
-{
-	return YMDHMS_MS_DATETIME(Year, Month, Day, Hour, Minute, Second, 0);
-}
-
-/*============================================================================
-	This function is thread safe.
-
-	Month is 1 through 12
-----------------------------------------------------------------------------*/
-inline void DATETIME_TO_YMDHMS_MS(const int64_t DateTime, int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second, int& MillisecondOrMicrosecond, const bool GetMicroseconds = false)
-{
-	Year = Month = Day = Hour = Minute = Second = 0;
-
-	int n400Years = 0;	// Number of 400 year increments since 1/1/0
-	int n400Century = 0;// Century within 400 year block (0,1,2 or 3)
-	int n4Years = 0;	// Number of 4 year increments since 1/1/0
-	int n4Day = 0;		// Day within 4 year block
-						//  (0 is 1/1/yr1, 1460 is 12/31/yr4)
-	int n4Yr = 0;		// Year within 4 year block (0,1,2 or 3)
-	int bLeap4 = 1;		// TRUE if 4 year block includes leap year
-
-	int64_t TempDateTime = DateTime; // temporary serial date
-
-	if (DateTime != DATETIME_UNSET)
-	{
-		// If resolving for second fractions
-		if (MillisecondOrMicrosecond != -1)
-		{
-			// DateTime is rounded to microsecond by default
-			if (!GetMicroseconds)
-			{
-				// Round to the millisecond.  
-				TempDateTime = ADJUST_ROUND_MS(DateTime);
-			}
-		}
-		else
-		{
-			// Round to the second
-			TempDateTime = ADJUST_ROUND_SECOND(DateTime);
-		}
-	}
-
-	MillisecondOrMicrosecond = 0;
-
-	// Number of days from 1970-01-01
-	const int nAllDays = static_cast<int>(TempDateTime / MICROSECONDS_PER_DAY);
-
-	int nDaysAbsolute = nAllDays + DAYS_BEFORE_SC_EPOCH;	// Add days from 1/1/0 to 12/30/1899
-
-	TempDateTime = abs(TempDateTime);
-
-	// This calculates the time component in microseconds as an integer
-	int64_t Time = TempDateTime % MICROSECONDS_PER_DAY;
-
-	const int NumberOfDaysin400Years = DaysSince1Jan0AtYearBeginning(400);
-
-	// Leap years every 4 yrs except centuries not multiples of 400.
-	n400Years = nDaysAbsolute / NumberOfDaysin400Years;
-
-	// Set nDaysAbsolute to day within 400-year block
-	nDaysAbsolute %= NumberOfDaysin400Years;
-
-	// -1 because first century has extra day
-	n400Century = ((nDaysAbsolute - 1) / 36524);
-
-	// Non-leap century
-	if (n400Century != 0)
-	{
-		// Set nDaysAbsolute to day within century
-		nDaysAbsolute = (nDaysAbsolute - 1) % 36524;
-
-		// +1 because 1st 4 year increment has 1460 days
-		n4Years = ((nDaysAbsolute + 1) / 1461);
-
-		if (n4Years != 0)
-			n4Day = ((nDaysAbsolute + 1) % 1461);
-		else
-		{
-			bLeap4 = 0;
-			n4Day = nDaysAbsolute;
-		}
-	}
-	else
-	{
-		// Leap century - not special case!
-		n4Years = nDaysAbsolute / 1461;
-		n4Day = nDaysAbsolute % 1461;
-	}
-
-	if (bLeap4)
-	{
-		// -1 because first year has 366 days
-		n4Yr = (n4Day - 1) / 365;
-
-		if (n4Yr != 0)
-			n4Day = (n4Day - 1) % 365;
-	}
-	else
-	{
-		n4Yr = n4Day / 365;
-		n4Day %= 365;
-	}
-
-	// n4Day is now 0-based day of year. Save 1-based day of year, year number
-	Year = n400Years * 400 + n400Century * 100 + n4Years * 4 + n4Yr;
-
-	do
-	{
-		// Handle leap year: before, on, and after Feb. 29.
-		if (n4Yr == 0 && bLeap4)
-		{
-			// Leap Year
-			if (n4Day == 59)
-			{
-				/* Feb. 29 */
-				Month = 2;
-				Day = 29;
-
-				break;
-			}
-
-			// Pretend it's not a leap year for month/day comp.
-			if (n4Day >= 60)
-				--n4Day;
-		}
-
-		// Make n4DaY a 1-based day of non-leap year and compute
-		//  month/day for everything but Feb. 29.
-		++n4Day;
-
-		// Month number always >= n/32, so save some loop time */
-		for (Month = (n4Day >> 5) + 1;
-			n4Day > DAYS_IN_YEAR_AT_MONTH_END[Month]; Month++);
-
-		Day = (n4Day - DAYS_IN_YEAR_AT_MONTH_END[Month - 1]);
-	} while (false);
-
-	if (Time != 0)
-	{
-		Hour = static_cast<int>(Time / MICROSECONDS_PER_HOUR);
-		Time -= Hour * MICROSECONDS_PER_HOUR;
-		Minute = static_cast<int>(Time / MICROSECONDS_PER_MINUTE);
-		Time -= Minute * MICROSECONDS_PER_MINUTE;
-		Second = static_cast<int>(Time / MICROSECONDS_PER_SECOND);
-		Time -= Second * MICROSECONDS_PER_SECOND;
-
-		if (GetMicroseconds)
-			MillisecondOrMicrosecond = static_cast<int>(Time);
-		else
-			MillisecondOrMicrosecond = static_cast<int>(Time / MICROSECONDS_PER_MILLISECOND);
-	}
-}
-
-/*============================================================================
-	This function is thread safe.
-----------------------------------------------------------------------------*/
-DEPRECATED("The DATETIME_TO_YMDHMS is deprecated. Use SCDateTime::GetDateTimeYMDHMS() instead.")
-inline void DATETIME_TO_YMDHMS(int64_t DateTime, int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second)
-{
-	int Millisecond = -1;
-	DATETIME_TO_YMDHMS_MS(DateTime, Year, Month, Day,  Hour, Minute, Second, Millisecond);
-}
-
-DEPRECATED("The DATETIME_TO_YMDHMS is deprecated. Use SCDateTime::GetDateTimeYMDHMS() instead.")
-inline void DATETIME_TO_YMDHMS(double DateTime, int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second)
-{
-	DATETIME_TO_YMDHMS(SCDateTimeDoubleToSCDateTime(DateTime), Year, Month, Day, Hour, Minute, Second);
-}
-
-/*==========================================================================*/
-DEPRECATED("The YMD_DATE is deprecated. Use SCDateTime::SCDateTime(int Year, int Month, int Day, int Hour, int Minute, int Second).GetDate() instead.")
-inline int YMD_DATE(int Year, int Month, int Day)
-{
-	return static_cast<int>(YMDHMS_DATETIME(Year, Month, Day, 0, 0, 0) / MICROSECONDS_PER_DAY);
-}
-
-/*==========================================================================*/
-DEPRECATED("The DATE_TO_YMD is deprecated. Use SCDateTime::GetDateYMD() instead.")
-inline void DATE_TO_YMD(int Date, int& Year, int& Month, int& Day)
-{
-	int Hour, Minute, Second;
-	DATETIME_TO_YMDHMS(Date * MICROSECONDS_PER_DAY, Year, Month, Day, Hour, Minute, Second);
-}
-
-/*============================================================================
-	Converts hours, minutes, seconds to an integer time.  This is seconds
-	since midnight.
-----------------------------------------------------------------------------*/
-DEPRECATED("The HMS_TIME is deprecated. Use SCDateTime(int Hour, int Minute, int Second, int Millisecond).GetTime() instead.")
-inline int HMS_TIME(int Hour, int Minute, int Second)
-{
-	return (Hour * SECONDS_PER_HOUR + Minute * SECONDS_PER_MINUTE + Second);
-}
-
-/*==========================================================================*/
-inline int HMS_TIME_WITH_VALIDATION(int Hour, int Minute, int Second)
-{
-	if (Hour < 0 || Hour > 23 || Minute < 0 || Minute > 59 || Second < 0 || Second > 59)
-		return 0;
-
-	return HMS_TIME(Hour, Minute, Second);
-}
-
-/*==========================================================================*/
-inline int HOUR_OF_TIME(int Time)
-{
-	return ((Time / SECONDS_PER_HOUR) % HOURS_PER_DAY);
-}
-
-/*==========================================================================*/
-inline int MINUTE_OF_TIME(int Time)
-{
-	return ((Time / SECONDS_PER_MINUTE) % MINUTES_PER_HOUR);
-}
-
-/*==========================================================================*/
-inline int SECOND_OF_TIME(int Time)
-{
-	return (Time % SECONDS_PER_MINUTE);
-}
-
-/*==========================================================================*/
-DEPRECATED("The TIME_TO_HMS is deprecated. Use SCDateTime::GetTimeHMS() instead.")
-inline void TIME_TO_HMS(int Time, int& Hour, int& Minute, int& Second)
-{
-	Hour = HOUR_OF_TIME(Time);
-	Minute = MINUTE_OF_TIME(Time);
-	Second = SECOND_OF_TIME(Time);
-}
 
 /*****************************************************************************
 // SCDateTime
@@ -1039,6 +180,79 @@ meaning avoid any milliseconds.
 
 class SCDateTime
 {
+	//--- Public Static Methods -----------------------------------------------------
+	public:
+		static inline int64_t ApplyToRound(const int64_t Value, const int64_t Step);
+		static inline double ApplyToRoundDouble(const double Value, const double Step = 0.5);
+		static inline int64_t ApplyToRoundOnMillisecond(const int64_t DateTime);
+		static inline int64_t ApplyToRoundOnSecond(const int64_t DateTime);
+		static inline bool IsUnsetAsDouble(const double DateTime);
+		static inline bool IsUnset(const int64_t DateTime);
+		static inline int GetHourOfTime(int Time);
+		static inline int GetMinuteOfTime(int Time);
+		static inline int GetSecondOfTime(int Time);
+		static inline void GetTimeToHMS(int Time, int& Hour, int& Minute, int& Second);
+		static inline int HMSTimeWithValidation(int Hour, int Minute, int Second);
+		static inline int HMSToTime(int Hour, int Minute, int Second);
+		static inline void DateToYMD(int Date, int& Year, int& Month, int& Day);
+		static inline int YMDToDate(int Year, int Month, int Day);
+		static inline void DateTimeAsDoubleToYMDHMS(double DateTime, int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second);
+		static inline void DateTimeToYMDHMS(int64_t DateTime, int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second);
+		static inline void DateTimeToYMDHMSmS(const int64_t DateTime, int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second, int& MillisecondOrMicrosecond, const bool GetMicroseconds = false);
+		static inline int64_t GetYMDHMSToDateTime(int Year, int Month, int Day, int Hour, int Minute, int Second);
+		static inline int64_t YMDHMSmSToDateTime(int Year, int Month, int Day, int Hour, int Minute, int Second, int Millisecond);
+		static inline int64_t GetHMSmSToDateTime(int Hour, int Minute, int Second, int Millisecond);
+		static inline int64_t UNIXTimeWithMillisecondsToSCDateTimeUNIX(double UnixTimeWithMilliseconds);
+		static inline double UNIXTimeWithMillisecondsToSCDateTime(double UnixTimeWithMilliseconds);
+		static inline int64_t UNIXTimeToSCDateTimeUNIX(time_t UnixTime);
+		static inline double UNIXTimeToSCDateTimeAsDouble(time_t UnixTime);
+		static inline double SCTimeInMicrosecondsToSCDateTimeAsDouble(const int64_t SCDateTimeInMicroseconds);
+		static inline int64_t SCDateTimeDoubleToSCDateTime(const double DateTime);
+		static inline double SCDateTimeToFloatUNIXTime(double DateTimeDouble);
+		static inline time_t SCDateTimeAsDoubleToUNIXTime(double DateTimeDouble);
+		static inline int DaysInDateSpanNotIncludingWeekends(int FirstDate, int LastDate);
+		static inline int GetDaysInMonth(int Month, int Year);
+		static inline bool IsLeapYear(int Year);
+		static inline bool IsBusinessDay(int Date);
+		static inline bool IsWeekend(double DateTime, bool UseSaturdayData);
+		static inline bool IsWeekend(double DateTime);
+		static inline bool IsWeekend(int Date);
+		static inline bool IsSunday(double DateTime);
+		static inline bool IsSunday(int Date);
+		static inline bool IsSaturday(double DateTime);
+		static inline bool IsSaturday(int Date);
+		static inline DayOfWeekEnum GetDayOfWeekFromShortName(const char* ShortName);
+		static inline DayOfWeekEnum GetDayOfWeekFromFullName(const char* FullName);
+		static inline DayOfWeekEnum GetDayOfWeekFromInt(int DayOfWeek);
+		static inline const char* GetTwoCharNameForDayOfWeek(int DayOfWeek);
+		static inline const char* GetShortNameForDayOfWeek(int DayOfWeek);
+		static inline const char* GetFullNameForDayOfWeek(int DayOfWeek);
+		static inline bool IsValidFuturesMonthCode(char MonthCode);
+		static inline int GetMonthFromFuturesCode(char MonthCode);
+		static inline int GetMonthFromShortName(const char* ShortName);
+		static inline const char* GetShortNameForMonth(int Month);
+		static inline const char* GetFullNameForMonth(int Month);
+		static inline DayOfWeekMondayBasedEnum GetDayOfWeekMondayBased(int Date);
+		static inline DayOfWeekEnum GetDayOfWeekFromDouble(double DateTime);
+		static inline DayOfWeekEnum GetDayOfWeek(int Date);
+		static inline int64_t GetCombinedDateTimeInMicroseconds(int Date, int Time);
+		static inline double GetDateTimeAsDouble(int Date, int Time);
+		static inline int GetMillisecondsPartFromDouble(double DateTimeDouble);
+		static inline int GetMillisecondsPart(const int64_t DateTime);
+		static inline int GetSecondsPartFromDouble(double DateTimeDouble);
+		static inline int GetSecondsPart(const int64_t DateTime);
+		static inline int GetTimePartMillisecondsFromDouble(double DateTimeDouble);
+		static inline int GetTimePartInSeconds(const int64_t DateTime);
+		static inline int GetDatePartFromDouble(double DateTimeDouble);
+		static inline int GetDatePart(const int64_t DateTime);
+		static inline int GetTimePartFromDouble(double DateTimeDouble);
+		static inline int GetTimePart(const int64_t DateTimeDouble);
+		static inline int GetDatePartRoundedSecondFromDouble(double DateTimeDouble);
+		static inline int GetDatePartRoundedSecond(const int64_t DateTime);
+		static inline int64_t RoundToNearestMillisecond(const int64_t DateTime);
+		static inline int64_t GetMinimumDatePartInMicroseconds();
+		static inline int64_t GetMaximumDatePartInMicroseconds();
+
 	private:
 		int64_t m_dt;  // microseconds
 
@@ -1049,7 +263,10 @@ class SCDateTime
 			SCDateTime(const std::chrono::duration<t_Rep, t_Period> Duration);
 		SCDateTime(const std::chrono::system_clock::time_point TimePoint);
 		#endif
+
+		//The integer portion of this double is the number of days since the epoch. The fractional portion of this double is the time, where 1 represents 1 day. And .5 is half a day. This is true of any  representation of a Date-Time value in this class which uses the double data type.
 		SCDateTime(double DateTime);
+
 		SCDateTime(const SCDateTime& DateTime);
 		SCDateTime(int Date, int TimeInSeconds);
 		SCDateTime(int Hour, int Minute, int Second, int Millisecond);
@@ -1058,27 +275,9 @@ class SCDateTime
 
 		void ValidateAsCorrectDateTime();
 
-		const SCDateTime& operator = (double dt);
 		const SCDateTime& operator = (const SCDateTime& DateTime);
-		const SCDateTime& operator += (double dt);
 		const SCDateTime& operator += (const SCDateTime& DateTime);
-		const SCDateTime& operator -= (double dt);
 		const SCDateTime& operator -= (const SCDateTime& DateTime);
-
-
-		bool operator == (int Date) const;
-		bool operator != (int Date) const;
-		bool operator < (int Date) const;
-		bool operator <= (int Date) const;
-		bool operator > (int Date) const;
-		bool operator >= (int Date) const;
-
-		bool operator == (double dt) const;
-		bool operator != (double dt) const;
-		bool operator < (double dt) const;
-		bool operator <= (double dt) const;
-		bool operator > (double dt) const;
-		bool operator >= (double dt) const;
 
 		bool operator == (const SCDateTime& DateTime) const;
 		bool operator != (const SCDateTime& DateTime) const;
@@ -1200,7 +399,6 @@ class SCDateTime
 		SCDateTime& SetFromUNIXTimeInSeconds(time_t UNIXTime);
 		SCDateTime& SetUNIXTimeWithMilliseconds(double UNIXTime);
 
-		SCDateTime& AddNanoseconds(const std::uint64_t Nanoseconds);
 		SCDateTime& AddMicroseconds(int64_t Microseconds);
 		SCDateTime& SubtractMicroseconds(int Microseconds);
 		SCDateTime& AddMilliseconds(int Milliseconds);
@@ -1217,28 +415,29 @@ class SCDateTime
 		SCDateTime& AddYears(int Years);
 		SCDateTime& SubtractYears(int Years);
 		SCDateTime& SetDayToLastDayInMonth();
-		SCDateTime& MultiplyTime(float Multiplier);
+		SCDateTime& SetDateToFirstDayInPriorMonth();
+		SCDateTime& MultiplyTime(double Multiplier);
 
 		time_t ToUNIXTime() const;
 		double ToFloatUNIXTime() const;
 		int64_t ToUNIXTimeInMilliseconds() const;
 		int64_t ToUNIXTimeInMicroseconds() const;
 		double ToUNIXTimeWithMillisecondsFraction() const;
+		double ToUNIXTimeWithMicrosecondsFraction() const;
 
 		void SetFromUNIXTimeMilliseconds(int64_t UNIXTimeMilliseconds);
 		void SetFromUNIXTimeMicroseconds(int64_t UNIXTimeMicroseconds);
 		void SetFromUnixTimeInDays(const int Days);
-		void SetFromUNIXTimeMillisecondsFraction(double UNIXTimeMillisecondsFraction);
+		void SetFromUNIXTimeMillisecondsFraction(const double UNIXTimeMillisecondsFraction);
+		void SetFromUNIXTimeMicrosecondsFraction(const double UNIXTimeMillisecondsFraction);
 
 		static SCDateTime GetMinimumDate();
 		static SCDateTime GetMaximumDate();
+		static SCDateTime FromDouble(const double DateTimeAsDouble);
 
 		static inline SCDateTime YEARS(const int Years)
 		{
-			SCDateTime DT;
-			DT.GetInternalDateTime() = static_cast<int64_t>(ROUND_US(Years * 365.25 * MICROSECONDS_PER_DAY));
-
-			return DT;
+			return SCDateTime::MICROSECONDS(static_cast<int64_t>(Years * 365.25 * MICROSECONDS_PER_DAY));
 		}
 
 		static inline SCDateTime WEEKS(const int Weeks)
@@ -1250,6 +449,14 @@ class SCDateTime
 		{
 			SCDateTime DT;
 			DT.GetInternalDateTime() = Days * MICROSECONDS_PER_DAY;
+
+			return DT;
+		}
+
+		static inline SCDateTime DAYS_Fraction(const double Days)
+		{
+			SCDateTime DT;
+			DT.GetInternalDateTime() = SCDateTimeDoubleToSCDateTime(Days);
 
 			return DT;
 		}
@@ -1280,10 +487,7 @@ class SCDateTime
 
 		static inline SCDateTime SECONDS_Fraction(const double Seconds)
 		{
-			SCDateTime DT;
-			DT.GetInternalDateTime() = static_cast<int64_t>(ROUND_US(Seconds * MICROSECONDS_PER_SECOND));
-
-			return DT;
+			return SCDateTime::MICROSECONDS(static_cast<int64_t>(ApplyToRoundDouble(Seconds * MICROSECONDS_PER_SECOND)));
 		}
 
 		static inline SCDateTime MILLISECONDS(const int64_t Milliseconds)
@@ -1335,6 +539,992 @@ typedef SCDateTime SCDateTimeMS;
 /****************************************************************************/
 // c_SCDateTime
 
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::ApplyToRound(const int64_t Value, const int64_t Step)
+{
+	if (Value < 0)
+		return Value - Step;
+	else
+		return Value + Step;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline double SCDateTime::ApplyToRoundDouble(const double Value, const double Step)
+{
+	if (Value < 0)
+		return Value - Step;
+	else
+		return Value + Step;
+}
+
+/*============================================================================
+	Static
+
+	Add 500 microseconds to the given DateTime value.
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::ApplyToRoundOnMillisecond(const int64_t DateTime)
+{
+	return ApplyToRound(DateTime, MICROSECONDS_PER_MILLISECOND / 2);
+}
+
+/*============================================================================
+	Static
+
+	Add 500 milliseconds to the given DateTime value.
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::ApplyToRoundOnSecond(const int64_t DateTime)
+{
+	return ApplyToRound(DateTime, MICROSECONDS_PER_SECOND / 2);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsUnsetAsDouble(const double DateTime)
+{
+	return DateTime == DATETIME_UNSET_DOUBLE;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsUnset(const int64_t DateTime)
+{
+	return DateTime == DATETIME_UNSET;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetHourOfTime(int Time)
+{
+	return (Time / SECONDS_PER_HOUR) % HOURS_PER_DAY;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetMinuteOfTime(int Time)
+{
+	return (Time / SECONDS_PER_MINUTE) % MINUTES_PER_HOUR;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetSecondOfTime(int Time)
+{
+	return Time % SECONDS_PER_MINUTE;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline void SCDateTime::GetTimeToHMS(int Time, int& Hour, int& Minute, int& Second)
+{
+	Hour = GetHourOfTime(Time);
+	Minute = GetMinuteOfTime(Time);
+	Second = GetSecondOfTime(Time);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::HMSTimeWithValidation(int Hour, int Minute, int Second)
+{
+	if (Hour < 0 || Hour > 23 || Minute < 0 || Minute > 59 || Second < 0 || Second > 59)
+		return 0;
+
+	return HMSToTime(Hour, Minute, Second);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::HMSToTime(int Hour, int Minute, int Second)
+{
+	return (Hour * SECONDS_PER_HOUR + Minute * SECONDS_PER_MINUTE + Second);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline void SCDateTime::DateToYMD(int Date, int& Year, int& Month, int& Day)
+{
+	int Hour = 0, Minute = 0, Second = 0, Millisecond = -1;
+	DateTimeToYMDHMSmS(Date * MICROSECONDS_PER_DAY, Year, Month, Day, Hour, Minute, Second, Millisecond);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::YMDToDate(int Year, int Month, int Day)
+{
+	return static_cast<int>(YMDHMSmSToDateTime(Year, Month, Day, 0, 0, 0, 0) / MICROSECONDS_PER_DAY);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline void SCDateTime::DateTimeAsDoubleToYMDHMS(double DateTime, int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second)
+{
+	int Millisecond = -1;
+	DateTimeToYMDHMSmS(SCDateTimeDoubleToSCDateTime(DateTime), Year, Month, Day, Hour, Minute, Second, Millisecond);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline void SCDateTime::DateTimeToYMDHMS(int64_t DateTime, int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second)
+{
+	int Millisecond = -1;
+	DateTimeToYMDHMSmS(DateTime, Year, Month, Day, Hour, Minute, Second, Millisecond);
+}
+
+/*============================================================================
+	Static
+	This function is thread safe.
+
+	Month is 1 through 12
+----------------------------------------------------------------------------*/
+inline void SCDateTime::DateTimeToYMDHMSmS(const int64_t DateTime, int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second, int& MillisecondOrMicrosecond, const bool GetMicroseconds)
+{
+	Year = Month = Day = Hour = Minute = Second = 0;
+
+	int n400Years = 0;	// Number of 400 year increments since 1/1/0
+	int n400Century = 0;// Century within 400 year block (0,1,2 or 3)
+	int n4Years = 0;	// Number of 4 year increments since 1/1/0
+	int n4Day = 0;		// Day within 4 year block
+	//  (0 is 1/1/yr1, 1460 is 12/31/yr4)
+	int n4Yr = 0;		// Year within 4 year block (0,1,2 or 3)
+	int bLeap4 = 1;		// TRUE if 4 year block includes leap year
+
+	int64_t TempDateTime = DateTime; // temporary serial date
+
+	if (DateTime != DATETIME_UNSET)
+	{
+		// If resolving for second fractions
+		if (MillisecondOrMicrosecond != -1)
+		{
+			// DateTime is rounded to microsecond by default
+			if (!GetMicroseconds)
+			{
+				// Round to the millisecond.  
+				TempDateTime = ApplyToRoundOnMillisecond(DateTime);
+			}
+		}
+		else
+		{
+			// Round to the second
+			TempDateTime = ApplyToRoundOnSecond(DateTime);
+		}
+	}
+
+	MillisecondOrMicrosecond = 0;
+
+	// Number of whole days from 30 December 1899
+	const int nAllDays = static_cast<int>(TempDateTime / MICROSECONDS_PER_DAY);
+
+	int nDaysAbsolute = nAllDays + DAYS_BEFORE_SC_EPOCH;	// Add days from 1/1/0 to 12/30/1899
+
+	TempDateTime = abs(TempDateTime);
+
+	// This calculates the time component in microseconds as an integer
+	int64_t Time = TempDateTime % MICROSECONDS_PER_DAY;
+
+	const int NumberOfDaysin400Years = DaysSince1Jan0AtYearBeginning(400);
+
+	// Leap years every 4 yrs except centuries not multiples of 400.
+	n400Years = nDaysAbsolute / NumberOfDaysin400Years;
+
+	// Set nDaysAbsolute to day within 400-year block
+	nDaysAbsolute %= NumberOfDaysin400Years;
+
+	// -1 because first century has extra day
+	n400Century = ((nDaysAbsolute - 1) / 36524);
+
+	// Non-leap century
+	if (n400Century != 0)
+	{
+		// Set nDaysAbsolute to day within century
+		nDaysAbsolute = (nDaysAbsolute - 1) % 36524;
+
+		// +1 because 1st 4 year increment has 1460 days
+		n4Years = ((nDaysAbsolute + 1) / 1461);
+
+		if (n4Years != 0)
+			n4Day = ((nDaysAbsolute + 1) % 1461);
+		else
+		{
+			bLeap4 = 0;
+			n4Day = nDaysAbsolute;
+		}
+	}
+	else
+	{
+		// Leap century - not special case!
+		n4Years = nDaysAbsolute / 1461;
+		n4Day = nDaysAbsolute % 1461;
+	}
+
+	if (bLeap4)
+	{
+		// -1 because first year has 366 days
+		n4Yr = (n4Day - 1) / 365;
+
+		if (n4Yr != 0)
+			n4Day = (n4Day - 1) % 365;
+	}
+	else
+	{
+		n4Yr = n4Day / 365;
+		n4Day %= 365;
+	}
+
+	// n4Day is now 0-based day of year. Save 1-based day of year, year number
+	Year = n400Years * 400 + n400Century * 100 + n4Years * 4 + n4Yr;
+
+	do
+	{
+		// Handle leap year: before, on, and after Feb. 29.
+		if (n4Yr == 0 && bLeap4)
+		{
+			// Leap Year
+			if (n4Day == 59)
+			{
+				/* Feb. 29 */
+				Month = 2;
+				Day = 29;
+
+				break;
+			}
+
+			// Pretend it's not a leap year for month/day comp.
+			if (n4Day >= 60)
+				--n4Day;
+		}
+
+		// Make n4DaY a 1-based day of non-leap year and compute
+		//  month/day for everything but Feb. 29.
+		++n4Day;
+
+		// Month number always >= n/32, so save some loop time */
+		for (Month = (n4Day >> 5) + 1;
+			n4Day > DAYS_IN_YEAR_AT_MONTH_END[Month]; Month++);
+
+		Day = (n4Day - DAYS_IN_YEAR_AT_MONTH_END[Month - 1]);
+	} while (false);
+
+	if (Time != 0)
+	{
+		Hour = static_cast<int>(Time / MICROSECONDS_PER_HOUR);
+		Time -= Hour * MICROSECONDS_PER_HOUR;
+		Minute = static_cast<int>(Time / MICROSECONDS_PER_MINUTE);
+		Time -= Minute * MICROSECONDS_PER_MINUTE;
+		Second = static_cast<int>(Time / MICROSECONDS_PER_SECOND);
+		Time -= Second * MICROSECONDS_PER_SECOND;
+
+		if (GetMicroseconds)
+			MillisecondOrMicrosecond = static_cast<int>(Time);
+		else
+			MillisecondOrMicrosecond = static_cast<int>(Time / MICROSECONDS_PER_MILLISECOND);
+	}
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::GetYMDHMSToDateTime(int Year, int Month, int Day, int Hour, int Minute, int Second)
+{
+	return YMDHMSmSToDateTime(Year, Month, Day, Hour, Minute, Second, 0);
+}
+
+/*============================================================================
+	Static
+
+	This function expects one based values for Month and Day.
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::YMDHMSmSToDateTime(int Year, int Month, int Day, int Hour, int Minute, int Second, int Millisecond)
+{
+	// Validate year and month (ignore day of week)
+	if (Year > 9999 || Year < -9999 || Month < 1 || Month > 12)
+		return DATETIME_UNSET;
+
+	//  Check for leap year and set the number of days in the month
+	const bool bLeapYear = IsLeapYear(Year);
+
+	const int nDaysInMonth
+		= DAYS_IN_YEAR_AT_MONTH_END[Month] - DAYS_IN_YEAR_AT_MONTH_END[Month - 1]
+		+ ((bLeapYear && Day == 29 && Month == 2) ? 1 : 0);
+
+	// Finish validating the date
+	if (Day < 1 || Day > nDaysInMonth)
+	{
+		return DATETIME_UNSET;
+	}
+
+	//It is a valid date; make Jan 1, 1AD be 1
+	int nDate = DaysSince1Jan0AtYearBeginning(Year)
+		+ DAYS_IN_YEAR_AT_MONTH_END[Month - 1]
+		+ Day;
+
+	//  If leap year and it's before March, subtract 1:
+	if (Month <= 2 && bLeapYear)
+		--nDate;
+
+	//  Offset so that 12/30/1899 is 0
+	nDate -= DAYS_BEFORE_SC_EPOCH;
+
+	const int64_t Time = GetHMSmSToDateTime(Hour, Minute, Second, Millisecond);
+
+	return nDate * MICROSECONDS_PER_DAY + ((nDate >= 0) ? Time : -Time);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::GetHMSmSToDateTime(int Hour, int Minute, int Second, int Millisecond)
+{
+	return Hour * MICROSECONDS_PER_HOUR
+		+ Minute * MICROSECONDS_PER_MINUTE
+		+ Second * MICROSECONDS_PER_SECOND
+		+ Millisecond * MICROSECONDS_PER_MILLISECOND;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::UNIXTimeWithMillisecondsToSCDateTimeUNIX(double UnixTimeWithMilliseconds)
+{
+	if (UnixTimeWithMilliseconds == 0.0)
+		return DATETIME_UNSET;
+
+	return static_cast<int64_t>(ApplyToRoundDouble(UnixTimeWithMilliseconds * MICROSECONDS_PER_SECOND)) + SCDATETIME_UNIX_EPOCH_DATE * MICROSECONDS_PER_DAY;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline double SCDateTime::UNIXTimeWithMillisecondsToSCDateTime(double UnixTimeWithMilliseconds)
+{
+	if (UnixTimeWithMilliseconds == 0.0)
+		return DATETIME_UNSET_DOUBLE;
+
+	return UnixTimeWithMilliseconds / SECONDS_PER_DAY + SCDATETIME_UNIX_EPOCH;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::UNIXTimeToSCDateTimeUNIX(time_t UnixTime)
+{
+	if (UnixTime == 0)
+		return DATETIME_UNSET;
+
+	return UnixTime * MICROSECONDS_PER_SECOND + SCDATETIME_UNIX_EPOCH_DATE * MICROSECONDS_PER_DAY;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline double SCDateTime::UNIXTimeToSCDateTimeAsDouble(time_t UnixTime)
+{
+	if (UnixTime == 0)
+		return DATETIME_UNSET_DOUBLE;
+
+	return static_cast<double>(UnixTime) / SECONDS_PER_DAY
+		+ SCDATETIME_UNIX_EPOCH;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline double SCDateTime::SCTimeInMicrosecondsToSCDateTimeAsDouble(const int64_t SCDateTimeInMicroseconds)
+{
+	return double(SCDateTimeInMicroseconds) / MICROSECONDS_PER_DAY;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::SCDateTimeDoubleToSCDateTime(const double DateTime)
+{
+	if (IsUnsetAsDouble(DateTime))
+		return DATETIME_UNSET;
+
+	return static_cast<int64_t>(ApplyToRoundDouble(DateTime * MICROSECONDS_PER_DAY));
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline double SCDateTime::SCDateTimeToFloatUNIXTime(double DateTimeDouble)
+{
+	if (IsUnsetAsDouble(DateTimeDouble))
+		return DATETIME_UNSET_DOUBLE;
+
+	return ((DateTimeDouble - SCDATETIME_UNIX_EPOCH) * SECONDS_PER_DAY);
+}
+
+/*============================================================================
+	Static
+
+	SCDateTime values are the same as Excel DateTime values.  These are
+	stored as a floating point value (double) representing the number of days
+	since 1899-12-30 00:00:00.  (Time is represented as a fraction of a day.)
+	Unix-style timestamps are stored as integer values representing the
+	number of seconds since 1970-01-01 00:00:00.  These two functions are
+	used to convert from one to the other.
+----------------------------------------------------------------------------*/
+inline time_t SCDateTime::SCDateTimeAsDoubleToUNIXTime(double DateTimeDouble)
+{
+	if (IsUnsetAsDouble(DateTimeDouble))
+		return 0;
+
+	return static_cast<time_t>
+		( ApplyToRoundDouble((DateTimeDouble - SCDATETIME_UNIX_EPOCH) * SECONDS_PER_DAY)
+		);
+}
+
+/*============================================================================
+	Static
+
+	This function returns the number of weekdays within the given date span,
+	including both the FirstDate and the LastDate.  Neither Saturdays nor
+	Sundays are counted.
+----------------------------------------------------------------------------*/
+inline int SCDateTime::DaysInDateSpanNotIncludingWeekends(int FirstDate, int LastDate)
+{
+	if (FirstDate > LastDate)
+	{
+		// Swap the dates
+		const int EarlierDate = LastDate;
+		LastDate = FirstDate;
+		FirstDate = EarlierDate;
+	}
+
+	const int SpanDifference = LastDate - FirstDate;
+	const int FirstDayOfWeek = GetDayOfWeek(FirstDate);
+	const int SundayBasedSpan = SpanDifference + FirstDayOfWeek;
+
+	int NumSaturdays;
+	if (SundayBasedSpan - SATURDAY < 0)
+		NumSaturdays = 0;
+	else
+		NumSaturdays = (SundayBasedSpan - SATURDAY) / DAYS_PER_WEEK + 1;
+
+	int NumSundays = SundayBasedSpan / DAYS_PER_WEEK;
+	if (FirstDayOfWeek == SUNDAY)
+		++NumSundays;
+
+	return SpanDifference + 1 - NumSaturdays - NumSundays;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetDaysInMonth(int Month, int Year)
+{
+	if (Month < JANUARY || Month > DECEMBER)
+		return 0;
+
+	if (Month == FEBRUARY && IsLeapYear(Year))
+		return DAYS_IN_MONTH[Month] + 1;
+	else
+		return DAYS_IN_MONTH[Month];
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsLeapYear(int Year)
+{
+	return ((Year & 3) == 0) && ((Year % 100) != 0 || (Year % 400) == 0);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsBusinessDay(int Date)
+{
+	return !IsWeekend(Date);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsWeekend(double DateTime, bool UseSaturdayData)
+{
+	const int DayOfWeek = GetDayOfWeekFromDouble(DateTime);
+
+	return (DayOfWeek == SUNDAY || (!UseSaturdayData && DayOfWeek == SATURDAY));
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsWeekend(double DateTime)
+{
+	const int DayOfWeek = GetDayOfWeekFromDouble(DateTime);
+
+	return (DayOfWeek == SUNDAY || DayOfWeek == SATURDAY);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsWeekend(int Date)
+{
+	const int DayOfWeek = GetDayOfWeek(Date);
+
+	return (DayOfWeek == SUNDAY || DayOfWeek == SATURDAY);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsSunday(double DateTime)
+{
+	return (GetDayOfWeekFromDouble(DateTime) == SUNDAY);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsSunday(int Date)
+{
+	return (GetDayOfWeek(Date) == SUNDAY);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsSaturday(double DateTime)
+{
+	return (GetDayOfWeekFromDouble(DateTime) == SATURDAY);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsSaturday(int Date)
+{
+	return (GetDayOfWeek(Date) == SATURDAY);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline DayOfWeekEnum SCDateTime::GetDayOfWeekFromShortName(const char* ShortName)
+{
+	if (ShortName == nullptr)
+		return DAY_OF_WEEK_NOT_SET;
+
+	for (int DayOfWeek = SUNDAY; DayOfWeek <= SATURDAY; ++DayOfWeek)
+	{
+#if _MSC_VER >= 1400
+		if (_stricmp(ShortName, SHORT_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
+#elif __linux__
+		if (strcasecmp(ShortName, SHORT_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
+#else
+		if (stricmp(ShortName, SHORT_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
+#endif
+			return static_cast<DayOfWeekEnum>(DayOfWeek);
+	}
+
+	return DAY_OF_WEEK_NOT_SET;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline DayOfWeekEnum SCDateTime::GetDayOfWeekFromFullName(const char* FullName)
+{
+	if (FullName == nullptr)
+		return DAY_OF_WEEK_NOT_SET;
+
+	for (int DayOfWeek = SUNDAY; DayOfWeek <= SATURDAY; ++DayOfWeek)
+	{
+#if _MSC_VER >= 1400
+		if (_stricmp(FullName, FULL_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
+#elif __linux__
+		if (strcasecmp(FullName, FULL_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
+#else
+		if (stricmp(FullName, FULL_NAME_FOR_DAY_OF_WEEK[DayOfWeek]) == 0)
+#endif
+			return static_cast<DayOfWeekEnum>(DayOfWeek);
+	}
+
+	return DAY_OF_WEEK_NOT_SET;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline DayOfWeekEnum SCDateTime::GetDayOfWeekFromInt(int DayOfWeek)
+{
+	if (DayOfWeek < SUNDAY || DayOfWeek > SATURDAY)
+		return DAY_OF_WEEK_NOT_SET;
+
+	return static_cast<DayOfWeekEnum>(DayOfWeek);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline const char* SCDateTime::GetTwoCharNameForDayOfWeek(int DayOfWeek)
+{
+	if (DayOfWeek < SUNDAY || DayOfWeek > SATURDAY)
+		return "";
+
+	return TWO_CHAR_NAME_FOR_DAY_OF_WEEK[DayOfWeek];
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline const char* SCDateTime::GetShortNameForDayOfWeek(int DayOfWeek)
+{
+	if (DayOfWeek < SUNDAY || DayOfWeek > SATURDAY)
+		return "";
+
+	return SHORT_NAME_FOR_DAY_OF_WEEK[DayOfWeek];
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline const char* SCDateTime::GetFullNameForDayOfWeek(int DayOfWeek)
+{
+	if (DayOfWeek < SUNDAY || DayOfWeek > SATURDAY)
+		return "";
+
+	return FULL_NAME_FOR_DAY_OF_WEEK[DayOfWeek];
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline bool SCDateTime::IsValidFuturesMonthCode(char MonthCode)
+{
+	return (GetMonthFromFuturesCode(MonthCode) != 0);
+}
+
+/*============================================================================
+	Static
+
+	Returns the month (JANUARY-DECEMBER) for the given MonthCode.  Returns 0
+	if the given MonthCode does not match any of the futures codes for months.
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetMonthFromFuturesCode(char MonthCode)
+{
+	static constexpr char MONTH_FROM_CODE[26] =
+		{ 0, 0, 0, 0, 0          // A-E (invalid) 
+		, 1, 2, 3, 0, 4          // F=Jan, G=Feb, H=Mar, I=invalid, J=Apr 
+		, 5, 0, 6, 7, 0          // K=May, L=invalid, M=Jun, N=Jul, O=invalid 
+		, 0, 8, 0, 0, 0          // P=invalid, Q=Aug, R=invalid, S=invalid, T=invalid 
+		, 9,10, 0,11, 0          // U=Sep, V=Oct, W=invalid, X=Nov, Y=invalid
+		,12                      // Z=Dec 
+		};
+
+	// Make uppercase
+	if (MonthCode >= 'a' && MonthCode <= 'z')
+		MonthCode += 'A' - 'a';
+
+	if (MonthCode < 'A' || MonthCode > 'Z')
+		return 0;
+
+	return MONTH_FROM_CODE[MonthCode - 'A'];
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetMonthFromShortName(const char* ShortName)
+{
+	if (ShortName == nullptr)
+		return 0;
+
+	for (int Month = JANUARY; Month <= DECEMBER; ++Month)
+	{
+#if _MSC_VER >= 1400
+		if (_stricmp(ShortName, SHORT_NAME_FOR_MONTH[Month]) == 0)
+#elif __linux__
+		if (strcasecmp(ShortName, SHORT_NAME_FOR_MONTH[Month]) == 0)
+#else
+		if (stricmp(ShortName, SHORT_NAME_FOR_MONTH[Month]) == 0)
+#endif
+			return Month;
+	}
+
+	return 0;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline const char* SCDateTime::GetShortNameForMonth(int Month)
+{
+	if (Month < JANUARY || Month > DECEMBER)
+		return SHORT_NAME_FOR_MONTH[0];
+
+	return SHORT_NAME_FOR_MONTH[Month];
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline const char* SCDateTime::GetFullNameForMonth(int Month)
+{
+	if (Month < JANUARY || Month > DECEMBER)
+		return FULL_NAME_FOR_MONTH[0];
+
+	return FULL_NAME_FOR_MONTH[Month];
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline DayOfWeekMondayBasedEnum SCDateTime::GetDayOfWeekMondayBased(int Date)
+{
+	Date -= 2;
+	Date %= DAYS_PER_WEEK;
+	if (Date < 0)
+		Date += DAYS_PER_WEEK;
+
+	return static_cast<DayOfWeekMondayBasedEnum>(Date);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline DayOfWeekEnum SCDateTime::GetDayOfWeekFromDouble(double DateTime)
+{
+	return GetDayOfWeek(GetDatePartRoundedSecondFromDouble(DateTime));
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline DayOfWeekEnum SCDateTime::GetDayOfWeek(int Date)
+{
+	Date -= 1;
+	Date %= DAYS_PER_WEEK;
+	if (Date < 0)
+		Date += DAYS_PER_WEEK;
+
+	return static_cast<DayOfWeekEnum>(Date);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::GetCombinedDateTimeInMicroseconds(int Date, int Time)
+{
+	return Date * MICROSECONDS_PER_DAY + Time * MICROSECONDS_PER_SECOND;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline double SCDateTime::GetDateTimeAsDouble(int Date, int Time)
+{
+	return Date + Time / static_cast<double>(SECONDS_PER_DAY);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetMillisecondsPartFromDouble(double DateTimeDouble)
+{
+	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
+
+	return GetMillisecondsPart(DateTime);
+}
+
+/*============================================================================
+	Static
+
+	Returns only the milliseconds part of the given DateTime, ignoring any
+	date part or time part that is 1 second or greater.  The return value
+	will be in the range [0..999].
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetMillisecondsPart(const int64_t DateTime)
+{
+	const int64_t MillisecondsPart
+		= (DateTime / MICROSECONDS_PER_MILLISECOND)	% MILLISECONDS_PER_SECOND;
+
+	return static_cast<int>(MillisecondsPart);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetSecondsPartFromDouble(double DateTimeDouble)
+{
+	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
+
+	return GetSecondsPart(DateTime);
+}
+
+/*============================================================================
+	Static
+
+	Returns only the seconds part of the given DateTime, ignoring any
+	date part or time part that is 1 minute or greater.  The return value
+	will be in the range [0..59].  The given value is rounded to the nearest
+	second.
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetSecondsPart(const int64_t DateTime)
+{
+	// Round to the nearest second
+	const int64_t DateTimeAdjusted = ApplyToRoundOnSecond(DateTime);
+
+	int SecondsPart
+		= static_cast<int>
+		((DateTimeAdjusted / MICROSECONDS_PER_SECOND)
+			% SECONDS_PER_MINUTE
+			);
+
+	if (DateTime < 0)
+		SecondsPart = -SecondsPart;
+
+	return SecondsPart;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetTimePartMillisecondsFromDouble(double DateTimeDouble)
+{
+	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
+
+	return GetTimePartInSeconds(DateTime);
+}
+
+/*============================================================================
+	Static
+
+	Returns only the time part (ignoring the date) of the given DateTime
+	value as the number of seconds since midnight.  The return value will be
+	in the range 0 to 86399. The microsecond component is discarded so that the
+	value is truncated to the containing second.
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetTimePartInSeconds(const int64_t DateTime)
+{
+	int64_t TimeOnly = DateTime;
+	TimeOnly %= MICROSECONDS_PER_DAY; // remove the date part
+	int64_t TimeInSeconds = TimeOnly / MICROSECONDS_PER_SECOND;
+
+	if (TimeInSeconds >= SECONDS_PER_DAY)
+		TimeInSeconds = 0;
+
+	return static_cast<int>(TimeInSeconds);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetDatePartFromDouble(double DateTimeDouble)
+{
+	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
+
+	return GetDatePart(DateTime);
+}
+
+/*============================================================================
+	Static
+
+	Gets the date part of a SCDateTime.  Returns
+	the number of days since EPOCH.
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetDatePart(const int64_t DateTime)
+{
+	return static_cast<int>(DateTime / MICROSECONDS_PER_DAY);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetTimePartFromDouble(double DateTimeDouble)
+{
+	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
+
+	return GetTimePart(DateTime);
+}
+
+/*============================================================================
+	Static
+
+	Returns only the time part (ignoring the date) of the given DateTime
+	value as the number of seconds since midnight.  The return value will be
+	in the range [0..86399].  The given value is rounded to the nearest
+	second.
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetTimePart(const int64_t DateTime)
+{
+	int64_t DateTimeAdjusted = ApplyToRoundOnSecond(DateTime);
+	DateTimeAdjusted %= MICROSECONDS_PER_DAY; // remove the date part
+	int64_t TimeInSeconds = DateTimeAdjusted / MICROSECONDS_PER_SECOND;
+
+	if (TimeInSeconds >= SECONDS_PER_DAY)
+		TimeInSeconds = 0;
+
+	return static_cast<int>(TimeInSeconds);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetDatePartRoundedSecondFromDouble(double DateTimeDouble)
+{
+	const int64_t DateTime = SCDateTimeDoubleToSCDateTime(DateTimeDouble);
+
+	return GetDatePartRoundedSecond(DateTime);
+}
+
+/*============================================================================
+	Static
+
+	Gets the date part of a SCDateTime.  Returns the number of days since
+	1899-12-30.
+----------------------------------------------------------------------------*/
+inline int SCDateTime::GetDatePartRoundedSecond(const int64_t DateTime)
+{
+	return static_cast<int>(ApplyToRoundOnSecond(DateTime) / MICROSECONDS_PER_DAY);
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::RoundToNearestMillisecond(const int64_t DateTime)
+{
+	const int64_t Value = ApplyToRoundOnMillisecond(DateTime);
+	return Value - Value % MICROSECONDS_PER_MILLISECOND;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::GetMinimumDatePartInMicroseconds()
+{
+	const int64_t MinimumValue = INT64_MIN;
+	return MinimumValue - MinimumValue % MICROSECONDS_PER_DAY;
+}
+
+/*============================================================================
+	Static
+----------------------------------------------------------------------------*/
+inline int64_t SCDateTime::GetMaximumDatePartInMicroseconds()
+{
+	const int64_t MaximumValue = INT64_MAX;
+	return MaximumValue - MaximumValue % MICROSECONDS_PER_DAY;
+}
+
 /*==========================================================================*/
 inline SCDateTime::SCDateTime()
 	: m_dt(DATETIME_UNSET)
@@ -1376,19 +1566,19 @@ inline SCDateTime::SCDateTime(const SCDateTime& DateTime)
 
 /*==========================================================================*/
 inline SCDateTime::SCDateTime(int Date, int TimeInSeconds)
-	: m_dt(COMBINE_DATE_TIME_US(Date, TimeInSeconds))
+	: m_dt(GetCombinedDateTimeInMicroseconds(Date, TimeInSeconds))
 {
 }
 
 /*==========================================================================*/
 inline SCDateTime::SCDateTime(int Year, int Month, int Day, int Hour, int Minute, int Second)
-	: m_dt(YMDHMS_DATETIME(Year, Month, Day, Hour, Minute, Second))
+	: m_dt(GetYMDHMSToDateTime(Year, Month, Day, Hour, Minute, Second))
 {
 }
 
 /*==========================================================================*/
 inline SCDateTime::SCDateTime(int Year, int Month, int Day, int Hour, int Minute, int Second, int Millisecond)
-	: m_dt(YMDHMS_MS_DATETIME(Year, Month, Day, Hour, Minute, Second, Millisecond))
+	: m_dt(YMDHMSmSToDateTime(Year, Month, Day, Hour, Minute, Second, Millisecond))
 {
 }
 
@@ -1434,23 +1624,9 @@ inline void SCDateTime::ValidateAsCorrectDateTime()
 }
 
 /*==========================================================================*/
-inline const SCDateTime& SCDateTime::operator = (double dt)
-{
-	*this = SCDateTime(dt);
-	return *this;
-}
-
-/*==========================================================================*/
 inline const SCDateTime& SCDateTime::operator = (const SCDateTime& DateTime)
 {
 	m_dt = DateTime.m_dt;
-	return *this;
-}
-
-/*==========================================================================*/
-inline const SCDateTime& SCDateTime::operator += (double dt)
-{
-	*this += SCDateTime(dt);
 	return *this;
 }
 
@@ -1462,89 +1638,10 @@ inline const SCDateTime& SCDateTime::operator += (const SCDateTime& DateTime)
 }
 
 /*==========================================================================*/
-inline const SCDateTime& SCDateTime::operator -= (double dt)
-{
-	*this -= SCDateTime(dt);
-	return *this;
-}
-
-/*==========================================================================*/
 inline const SCDateTime& SCDateTime::operator -= (const SCDateTime& DateTime)
 {
 	m_dt -= DateTime.m_dt;
 	return *this;
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator == (int Date) const
-{
-	return *this == SCDateTime(Date, 0);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator != (int Date) const
-{
-	return *this != SCDateTime(Date, 0);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator < (int Date) const
-{
-	return *this < SCDateTime(Date, 0);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator <= (int Date) const
-{
-	return *this <= SCDateTime(Date, 0);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator > (int Date) const
-{
-	return *this > SCDateTime(Date, 0);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator >= (int Date) const
-{
-	return *this >= SCDateTime(Date, 0);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator == (double dt) const
-{
-	return *this == SCDateTime(dt);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator != (double dt) const
-{
-	return *this != SCDateTime(dt);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator < (double dt) const
-{
-	return *this < SCDateTime(dt);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator <= (double dt) const
-{
-	return *this <= SCDateTime(dt);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator > (double dt) const
-{
-	return *this > SCDateTime(dt);
-}
-
-/*==========================================================================*/
-inline bool SCDateTime::operator >= (double dt) const
-{
-	return *this >= SCDateTime(dt);
 }
 
 /*==========================================================================*/
@@ -1606,7 +1703,7 @@ inline void SCDateTime::SetToMaximum()
 /*==========================================================================*/
 inline bool SCDateTime::IsMaximum() const
 {
-	return GetInternalDateTime() == GetMaximumDate().GetInternalDateTime();
+	return operator == (GetMaximumDate());
 }
 /*==========================================================================*/
 inline bool SCDateTime::IsUnset() const
@@ -1646,13 +1743,13 @@ inline void SCDateTime::SetAsNegative()
 /*==========================================================================*/
 inline int SCDateTime::GetDate() const
 {
-	return DATE_PART_MS(GetInternalDateTime());
+	return GetDatePart(GetInternalDateTime());
 }
 
 /*==========================================================================*/
 inline int SCDateTime::GetDateMS() const
 {
-	return DATE_PART_MS(GetInternalDateTime());
+	return GetDatePart(GetInternalDateTime());
 }
 
 /*============================================================================
@@ -1679,7 +1776,7 @@ inline int SCDateTime::GetDays() const
 /*==========================================================================*/
 inline int SCDateTime::GetTime() const
 {
-	return TIME_PART_MS(GetInternalDateTime());
+	return GetTimePartInSeconds(GetInternalDateTime());
 }
 
 /*==========================================================================*/
@@ -1692,7 +1789,7 @@ inline int SCDateTime::GetTimeInSeconds() const
 inline int SCDateTime::GetTimeInMilliseconds() const
 {
 	int64_t TimeInMilliseconds = 0;
-	int64_t DateTime = ADJUST_ROUND_MS(m_dt);
+	int64_t DateTime = ApplyToRoundOnMillisecond(m_dt);
 
 	DateTime %= MICROSECONDS_PER_DAY; // remove the date part
 
@@ -1707,7 +1804,7 @@ inline int SCDateTime::GetTimeInMilliseconds() const
 /*==========================================================================*/
 inline int SCDateTime::GetTimeInSecondsWithoutMilliseconds() const
 {
-	return TIME_PART_MS(GetInternalDateTime());
+	return GetTimePartInSeconds(GetInternalDateTime());
 }
 
 /*==========================================================================*/
@@ -1736,7 +1833,7 @@ inline SCDateTime SCDateTime::GetDateTimeRoundedToSeconds() const
 {
 	SCDateTime RoundedDateTime(*this);
 
-	RoundedDateTime.m_dt = ADJUST_ROUND_SECOND(RoundedDateTime.m_dt);
+	RoundedDateTime.m_dt = ApplyToRoundOnSecond(RoundedDateTime.m_dt);
 	RoundedDateTime.m_dt -= RoundedDateTime.m_dt % MICROSECONDS_PER_SECOND;
 
 	return RoundedDateTime;
@@ -1745,32 +1842,44 @@ inline SCDateTime SCDateTime::GetDateTimeRoundedToSeconds() const
 /*==========================================================================*/
 inline void SCDateTime::GetDateYMD(int& Year, int& Month, int& Day) const
 {
-	DATE_TO_YMD(GetDate(), Year, Month, Day);
+	//DATE_TO_YMD(GetDate(), Year, Month, Day);
+
+	int Hour = 0;
+	int Minute = 0;
+	int Second = 0;
+	int Microsecond = 0;
+	DateTimeToYMDHMSmS(m_dt, Year, Month, Day, Hour, Minute, Second, Microsecond, true);
 }
 
 /*==========================================================================*/
 inline void SCDateTime::GetTimeHMS(int& Hour, int& Minute, int& Second) const
 {
-	TIME_TO_HMS(GetTime(), Hour, Minute, Second);
+	int64_t TimeOnly = m_dt;
+	TimeOnly %= MICROSECONDS_PER_DAY; // remove the date part
+	const int TimeInSeconds = static_cast<int>(TimeOnly / MICROSECONDS_PER_SECOND);
+
+	Second = GetSecondOfTime(TimeInSeconds);
+	Minute = GetMinuteOfTime(TimeInSeconds);
+	Hour = GetHourOfTime(TimeInSeconds);
 }
 
 /*==========================================================================*/
 inline void SCDateTime::GetDateTimeYMDHMS(int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second) const
 {
 	int Millisecond = 0;
-	DATETIME_TO_YMDHMS_MS(m_dt, Year, Month, Day, Hour, Minute, Second, Millisecond);
+	DateTimeToYMDHMSmS(m_dt, Year, Month, Day, Hour, Minute, Second, Millisecond);
 }
 
 /*==========================================================================*/
 inline void SCDateTime::GetDateTimeYMDHMS_MS(int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second, int& Millisecond) const
 {
-	DATETIME_TO_YMDHMS_MS(m_dt, Year, Month, Day, Hour, Minute, Second, Millisecond);
+	DateTimeToYMDHMSmS(m_dt, Year, Month, Day, Hour, Minute, Second, Millisecond);
 }
 
 /*==========================================================================*/
 inline void SCDateTime::GetDateTimeYMDHMS_US(int& Year, int& Month, int& Day, int& Hour, int& Minute, int& Second, int& Microsecond) const
 {
-	DATETIME_TO_YMDHMS_MS(m_dt, Year, Month, Day, Hour, Minute, Second, Microsecond, true);
+	DateTimeToYMDHMSmS(m_dt, Year, Month, Day, Hour, Minute, Second, Microsecond, true);
 }
 
 /*==========================================================================*/
@@ -1802,19 +1911,19 @@ inline int SCDateTime::GetDay() const
 /*==========================================================================*/
 inline int SCDateTime::GetHour() const
 {
-	return HOUR_OF_TIME(GetTime());
+	return GetHourOfTime(GetTime());
 }
 
 /*==========================================================================*/
 inline int SCDateTime::GetMinute() const
 {
-	return MINUTE_OF_TIME(GetTime());
+	return GetMinuteOfTime(GetTime());
 }
 
 /*==========================================================================*/
 inline int SCDateTime::GetSecond() const
 {
-	return SECOND_OF_TIME(GetTime());
+	return GetSecondOfTime(GetTime());
 }
 
 /*==========================================================================*/
@@ -1826,14 +1935,14 @@ inline int SCDateTime::GetMicrosecond() const
 /*==========================================================================*/
 inline int SCDateTime::GetMillisecond() const
 {
-	return MS_PART(GetInternalDateTime());
+	return GetMillisecondsPart(GetInternalDateTime());
 }
 
 /*==========================================================================*/
 // Returns DayOfWeekEnum
 inline int SCDateTime::GetDayOfWeek() const
 {
-	return DAY_OF_WEEK(GetDate());
+	return GetDayOfWeek(GetDate());
 }
 
 /*==========================================================================*/
@@ -1851,7 +1960,7 @@ inline const char* SCDateTime::GetDayOfWeekString() const
 /*==========================================================================*/
 inline int SCDateTime::GetDayOfWeekMondayBased() const
 {
-	return DAY_OF_WEEK_MONDAY_BASED(GetDate());
+	return GetDayOfWeekMondayBased(GetDate());
 }
 
 /*==========================================================================*/
@@ -1913,43 +2022,43 @@ inline std::int64_t SCDateTime::AsSecondsSinceBaseDate() const
 /*==========================================================================*/
 inline std::int64_t SCDateTime::GetMillisecondsSinceBaseDate() const
 {
-	return static_cast<int64_t>(ADJUST(GetFloatMillisecondsSinceBaseDate()));
+	return static_cast<int64_t>(ApplyToRoundDouble(GetFloatMillisecondsSinceBaseDate()));
 }
 
 /*==========================================================================*/
 inline std::int64_t SCDateTime::GetSecondsSinceBaseDate() const
 {
-	return static_cast<int64_t>(ADJUST(GetFloatSecondsSinceBaseDate()));
+	return static_cast<int64_t>(ApplyToRoundDouble(GetFloatSecondsSinceBaseDate()));
 }
 
 /*==========================================================================*/
 inline int SCDateTime::GetMinutesSinceBaseDate() const
 {
-	return static_cast<int>(ADJUST(GetFloatMinutesSinceBaseDate()));
+	return static_cast<int>(ApplyToRoundDouble(GetFloatMinutesSinceBaseDate()));
 }
 
 /*==========================================================================*/
 inline int SCDateTime::GetHoursSinceBaseDate() const
 {
-	return static_cast<int>(ADJUST(GetFloatHoursSinceBaseDate()));
+	return static_cast<int>(ApplyToRoundDouble(GetFloatHoursSinceBaseDate()));
 }
 
 /*==========================================================================*/
 inline int SCDateTime::GetDaysSinceBaseDate() const
 {
-	return static_cast<int>(ADJUST(GetFloatDaysSinceBaseDate()));
+	return static_cast<int>(ApplyToRoundDouble(GetFloatDaysSinceBaseDate()));
 }
 
 /*==========================================================================*/
 inline int SCDateTime::GetWeeksSinceBaseDate() const
 {
-	return static_cast<int>(ADJUST(GetFloatWeeksSinceBaseDate()));
+	return static_cast<int>(ApplyToRoundDouble(GetFloatWeeksSinceBaseDate()));
 }
 
 /*==========================================================================*/
 inline int SCDateTime::GetYearsSinceBaseDate() const
 {
-	return static_cast<int>(ADJUST(GetFloatYearsSinceBaseDate()));
+	return static_cast<int>(ApplyToRoundDouble(GetFloatYearsSinceBaseDate()));
 }
 
 /*==========================================================================*/
@@ -2017,7 +2126,7 @@ inline SCDateTime SCDateTime::GetAbsoluteValue() const
 /*==========================================================================*/
 inline double SCDateTime::GetAsDouble() const
 {
-	return SCUNIXTimeToSCDateTime(m_dt);
+	return SCTimeInMicrosecondsToSCDateTimeAsDouble(m_dt);
 }
 
 /*==========================================================================*/
@@ -2154,15 +2263,14 @@ inline void SCDateTime::RoundDateTimeDownToMillisecond()
 /*==========================================================================*/
 inline void SCDateTime::RoundToNearestSecond()
 {
-	m_dt = ADJUST_ROUND_SECOND(GetInternalDateTime());
+	m_dt = ApplyToRoundOnSecond(GetInternalDateTime());
 	m_dt -= m_dt % MICROSECONDS_PER_SECOND;
 }
 
 /*==========================================================================*/
 inline void SCDateTime::RoundToNearestMillisecond()
 {
-	m_dt = ADJUST_ROUND_MS(GetInternalDateTime());
-	m_dt -= m_dt % MICROSECONDS_PER_MILLISECOND;
+	m_dt = RoundToNearestMillisecond(GetInternalDateTime());
 }
 
 /*==========================================================================*/
@@ -2224,13 +2332,13 @@ inline SCDateTime& SCDateTime::SetTimeFromSCDateTime(const SCDateTime& Time)
 /*==========================================================================*/
 inline SCDateTime& SCDateTime::SetDateYMD(int Year, int Month, int Day)
 {
-	return SetDate(YMD_DATE(Year, Month, Day));
+	return SetDate(SCDateTime::YMDToDate(Year, Month, Day));
 }
 
 /*==========================================================================*/
 inline SCDateTime& SCDateTime::SetTimeHMS(int Hour, int Minute, int Second)
 {
-	return SetTime(HMS_TIME(Hour, Minute, Second));
+	return SetTime(HMSToTime(Hour, Minute, Second));
 }
 
 /*==========================================================================*/
@@ -2253,21 +2361,21 @@ inline SCDateTime& SCDateTime::SetTimeHMS_US(int Hour, int Minute, int Second, i
 /*==========================================================================*/
 inline SCDateTime& SCDateTime::SetDateTimeYMDHMS(int Year, int Month, int Day, int Hour, int Minute, int Second)
 {
-	m_dt = YMDHMS_DATETIME(Year, Month, Day, Hour, Minute, Second);
+	m_dt = GetYMDHMSToDateTime(Year, Month, Day, Hour, Minute, Second);
 	return *this;
 }
 
 /*==========================================================================*/
 inline SCDateTime& SCDateTime::SetDateTimeYMDHMS_MS(int Year, int Month, int Day, int Hour, int Minute, int Second, int Millisecond)
 {
-	m_dt = YMDHMS_MS_DATETIME(Year, Month, Day, Hour, Minute, Second, Millisecond);
+	m_dt = YMDHMSmSToDateTime(Year, Month, Day, Hour, Minute, Second, Millisecond);
 	return *this;
 }
 
 /*==========================================================================*/
 inline SCDateTime& SCDateTime::SetDateTimeYMDHMS_US(int Year, int Month, int Day, int Hour, int Minute, int Second, int Microsecond)
 {
-	m_dt = YMDHMS_DATETIME(Year, Month, Day, Hour, Minute, Second);
+	m_dt = GetYMDHMSToDateTime(Year, Month, Day, Hour, Minute, Second);
 	AddMicroseconds(Microsecond);
 
 	return *this;
@@ -2400,19 +2508,37 @@ inline SCDateTime& SCDateTime::SubtractYears(int Years)
 /*==========================================================================*/
 inline SCDateTime& SCDateTime::SetDayToLastDayInMonth()
 {
-	int Year, Month, Day;
+	int Year = 0, Month = 0, Day = 0;
 	GetDateYMD(Year, Month, Day);
 
-	Day = GetDaysInMonth(Month, Year);
+	Day = SCDateTime::GetDaysInMonth(Month, Year);
 
 	SetDateYMD(Year, Month, Day);
 	return *this;
 }
 
 /*==========================================================================*/
-inline SCDateTime& SCDateTime::MultiplyTime(float Multiplier)
+inline SCDateTime& SCDateTime::SetDateToFirstDayInPriorMonth()
 {
-	m_dt = static_cast<int64_t>(ADJUST(static_cast<double>(m_dt) * Multiplier));
+	int Year = 0, Month = 0, Day = 0;
+	GetDateYMD(Year, Month, Day);
+
+	Month--;
+	if (Month <= 0)
+	{
+		Year--;
+		Month = 12;
+	}
+
+	SetDateYMD(Year, Month, 1);
+
+	return *this;
+}
+
+/*==========================================================================*/
+inline SCDateTime& SCDateTime::MultiplyTime(double Multiplier)
+{
+	m_dt = static_cast<int64_t>(ApplyToRoundDouble(static_cast<double>(m_dt) * Multiplier));
 	return *this;
 }
 
@@ -2422,7 +2548,7 @@ inline time_t SCDateTime::ToUNIXTime() const
 	if (IsUnset())
 		return 0;
 
-	return static_cast<time_t>(ADJUST(ToFloatUNIXTime()));
+	return static_cast<time_t>(ApplyToRoundDouble(ToFloatUNIXTime()));
 }
 
 /*==========================================================================*/
@@ -2443,7 +2569,7 @@ inline int64_t SCDateTime::ToUNIXTimeInMilliseconds() const
 		return 0;
 
 	return static_cast<int64_t>
-		( ADJUST
+		( ApplyToRoundDouble
 			( static_cast<double>
 				( m_dt - SCDATETIME_UNIX_EPOCH_DATE * MICROSECONDS_PER_DAY
 				) / MICROSECONDS_PER_MILLISECOND
@@ -2471,9 +2597,19 @@ inline double SCDateTime::ToUNIXTimeWithMillisecondsFraction() const
 }
 
 /*==========================================================================*/
+inline double SCDateTime::ToUNIXTimeWithMicrosecondsFraction() const
+{
+	if (IsUnset())
+		return DATETIME_UNSET_DOUBLE;
+
+	return static_cast<double>(ToUNIXTimeInMicroseconds())
+		/ MICROSECONDS_PER_SECOND;
+}
+
+/*==========================================================================*/
 inline void SCDateTime::SetFromUNIXTimeMilliseconds(int64_t UNIXTimeMilliseconds)
 {
-	if (IS_UNSET(UNIXTimeMilliseconds))
+	if (IsUnset(UNIXTimeMilliseconds))
 		m_dt = DATETIME_UNSET;
 	else
 	{
@@ -2484,7 +2620,7 @@ inline void SCDateTime::SetFromUNIXTimeMilliseconds(int64_t UNIXTimeMilliseconds
 /*==========================================================================*/
 inline void SCDateTime::SetFromUNIXTimeMicroseconds(int64_t UNIXTimeMicroseconds)
 {
-	if (IS_UNSET(UNIXTimeMicroseconds))
+	if (IsUnset(UNIXTimeMicroseconds))
 		m_dt = DATETIME_UNSET;
 	else
 		m_dt = UNIXTimeMicroseconds + SCDATETIME_UNIX_EPOCH_DATE * MICROSECONDS_PER_DAY;
@@ -2499,7 +2635,7 @@ inline void SCDateTime::SetFromUnixTimeInDays(const int Days)
 		m_dt = 0;
 }
 /*==========================================================================*/
-inline void SCDateTime::SetFromUNIXTimeMillisecondsFraction(double UNIXTimeMillisecondsFraction)
+inline void SCDateTime::SetFromUNIXTimeMillisecondsFraction(const double UNIXTimeMillisecondsFraction)
 {
 	if (UNIXTimeMillisecondsFraction == 0)
 	{
@@ -2507,21 +2643,44 @@ inline void SCDateTime::SetFromUNIXTimeMillisecondsFraction(double UNIXTimeMilli
 		return;
 	}
 
-	m_dt = static_cast<int64_t>(ADJUST(UNIXTimeMillisecondsFraction * MILLISECONDS_PER_SECOND)) * MICROSECONDS_PER_MILLISECOND + SCDATETIME_UNIX_EPOCH_DATE * MICROSECONDS_PER_DAY;
+	// 1 ms equals .001.
+
+	m_dt = static_cast<int64_t>(ApplyToRoundDouble(UNIXTimeMillisecondsFraction * MILLISECONDS_PER_SECOND)) * MICROSECONDS_PER_MILLISECOND + SCDATETIME_UNIX_EPOCH_DATE * MICROSECONDS_PER_DAY;
+}
+
+/*==========================================================================*/
+inline void SCDateTime::SetFromUNIXTimeMicrosecondsFraction(const double UNIXTimeMicrosecondsFraction)
+{
+	if (UNIXTimeMicrosecondsFraction == 0)
+	{
+		m_dt = DATETIME_UNSET;
+		return;
+	}
+
+	//Example: 1 us = .000001.
+
+	m_dt = static_cast<int64_t>(ApplyToRoundDouble(UNIXTimeMicrosecondsFraction * MICROSECONDS_PER_SECOND)) + SCDATETIME_UNIX_EPOCH_DATE * MICROSECONDS_PER_DAY;
 }
 
 /*==========================================================================*/
 //Static
 inline SCDateTime SCDateTime::GetMinimumDate()
 {
-	return -0x7FFFFFFFFFFFFFFF / MICROSECONDS_PER_DAY;
+	return MICROSECONDS(GetMinimumDatePartInMicroseconds());
 }
 
 /*==========================================================================*/
 //Static
 inline SCDateTime SCDateTime::GetMaximumDate()
 {
-	return 0x7FFFFFFFFFFFFFFF / MICROSECONDS_PER_DAY;
+	return MICROSECONDS(GetMaximumDatePartInMicroseconds());
+}
+
+/*==========================================================================*/
+//Static
+inline SCDateTime SCDateTime::FromDouble(const double DateTimeAsDouble)
+{
+	return DAYS_Fraction(DateTimeAsDouble);
 }
 
 /*==========================================================================*/
@@ -2547,85 +2706,6 @@ inline SCDateTime operator - (const SCDateTime& DateTimeA, const SCDateTime& Dat
 	Result -= DateTimeB;
 
 	return Result;
-}
-
-
-/****************************************************************************/
-// Integer comparison operators
-
-/*==========================================================================*/
-inline bool operator == (int IntDateTime, const SCDateTime& DateTime)
-{
-	return SCDateTime(IntDateTime, 0) == DateTime;
-}
-
-/*==========================================================================*/
-inline bool operator != (int IntDateTime, const SCDateTime& DateTime)
-{
-	return SCDateTime(IntDateTime, 0) != DateTime;
-}
-
-/*==========================================================================*/
-inline bool operator < (int IntDateTime, const SCDateTime& DateTime)
-{
-	return SCDateTime(IntDateTime, 0) < DateTime;
-}
-
-/*==========================================================================*/
-inline bool operator <= (int IntDateTime, const SCDateTime& DateTime)
-{
-	return SCDateTime(IntDateTime, 0) <= DateTime;
-}
-
-/*==========================================================================*/
-inline bool operator > (int IntDateTime, const SCDateTime& DateTime)
-{
-	return SCDateTime(IntDateTime, 0) > DateTime;
-}
-
-/*==========================================================================*/
-inline bool operator >= (int IntDateTime, const SCDateTime& DateTime)
-{
-	return SCDateTime(IntDateTime, 0) >= DateTime;
-}
-
-/****************************************************************************/
-// Double comparison operators
-
-/*==========================================================================*/
-inline bool operator == (double dt, const SCDateTime& DateTime)
-{
-	return SCDateTime(dt) == DateTime;
-}
-
-/*==========================================================================*/
-inline bool operator != (double dt, const SCDateTime& DateTime)
-{
-	return SCDateTime(dt) != DateTime;
-}
-
-/*==========================================================================*/
-inline bool operator < (double dt, const SCDateTime& DateTime)
-{
-	return SCDateTime(dt) < DateTime;
-}
-
-/*==========================================================================*/
-inline bool operator <= (double dt, const SCDateTime& DateTime)
-{
-	return SCDateTime(dt) <= DateTime;
-}
-
-/*==========================================================================*/
-inline bool operator > (double dt, const SCDateTime& DateTime)
-{
-	return SCDateTime(dt) > DateTime;
-}
-
-/*==========================================================================*/
-inline bool operator >= (double dt, const SCDateTime& DateTime)
-{
-	return SCDateTime(dt) >= DateTime;
 }
 
 /*==========================================================================*/
@@ -2726,13 +2806,9 @@ public:
 
 	SCDateTimeSpan& operator = (double TimeSpan)
 	{
-		m_TimeSpan = TimeSpan;
+		m_TimeSpan.SetDateTimeAsDouble(TimeSpan);
 
 		return *this;
 	}
 };
 
-#if SHOW_WARNING_IF_DEPRECATED
-// Re enable warning outside of the SCDateTime.h file because we want to see warning `deprecated`
-# pragma warning(pop)
-#endif

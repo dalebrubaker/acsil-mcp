@@ -105,18 +105,18 @@ SCSFExport scsf_WoodieCCITrend2(SCStudyInterfaceRef sc)
 	
 	
 	//Current number of consecutive conditions CCI > 0 (or CCI < 0 if variable less zero)
-	float& consec = Subgraph_Consecutive[sc.Index];
-	const float& PrevConsec = Subgraph_Consecutive[sc.Index-1];
+	t_ChartArrayDataType& consec = Subgraph_Consecutive[sc.Index];
+	const t_ChartArrayDataType& PrevConsec = Subgraph_Consecutive[sc.Index-1];
 	
-	float& currTrend= Subgraph_LastTrend[sc.Index]; // -1 - TrendDown; 1 - TrendUp
-	float& lastTrend= Subgraph_LastTrend[sc.Index-1]; 
+	t_ChartArrayDataType& currTrend= Subgraph_LastTrend[sc.Index]; // -1 - TrendDown; 1 - TrendUp
+	t_ChartArrayDataType& lastTrend= Subgraph_LastTrend[sc.Index-1];
 
-	const float& currCCI = Subgraph_CCI[sc.Index];
+	const t_ChartArrayDataType& currCCI = Subgraph_CCI[sc.Index];
 	int OccurGreatEdge=0;
 	int OccurLessEdge=0;
 
-	Subgraph_HiLevel[sc.Index] = static_cast<float>(Input_Level.GetInt());
-	Subgraph_LowLevel[sc.Index] = static_cast<float>(-Input_Level.GetInt());
+	Subgraph_HiLevel[sc.Index] = static_cast<t_ChartArrayDataType>(Input_Level.GetInt());
+	Subgraph_LowLevel[sc.Index] = static_cast<t_ChartArrayDataType>(-Input_Level.GetInt());
 
 	sc.DataStartIndex= Input_CCILength.GetInt()-1;
 
@@ -275,7 +275,7 @@ SCSFExport scsf_CCIPredictor(SCStudyInterfaceRef sc)
 
 		if (BarIndex == sc.ArraySize - 1 && BarPeriod.AreRangeBars())
 		{
-			float ProjectedRangeHigh = sc.Low[BarIndex] + BarPeriod.IntradayChartBarPeriodParameter1;
+			t_ChartArrayDataType ProjectedRangeHigh = sc.Low[BarIndex] + BarPeriod.IntradayChartBarPeriodParameter1;
 			CCIProjHigh.Arrays[0][BarIndex] = (ProjectedRangeHigh + ProjectedRangeHigh + sc.Low[BarIndex]) / 3;
 
 		}
@@ -292,7 +292,7 @@ SCSFExport scsf_CCIPredictor(SCStudyInterfaceRef sc)
 		CCIProjLow.Arrays[0][BarIndex] = sc.HLCAvg[BarIndex];
 		if (BarIndex == sc.ArraySize - 1 && BarPeriod.AreRangeBars())
 		{
-			float ProjectedRangeLow = sc.High[BarIndex] - BarPeriod.IntradayChartBarPeriodParameter1;
+			t_ChartArrayDataType ProjectedRangeLow = sc.High[BarIndex] - BarPeriod.IntradayChartBarPeriodParameter1;
 			CCIProjLow.Arrays[0][BarIndex] = (ProjectedRangeLow + ProjectedRangeLow + sc.High[BarIndex]) / 3;
 		}
 
@@ -605,7 +605,7 @@ SCSFExport scsf_CandleStickPatternsFinder(SCStudyInterfaceRef sc)
 
 	int Direction = DetermineTrendForCandlestickPatterns(sc, PatternsFinderSettings, sc.Index-1,Input_TrendDetectionLength.GetInt());
 
-	Subgraph_TrendForPatterns[sc.Index] = static_cast<float>(Direction);
+	Subgraph_TrendForPatterns[sc.Index] = static_cast<t_ChartArrayDataType>(Direction);
 
 
 	if (Direction == CANDLESTICK_TREND_UP)
@@ -835,7 +835,7 @@ SCSFExport scsf_CandleStickPatternsFinder(SCStudyInterfaceRef sc)
 
 		if (PatternDetected)
 		{
-			sc.Subgraph[Index][sc.CurrentIndex] = static_cast<float>(PatternToLookFor[Index]);
+			sc.Subgraph[Index][sc.CurrentIndex] = static_cast<t_ChartArrayDataType>(PatternToLookFor[Index]);
 
 			if (Input_DisplayText.GetYesNo() && !sc.HideStudy)
 			{
@@ -978,10 +978,10 @@ inline bool IsBodyStrong(SCBaseDataRef InData, int index)
 	bool ret_flag = false;
 
 	// calculating average length of bodies of last NUM_OF_CANDLES 
-	float mov_aver = 0;		
+	double mov_aver = 0;		
 	for (int i = 1; i<k_Body_NUM_OF_CANDLES+1; i++)
 	{
-		mov_aver += static_cast<float>(BodyLength(InData, index - i));
+		mov_aver += BodyLength(InData, index - i);
 	}
 	mov_aver /= k_Body_NUM_OF_CANDLES;
 
@@ -1003,9 +1003,9 @@ inline bool IsCandleStrength(SCBaseDataRef InData, int index)
 	bool ret_flag = false;
 
 	// calculating average length of bodies of last NUM_OF_CANDLES 
-	float mov_aver = 0;
+	double mov_aver = 0;
 	for (int i = 1; i<k_Candle_NUM_OF_CANDLES+1; i++)
-		mov_aver += static_cast<float>(CandleLength(InData, index-i));
+		mov_aver += CandleLength(InData, index-i);
 
 	mov_aver /=k_Candle_NUM_OF_CANDLES;
 
@@ -3635,7 +3635,7 @@ SCSFExport scsf_WoodiesZLR(SCStudyInterfaceRef sc)
 		if(index == 0)
 			continue;
 
-		float CCIDiff = CCI[index] - CCI[index-1]; 
+		t_ChartArrayDataType CCIDiff = CCI[index] - CCI[index-1];
 
 		ZLRLongTrade = false;
 		ZLRShortTrade = false;
@@ -3672,7 +3672,7 @@ SCSFExport scsf_WoodiesZLR(SCStudyInterfaceRef sc)
 			SCFloatArrayRef ChopzoneAVG = Subgraph_ChopzoneAverage;
 			sc.WeightedMovingAverage(ChopzoneOutput,ChopzoneAVG,index,Input_ChopzoneLength.GetInt());
 
-			float ChopzoneAVGval = ChopzoneAVG[index];
+			t_ChartArrayDataType ChopzoneAVGval = ChopzoneAVG[index];
 
 			if (ChopzoneAVG[index] >= Input_ChopzoneThreshhold.GetFloat())
 			{
@@ -3856,17 +3856,17 @@ SCSFExport scsf_ChopZone(SCStudyInterfaceRef sc)
 		Subgraph_ColorControl4.PrimaryColor = RGB(128,0,0);
 	}
 
-	float inTickSize = sc.TickSize;
+	t_ChartArrayDataType inTickSize = sc.TickSize;
 
 	if(Input_TickValue.GetFloat() != 0)
 		inTickSize = Input_TickValue.GetFloat();
 
-	float &PriorTickSize = sc.GetPersistentFloat(1);
+	double &r_PriorTickSize = sc.GetPersistentDouble(1);
 
-	if(PriorTickSize != inTickSize)
+	if(r_PriorTickSize != inTickSize)
 	{
 		sc.UpdateStartIndex = 0;
-		PriorTickSize = inTickSize;
+		r_PriorTickSize = inTickSize;
 	}
 
 	// Colors	
@@ -3923,7 +3923,7 @@ SCSFExport scsf_ChopZone(SCStudyInterfaceRef sc)
 		Subgraph_Czi1.DataColor[pos] = Subgraph_Czi2.DataColor[pos] = ColorDown3; 
 
 	// for worksheets
-	Subgraph_OutWorksheets[pos] = static_cast<float>(TickDifference);
+	Subgraph_OutWorksheets[pos] = static_cast<t_ChartArrayDataType>(TickDifference);
 	
 }
 
@@ -4037,16 +4037,16 @@ SCSFExport scsf_StochBands(SCStudyInterfaceRef sc)
 					Subgraph_SubgraphBackgroundCalcForStoch1, sc.Index, 
 					Length, K, D, MAType);
 
-	float sk = Subgraph_SubgraphBackgroundCalcForStoch1.Arrays[0][sc.Index];
-	float sd = Subgraph_SubgraphBackgroundCalcForStoch1.Arrays[1][sc.Index];
+	t_ChartArrayDataType sk = Subgraph_SubgraphBackgroundCalcForStoch1.Arrays[0][sc.Index];
+	t_ChartArrayDataType sd = Subgraph_SubgraphBackgroundCalcForStoch1.Arrays[1][sc.Index];
 
 	// Second Stochastic
 	sc.Stochastic(sc.BaseDataIn[DataIndex], sc.BaseDataIn[DataIndex], sc.BaseDataIn[DataIndex], 
 					Subgraph_SubgraphBackgroundCalcForStoch2, sc.Index, 
 					Length2, K2, D2, MAType);
 	
-	float sk2 = Subgraph_SubgraphBackgroundCalcForStoch2.Arrays[0][sc.Index];
-	float sd2 = Subgraph_SubgraphBackgroundCalcForStoch2.Arrays[1][sc.Index];
+	t_ChartArrayDataType sk2 = Subgraph_SubgraphBackgroundCalcForStoch2.Arrays[0][sc.Index];
+	t_ChartArrayDataType sd2 = Subgraph_SubgraphBackgroundCalcForStoch2.Arrays[1][sc.Index];
 
 
 	Subgraph_SubgraphK[sc.Index] = sk;
@@ -4146,7 +4146,7 @@ SCSFExport scsf_BLine(SCStudyInterfaceRef sc)
 	sc.Stochastic(sc.BaseDataIn[DataIndex], sc.BaseDataIn[DataIndex], sc.BaseDataIn[DataIndex],Subgraph_BackgroundCalcForStoch, sc.Index, 
 					Length, K, D, MOVAVGTYPE_SIMPLE);
 
-	float FastK = Subgraph_BackgroundCalcForStoch[sc.Index];
+	t_ChartArrayDataType FastK = Subgraph_BackgroundCalcForStoch[sc.Index];
 	
 	int skArrayIndex, sdArrayIndex;
 	if (Input_MATypeSimple.GetBoolean())
@@ -4160,7 +4160,7 @@ SCSFExport scsf_BLine(SCStudyInterfaceRef sc)
 		sdArrayIndex = 3;
 	}
 
-	float PriorStochasticK, PriorStochasticD;
+	t_ChartArrayDataType PriorStochasticK, PriorStochasticD;
 	if (sc.Index)
 	{
 		PriorStochasticK = Subgraph_BackgroundCalcForStoch.Arrays[skArrayIndex][sc.Index-1];
@@ -4172,12 +4172,12 @@ SCSFExport scsf_BLine(SCStudyInterfaceRef sc)
 	if (Input_MATypeSimple.GetBoolean() == false)
 	{
 		// Calculate Ensign Exponential Moving Average
-		float temp = Subgraph_BackgroundCalcForStoch.Arrays[2][sc.Index] = (FastK-PriorStochasticK)/K + PriorStochasticK;
+		t_ChartArrayDataType temp = Subgraph_BackgroundCalcForStoch.Arrays[2][sc.Index] = (FastK-PriorStochasticK)/K + PriorStochasticK;
 		Subgraph_BackgroundCalcForStoch.Arrays[3][sc.Index] = (temp-PriorStochasticD)/D + PriorStochasticD;
 	}
 
-	float sk = Subgraph_BackgroundCalcForStoch.Arrays[skArrayIndex][sc.Index];
-	float sd = Subgraph_BackgroundCalcForStoch.Arrays[sdArrayIndex][sc.Index];
+	t_ChartArrayDataType sk = Subgraph_BackgroundCalcForStoch.Arrays[skArrayIndex][sc.Index];
+	t_ChartArrayDataType sd = Subgraph_BackgroundCalcForStoch.Arrays[sdArrayIndex][sc.Index];
 
 	Subgraph_Baseline[sc.Index] = sk;
 	if(sk>=80) 
@@ -4296,11 +4296,11 @@ SCSFExport scsf_BuffyMALines(SCStudyInterfaceRef sc)
 
 	// If Falling, Show High WMA
 	if (Subgraph_BackgroundCalcForWMA1[sc.Index-1] >= Subgraph_BackgroundCalcForWMA1[sc.Index])
-		Subgraph_WMA1[sc.Index] = static_cast<float>(sc.RoundToTickSize(Subgraph_BackgroundCalcForWMA1[sc.Index], sc.TickSize));
+		Subgraph_WMA1[sc.Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(Subgraph_BackgroundCalcForWMA1[sc.Index], sc.TickSize));
 
 	// If Rising, Show Low WMA
 	if (Subgraph_BackgroundCalcForWMA2[sc.Index-1] <= Subgraph_BackgroundCalcForWMA2[sc.Index])
-		Subgraph_WMA2[sc.Index] = static_cast<float>(sc.RoundToTickSize(Subgraph_BackgroundCalcForWMA2[sc.Index], sc.TickSize));
+		Subgraph_WMA2[sc.Index] = static_cast<t_ChartArrayDataType>(sc.RoundToTickSize(Subgraph_BackgroundCalcForWMA2[sc.Index], sc.TickSize));
 }
 
 /***************************************************************/
@@ -4395,10 +4395,10 @@ SCSFExport scsf_AutomaticTrendlines(SCStudyInterfaceRef sc)
 	int& r_DownLineIndex2	= sc.GetPersistentInt(4);
 	int& r_PrevIndex	= sc.GetPersistentInt(5);
 
-	float& r_UpLine_A	= sc.GetPersistentFloat(1);
-	float& r_UpLine_B	= sc.GetPersistentFloat(2);
-	float& r_DownLine_A	= sc.GetPersistentFloat(3);
-	float& r_DownLine_B	= sc.GetPersistentFloat(4);
+	double& r_UpLine_A	= sc.GetPersistentDouble(1);
+	double& r_UpLine_B	= sc.GetPersistentDouble(2);
+	double& r_DownLine_A	= sc.GetPersistentDouble(3);
+	double& r_DownLine_B	= sc.GetPersistentDouble(4);
 
 	bool IgnoreZeroValues = Input_IgnoreZeroValues.GetYesNo();
 
@@ -4463,7 +4463,7 @@ SCSFExport scsf_AutomaticTrendlines(SCStudyInterfaceRef sc)
 					{
 						for(int Index=r_UpLineIndex1; Index<=LastExtendedIndex; Index++ )
 						{
-							Subgraph_UpTrendline[Index] = static_cast<float>(r_UpLine_A * Index + r_UpLine_B);
+							Subgraph_UpTrendline[Index] = static_cast<t_ChartArrayDataType>(r_UpLine_A * Index + r_UpLine_B);
 						}
 
 						r_UpLineIndex2 = LastExtendedIndex;
@@ -4473,7 +4473,7 @@ SCSFExport scsf_AutomaticTrendlines(SCStudyInterfaceRef sc)
 					{
 						for(int Index=r_DownLineIndex1; Index<=LastExtendedIndex; Index++ )
 						{
-							Subgraph_DownTrendline[Index] = static_cast<float>(r_DownLine_A * Index + r_DownLine_B);
+							Subgraph_DownTrendline[Index] = static_cast<t_ChartArrayDataType>(r_DownLine_A * Index + r_DownLine_B);
 						}
 
 						r_DownLineIndex2 = LastExtendedIndex;
@@ -4636,15 +4636,15 @@ SCSFExport scsf_AutomaticTrendlines(SCStudyInterfaceRef sc)
 			// fill all elements
 			for (int Index = LowestLowIndex1 + 1; Index <= LastExtendedIndex; Index++)
 			{
-				Subgraph_UpTrendline[Index] = static_cast<float>(A * Index + B);
+				Subgraph_UpTrendline[Index] = static_cast<t_ChartArrayDataType>(A * Index + B);
 			}
 
 			// save indexes in order to fast clean last drawn trendline
 			r_UpLineIndex1 = LowestLowIndex1;
 			r_UpLineIndex2 = LastExtendedIndex;
 
-			r_UpLine_A = static_cast<float>(A);
-			r_UpLine_B = static_cast<float>(B);
+			r_UpLine_A = A;
+			r_UpLine_B = B;
 		}
 	}
 
@@ -4735,15 +4735,15 @@ SCSFExport scsf_AutomaticTrendlines(SCStudyInterfaceRef sc)
 			// fill all elements
 			for (int Index = HighestHighIndex1 + 1; Index <= LastExtendedIndex; Index++)
 			{
-				Subgraph_DownTrendline[Index] = static_cast<float>(A * Index + B);
+				Subgraph_DownTrendline[Index] = static_cast<t_ChartArrayDataType>(A * Index + B);
 			}
 
 			// save indexes in order to fast clean last drawn trendline
 			r_DownLineIndex1 = HighestHighIndex1;
 			r_DownLineIndex2 = LastExtendedIndex;
 
-			r_DownLine_A = static_cast<float>(A);
-			r_DownLine_B = static_cast<float>(B);
+			r_DownLine_A = A;
+			r_DownLine_B = B;
 		}
 	}
 }
@@ -4778,19 +4778,19 @@ SCSFExport scsf_ArnaudLegouxMovingAverage(SCStudyInterfaceRef sc)
 		Input_Length.SetIntLimits(1, MAX_STUDY_LENGTH);
 
 		Input_Sigma.Name = "Sigma";
-		Input_Sigma.SetFloat(6.0f);
-		Input_Sigma.SetFloatLimits(0.0001f, static_cast<float>(MAX_STUDY_LENGTH));
+		Input_Sigma.SetDouble(6.0);
+		Input_Sigma.SetDoubleLimits(0.0001, static_cast<double>(MAX_STUDY_LENGTH));
 
 		Input_Offset.Name = "Offset";
-		Input_Offset.SetFloat(0.5f);
-		Input_Offset.SetFloatLimits(0.0001f, static_cast<float>(MAX_STUDY_LENGTH));
+		Input_Offset.SetDouble(0.5);
+		Input_Offset.SetDoubleLimits(0.0001, static_cast<double>(MAX_STUDY_LENGTH));
 
 		return;
 	}
 
 	sc.DataStartIndex = Input_Length.GetInt() - 1;
 
-	sc.ArnaudLegouxMovingAverage(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Subgraph_ALMA, sc.Index, Input_Length.GetInt(), Input_Sigma.GetFloat(), Input_Offset.GetFloat());
+	sc.ArnaudLegouxMovingAverage(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Subgraph_ALMA, sc.Index, Input_Length.GetInt(), static_cast<t_ChartArrayDataType>(Input_Sigma.GetDouble()), static_cast<t_ChartArrayDataType>(Input_Offset.GetDouble()));
 }
 
 /*==========================================================================*/
@@ -4808,6 +4808,8 @@ SCSFExport scsf_GannTrendOscillator(SCStudyInterfaceRef sc)
 		Subgraph_GTO.Name = "Gann Trend Oscillator";
 		Subgraph_GTO.DrawStyle = DRAWSTYLE_LINE;
 		Subgraph_GTO.PrimaryColor = RGB(0, 0, 255);
+
+		return;
 	}
 
 	int IsUptrend = 0;
@@ -4970,12 +4972,12 @@ SCSFExport scsf_VariableIndexDynamicMovingAverage(SCStudyInterfaceRef sc)
 		Input_StdDevLength.SetIntLimits(1, MAX_STUDY_LENGTH);
 
 		Input_ReferenceStandardDeviation.Name = "Reference Standard Deviation";
-		Input_ReferenceStandardDeviation.SetFloat(4.0f);
-		Input_ReferenceStandardDeviation.SetFloatLimits(0.0f, FLT_MAX);
+		Input_ReferenceStandardDeviation.SetDouble(4.0);
+		Input_ReferenceStandardDeviation.SetDoubleLimits(0.0, DBL_MAX);
 
 		Input_PercentageOffset.Name = "Percentage Offset";
-		Input_PercentageOffset.SetFloat(1.0f);
-		Input_PercentageOffset.SetFloatLimits(0.0f, 100.0f);
+		Input_PercentageOffset.SetDouble(1.0);
+		Input_PercentageOffset.SetDoubleLimits(0.0, 100.0);
 
 		return;
 	}
@@ -4992,18 +4994,18 @@ SCSFExport scsf_VariableIndexDynamicMovingAverage(SCStudyInterfaceRef sc)
 	{
 		sc.StdDeviation(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Array_StdDev, Input_StdDevLength.GetInt());
 
-		float InputData = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index];
-		float VIDYALength = static_cast<float>(Input_VIDYALength.GetInt());
-		float RefStdDev = Input_ReferenceStandardDeviation.GetFloat();
-		float StdDev = Array_StdDev[sc.Index];
-		float Multiplier1 = 2.0f / (VIDYALength + 1.0f) * (StdDev / RefStdDev);
-		float Multiplier2 = 1.0f - Multiplier1;
+		double InputData = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index];
+		double VIDYALength = static_cast<double>(Input_VIDYALength.GetInt());
+		double RefStdDev = Input_ReferenceStandardDeviation.GetDouble();
+		double StdDev = Array_StdDev[sc.Index];
+		double Multiplier1 = 2.0 / (VIDYALength + 1.0) * (StdDev / RefStdDev);
+		double Multiplier2 = 1.0 - Multiplier1;
 
-		Subgraph_VIDYA[sc.Index] = Multiplier1 * InputData + Multiplier2 * Subgraph_VIDYA[sc.Index - 1];
+		Subgraph_VIDYA[sc.Index] = static_cast<t_ChartArrayDataType>(Multiplier1 * InputData + Multiplier2 * Subgraph_VIDYA[sc.Index - 1]);
 	}
 
-	Subgraph_TopBand[sc.Index] = Subgraph_VIDYA[sc.Index] + Input_PercentageOffset.GetFloat() / 100.0f * Subgraph_VIDYA[sc.Index];
-	Subgraph_BottomBand[sc.Index] = Subgraph_VIDYA[sc.Index] - Input_PercentageOffset.GetFloat() / 100.0f * Subgraph_VIDYA[sc.Index];
+	Subgraph_TopBand[sc.Index] = static_cast<t_ChartArrayDataType>(Subgraph_VIDYA[sc.Index] + Input_PercentageOffset.GetDouble() / 100.0f * Subgraph_VIDYA[sc.Index]);
+	Subgraph_BottomBand[sc.Index] = static_cast<t_ChartArrayDataType>(Subgraph_VIDYA[sc.Index] - Input_PercentageOffset.GetDouble() / 100.0f * Subgraph_VIDYA[sc.Index]);
 }
 
 /*==========================================================================*/
@@ -5048,8 +5050,8 @@ SCSFExport scsf_RapidAdaptiveVarianceIndicator(SCStudyInterfaceRef sc)
 		Input_LongStdDevLength.SetIntLimits(1, MAX_STUDY_LENGTH);
 
 		Input_LongReferenceStandardDeviation.Name = "Long Reference Standard Deviation";
-		Input_LongReferenceStandardDeviation.SetFloat(6.0f);
-		Input_LongReferenceStandardDeviation.SetFloatLimits(0.0f, FLT_MAX);
+		Input_LongReferenceStandardDeviation.SetDouble(6.0);
+		Input_LongReferenceStandardDeviation.SetDoubleLimits(0.0, DBL_MAX);
 
 		Input_ShortVIDYALength.Name = "Short VIDYA Length";
 		Input_ShortVIDYALength.SetInt(12);
@@ -5060,8 +5062,8 @@ SCSFExport scsf_RapidAdaptiveVarianceIndicator(SCStudyInterfaceRef sc)
 		Input_ShortStdDevLength.SetIntLimits(1, MAX_STUDY_LENGTH);
 
 		Input_ShortReferenceStandardDeviation.Name = "Short Reference Standard Deviation";
-		Input_ShortReferenceStandardDeviation.SetFloat(4.0f);
-		Input_ShortReferenceStandardDeviation.SetFloatLimits(0.0f, FLT_MAX);
+		Input_ShortReferenceStandardDeviation.SetDouble(4.0);
+		Input_ShortReferenceStandardDeviation.SetDoubleLimits(0.0, DBL_MAX);
 
 		return;
 	}
@@ -5082,20 +5084,20 @@ SCSFExport scsf_RapidAdaptiveVarianceIndicator(SCStudyInterfaceRef sc)
 		sc.StdDeviation(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Array_LongStdDev, Input_LongStdDevLength.GetInt());
 		sc.StdDeviation(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Array_ShortStdDev, Input_ShortStdDevLength.GetInt());
 
-		float InputData = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index];
-		float LongVIDYALength = static_cast<float>(Input_LongVIDYALength.GetInt());
-		float LongRefStdDev = Input_LongReferenceStandardDeviation.GetFloat();
-		float LongStdDev = Array_LongStdDev[sc.Index];
-		float LongMultiplier1 = 2.0f / (LongVIDYALength + 1.0f) * (LongStdDev / LongRefStdDev);
-		float LongMultiplier2 = 1.0f - LongMultiplier1;
-		float ShortVIDYALength = static_cast<float>(Input_ShortVIDYALength.GetInt());
-		float ShortRefStdDev = Input_ShortReferenceStandardDeviation.GetFloat();
-		float ShortStdDev = Array_ShortStdDev[sc.Index];
-		float ShortMultiplier1 = 2.0f / (ShortVIDYALength + 1.0f) * (ShortStdDev / ShortRefStdDev);
-		float ShortMultiplier2 = 1.0f - ShortMultiplier1;
+		double InputData = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index];
+		double LongVIDYALength = static_cast<double>(Input_LongVIDYALength.GetInt());
+		double LongRefStdDev = Input_LongReferenceStandardDeviation.GetDouble();
+		double LongStdDev = Array_LongStdDev[sc.Index];
+		double LongMultiplier1 = 2.0 / (LongVIDYALength + 1.0) * (LongStdDev / LongRefStdDev);
+		double LongMultiplier2 = 1.0 - LongMultiplier1;
+		double ShortVIDYALength = static_cast<double>(Input_ShortVIDYALength.GetInt());
+		double ShortRefStdDev = Input_ShortReferenceStandardDeviation.GetDouble();
+		double ShortStdDev = Array_ShortStdDev[sc.Index];
+		double ShortMultiplier1 = 2.0 / (ShortVIDYALength + 1.0) * (ShortStdDev / ShortRefStdDev);
+		double ShortMultiplier2 = 1.0 - ShortMultiplier1;
 
-		Array_LongVIDYA[sc.Index] = LongMultiplier1 * InputData + LongMultiplier2 * Array_LongVIDYA[sc.Index - 1];
-		Array_ShortVIDYA[sc.Index] = ShortMultiplier1 * InputData + ShortMultiplier2 * Array_ShortVIDYA[sc.Index - 1];
+		Array_LongVIDYA[sc.Index] = static_cast<t_ChartArrayDataType>(LongMultiplier1 * InputData + LongMultiplier2 * Array_LongVIDYA[sc.Index - 1]);
+		Array_ShortVIDYA[sc.Index] = static_cast<t_ChartArrayDataType>(ShortMultiplier1 * InputData + ShortMultiplier2 * Array_ShortVIDYA[sc.Index - 1]);
 
 		Subgraph_RAVI[sc.Index] = Array_ShortVIDYA[sc.Index] - Array_LongVIDYA[sc.Index];
 	}
@@ -5154,8 +5156,8 @@ SCSFExport scsf_TurboMACD(SCStudyInterfaceRef sc)
 		Input_LongStdDevLength.SetIntLimits(1, MAX_STUDY_LENGTH);
 
 		Input_LongReferenceStandardDeviation.Name = "Long Reference Standard Deviation";
-		Input_LongReferenceStandardDeviation.SetFloat(6.0f);
-		Input_LongReferenceStandardDeviation.SetFloatLimits(0.0f, FLT_MAX);
+		Input_LongReferenceStandardDeviation.SetDouble(6.0);
+		Input_LongReferenceStandardDeviation.SetDoubleLimits(0.0, DBL_MAX);
 
 		Input_ShortVIDYALength.Name = "Short VIDYA Length";
 		Input_ShortVIDYALength.SetInt(12);
@@ -5166,8 +5168,8 @@ SCSFExport scsf_TurboMACD(SCStudyInterfaceRef sc)
 		Input_ShortStdDevLength.SetIntLimits(1, MAX_STUDY_LENGTH);
 
 		Input_ShortReferenceStandardDeviation.Name = "Short Reference Standard Deviation";
-		Input_ShortReferenceStandardDeviation.SetFloat(4.0f);
-		Input_ShortReferenceStandardDeviation.SetFloatLimits(0.0f, FLT_MAX);
+		Input_ShortReferenceStandardDeviation.SetDouble(4.0);
+		Input_ShortReferenceStandardDeviation.SetDoubleLimits(0.0, DBL_MAX);
 
 		Input_TurboMACDLength.Name = "Turbo MACD Length";
 		Input_TurboMACDLength.SetInt(9);
@@ -5194,25 +5196,25 @@ SCSFExport scsf_TurboMACD(SCStudyInterfaceRef sc)
 		sc.StdDeviation(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Array_LongStdDev, Input_LongStdDevLength.GetInt());
 		sc.StdDeviation(sc.BaseDataIn[Input_InputData.GetInputDataIndex()], Array_ShortStdDev, Input_ShortStdDevLength.GetInt());
 
-		float InputData = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index];
-		float LongVIDYALength = static_cast<float>(Input_LongVIDYALength.GetInt());
-		float LongRefStdDev = Input_LongReferenceStandardDeviation.GetFloat();
-		float LongStdDev = Array_LongStdDev[sc.Index];
-		float LongMultiplier1 = 2.0f / (LongVIDYALength + 1.0f) * (LongStdDev / LongRefStdDev);
-		float LongMultiplier2 = 1.0f - LongMultiplier1;
-		float ShortVIDYALength = static_cast<float>(Input_ShortVIDYALength.GetInt());
-		float ShortRefStdDev = Input_ShortReferenceStandardDeviation.GetFloat();
-		float ShortStdDev = Array_ShortStdDev[sc.Index];
-		float ShortMultiplier1 = 2.0f / (ShortVIDYALength + 1.0f) * (ShortStdDev / ShortRefStdDev);
-		float ShortMultiplier2 = 1.0f - ShortMultiplier1;
-		float TMACDLength = static_cast<float>(Input_TurboMACDLength.GetInt());
+		double InputData = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index];
+		double LongVIDYALength = static_cast<double>(Input_LongVIDYALength.GetInt());
+		double LongRefStdDev = Input_LongReferenceStandardDeviation.GetDouble();
+		double LongStdDev = Array_LongStdDev[sc.Index];
+		double LongMultiplier1 = 2.0 / (LongVIDYALength + 1.0) * (LongStdDev / LongRefStdDev);
+		double LongMultiplier2 = 1.0 - LongMultiplier1;
+		double ShortVIDYALength = static_cast<double>(Input_ShortVIDYALength.GetInt());
+		double ShortRefStdDev = Input_ShortReferenceStandardDeviation.GetDouble();
+		double ShortStdDev = Array_ShortStdDev[sc.Index];
+		double ShortMultiplier1 = 2.0 / (ShortVIDYALength + 1.0) * (ShortStdDev / ShortRefStdDev);
+		double ShortMultiplier2 = 1.0 - ShortMultiplier1;
+		double TMACDLength = static_cast<double>(Input_TurboMACDLength.GetInt());
 
-		Array_LongVIDYA[sc.Index] = LongMultiplier1 * InputData + LongMultiplier2 * Array_LongVIDYA[sc.Index - 1];
-		Array_ShortVIDYA[sc.Index] = ShortMultiplier1 * InputData + ShortMultiplier2 * Array_ShortVIDYA[sc.Index - 1];
+		Array_LongVIDYA[sc.Index] = static_cast<t_ChartArrayDataType>(LongMultiplier1 * InputData + LongMultiplier2 * Array_LongVIDYA[sc.Index - 1]);
+		Array_ShortVIDYA[sc.Index] = static_cast<t_ChartArrayDataType>(ShortMultiplier1 * InputData + ShortMultiplier2 * Array_ShortVIDYA[sc.Index - 1]);
 
 		Subgraph_RAVI[sc.Index] = Array_ShortVIDYA[sc.Index] - Array_LongVIDYA[sc.Index];
 
-		Subgraph_TMACD[sc.Index] = Subgraph_RAVI[sc.Index] - (2.0f / (TMACDLength + 1.0f) * Subgraph_RAVI[sc.Index] + (1.0f - 2.0f / (TMACDLength + 1.0f)) * Subgraph_RAVI[sc.Index - 1]);
+		Subgraph_TMACD[sc.Index] = static_cast<t_ChartArrayDataType>(Subgraph_RAVI[sc.Index] - (2.0 / (TMACDLength + 1.0) * Subgraph_RAVI[sc.Index] + (1.0 - 2.0 / (TMACDLength + 1.0)) * Subgraph_RAVI[sc.Index - 1]));
 		
 		Subgraph_CenterLine[sc.Index] = 0.0f;
 	}
@@ -5250,8 +5252,10 @@ SCSFExport scsf_OneTimeFraming(SCStudyInterfaceRef sc)
 		Subgraph_OTFDown.DrawZeros = false;
 
 		Input_PercentageOffset.Name = "Arrow Offset Percentage";
-		Input_PercentageOffset.SetFloat(1.0f);
-		Input_PercentageOffset.SetFloatLimits(0.0f, FLT_MAX);
+		Input_PercentageOffset.SetDouble(1.0);
+		Input_PercentageOffset.SetDoubleLimits(0.0, DBL_MAX);
+
+		return;
 	}
 
 	int& r_PriorEnterOTFU = sc.GetPersistentInt(0);
@@ -5300,12 +5304,12 @@ SCSFExport scsf_OneTimeFraming(SCStudyInterfaceRef sc)
 	if (r_PriorEnterOTFU == 1 && (r_PriorIsOTFU == 0 && r_IsOTFU == 1))
 	{
 		Subgraph_OTFUp.DataColor[sc.Index] = Subgraph_OTFUp.PrimaryColor;
-		Subgraph_OTFUp[sc.Index] = sc.Low[sc.Index] - (Input_PercentageOffset.GetFloat() / 100.0f) * sc.Low[sc.Index];
+		Subgraph_OTFUp[sc.Index] = static_cast<t_ChartArrayDataType>(sc.Low[sc.Index] - (Input_PercentageOffset.GetDouble() / 100.0) * sc.Low[sc.Index]);
 	}
 	else if (r_PriorIsOTFU == 1 && r_IsOTFU == 0)
 	{
 		Subgraph_OTFUp.DataColor[sc.Index] = Subgraph_OTFUp.SecondaryColor;
-		Subgraph_OTFUp[sc.Index] = sc.Low[sc.Index] - (Input_PercentageOffset.GetFloat() / 100.0f) * sc.Low[sc.Index];
+		Subgraph_OTFUp[sc.Index] = static_cast<t_ChartArrayDataType>(sc.Low[sc.Index] - (Input_PercentageOffset.GetDouble() / 100.0) * sc.Low[sc.Index]);
 	}
 	else
 		Subgraph_OTFUp[sc.Index] = 0.0f;
@@ -5330,12 +5334,12 @@ SCSFExport scsf_OneTimeFraming(SCStudyInterfaceRef sc)
 	if (r_PriorEnterOTFD == 1 && (r_PriorIsOTFD == 0 && r_IsOTFD == 1))
 	{
 		Subgraph_OTFDown.DataColor[sc.Index] = Subgraph_OTFDown.PrimaryColor;
-		Subgraph_OTFDown[sc.Index] = sc.High[sc.Index] + (Input_PercentageOffset.GetFloat() / 100.0f) * sc.High[sc.Index];
+		Subgraph_OTFDown[sc.Index] = static_cast<t_ChartArrayDataType>(sc.High[sc.Index] + (Input_PercentageOffset.GetDouble() / 100.0) * sc.High[sc.Index]);
 	}
 	else if (r_PriorIsOTFD == 1 && r_IsOTFD == 0)
 	{
 		Subgraph_OTFDown.DataColor[sc.Index] = Subgraph_OTFDown.SecondaryColor;
-		Subgraph_OTFDown[sc.Index] = sc.High[sc.Index] + (Input_PercentageOffset.GetFloat() / 100.0f) * sc.High[sc.Index];
+		Subgraph_OTFDown[sc.Index] = static_cast<t_ChartArrayDataType>(sc.High[sc.Index] + (Input_PercentageOffset.GetDouble() / 100.0) * sc.High[sc.Index]);
 	}
 	else
 	{
@@ -5478,8 +5482,8 @@ SCSFExport scsf_SuperTrend(SCStudyInterfaceRef sc)
 		Input_InputData.SetInputDataIndex(SC_HL);
 
 		Input_ATRMultiplier.Name = "ATR Multiplier";
-		Input_ATRMultiplier.SetFloat(2);
-		Input_ATRMultiplier.SetFloatLimits(0.000001f, (float)MAX_STUDY_LENGTH);
+		Input_ATRMultiplier.SetDouble(2);
+		Input_ATRMultiplier.SetDoubleLimits(0.000001, static_cast<double>(MAX_STUDY_LENGTH));
 
 		Input_ATRPeriod.Name = "ATR Period";
 		Input_ATRPeriod.SetInt(3);
@@ -5516,10 +5520,10 @@ SCSFExport scsf_SuperTrend(SCStudyInterfaceRef sc)
 	}
 
 	// Calculate Basic Upper and Lower Bands
-	float Price = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index];
+	double Price = sc.BaseDataIn[Input_InputData.GetInputDataIndex()][sc.Index];
 
-	Array_UpperBandBasic[sc.Index] = Price + Input_ATRMultiplier.GetFloat() * Array_AvgTrueRange[sc.Index];
-	Array_LowerBandBasic[sc.Index] = Price - Input_ATRMultiplier.GetFloat() * Array_AvgTrueRange[sc.Index];
+	Array_UpperBandBasic[sc.Index] = static_cast<t_ChartArrayDataType>(Price + Input_ATRMultiplier.GetDouble() * Array_AvgTrueRange[sc.Index]);
+	Array_LowerBandBasic[sc.Index] = static_cast<t_ChartArrayDataType>(Price - Input_ATRMultiplier.GetDouble() * Array_AvgTrueRange[sc.Index]);
 
 	// Calculate Upper and Lower Bands
 	if (Array_UpperBandBasic[sc.Index] < Array_UpperBand[sc.Index - 1] || sc.Close[sc.Index - 1] > Array_UpperBand[sc.Index - 1])
@@ -5561,6 +5565,7 @@ SCSFExport scsf_SuperTrend(SCStudyInterfaceRef sc)
 		Subgraph_SuperTrend.DataColor[sc.Index] = Subgraph_SuperTrend.SecondaryColor;
 }
 
+/*==========================================================================*/
 SCSFExport scsf_NumericInformationReference(SCStudyInterfaceRef sc)
 {
 	static const int NUMBER_OF_SUBGRAPHS = 10;
@@ -5802,89 +5807,91 @@ SCSFExport scsf_NumericInformationReference(SCStudyInterfaceRef sc)
 		Input_DisplayMultiplier.SetCustomInputStrings("1;0.1;0.01;0.001;0.0001;0.00001;0.000001");
 		Input_DisplayMultiplier.SetCustomInputIndex(0);
 		Input_DisplayMultiplier.DisplayOrder = ++InputDisplayOrder;
+
+		return;
 	}
 
 	s_NumericInformationGraphDrawTypeConfig NumericInformationGraphDrawTypeConfig;
 
-	float& HighestValueSubgraph1 = sc.GetPersistentFloat(1);
-	float& HighestValueSubgraph2 = sc.GetPersistentFloat(2);
-	float& HighestValueSubgraph3 = sc.GetPersistentFloat(3);
-	float& HighestValueSubgraph4 = sc.GetPersistentFloat(4);
-	float& HighestValueSubgraph5 = sc.GetPersistentFloat(5);
-	float& HighestValueSubgraph6 = sc.GetPersistentFloat(6);
-	float& HighestValueSubgraph7 = sc.GetPersistentFloat(7);
-	float& HighestValueSubgraph8 = sc.GetPersistentFloat(8);
-	float& HighestValueSubgraph9 = sc.GetPersistentFloat(9);
-	float& HighestValueSubgraph10 = sc.GetPersistentFloat(10);
+	double& r_HighestValueSubgraph1 = sc.GetPersistentDouble(1);
+	double& r_HighestValueSubgraph2 = sc.GetPersistentDouble(2);
+	double& r_HighestValueSubgraph3 = sc.GetPersistentDouble(3);
+	double& r_HighestValueSubgraph4 = sc.GetPersistentDouble(4);
+	double& r_HighestValueSubgraph5 = sc.GetPersistentDouble(5);
+	double& r_HighestValueSubgraph6 = sc.GetPersistentDouble(6);
+	double& r_HighestValueSubgraph7 = sc.GetPersistentDouble(7);
+	double& r_HighestValueSubgraph8 = sc.GetPersistentDouble(8);
+	double& r_HighestValueSubgraph9 = sc.GetPersistentDouble(9);
+	double& r_HighestValueSubgraph10 = sc.GetPersistentDouble(10);
 
-	float& LowestValueSubgraph1 = sc.GetPersistentFloat(11);
-	float& LowestValueSubgraph2 = sc.GetPersistentFloat(12);
-	float& LowestValueSubgraph3 = sc.GetPersistentFloat(13);
-	float& LowestValueSubgraph4 = sc.GetPersistentFloat(14);
-	float& LowestValueSubgraph5 = sc.GetPersistentFloat(15);
-	float& LowestValueSubgraph6 = sc.GetPersistentFloat(16);
-	float& LowestValueSubgraph7 = sc.GetPersistentFloat(17);
-	float& LowestValueSubgraph8 = sc.GetPersistentFloat(18);
-	float& LowestValueSubgraph9 = sc.GetPersistentFloat(19);
-	float& LowestValueSubgraph10 = sc.GetPersistentFloat(20);
+	double& r_LowestValueSubgraph1 = sc.GetPersistentDouble(11);
+	double& r_LowestValueSubgraph2 = sc.GetPersistentDouble(12);
+	double& r_LowestValueSubgraph3 = sc.GetPersistentDouble(13);
+	double& r_LowestValueSubgraph4 = sc.GetPersistentDouble(14);
+	double& r_LowestValueSubgraph5 = sc.GetPersistentDouble(15);
+	double& r_LowestValueSubgraph6 = sc.GetPersistentDouble(16);
+	double& r_LowestValueSubgraph7 = sc.GetPersistentDouble(17);
+	double& r_LowestValueSubgraph8 = sc.GetPersistentDouble(18);
+	double& r_LowestValueSubgraph9 = sc.GetPersistentDouble(19);
+	double& r_LowestValueSubgraph10 = sc.GetPersistentDouble(20);
 
 	if (sc.Index == 0)
 	{
 		for (int SubgraphIndex = 0; SubgraphIndex < NUMBER_OF_SUBGRAPHS; SubgraphIndex++)
 		{
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = -FLT_MAX;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = FLT_MAX;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = -MAX_CHART_DATA_VALUE;
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = MAX_CHART_DATA_VALUE;
 
 			switch (SubgraphIndex)
 			{
 			case 0:
-				HighestValueSubgraph1 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
-				LowestValueSubgraph1 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
+				r_HighestValueSubgraph1 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
+				r_LowestValueSubgraph1 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
 				break;
 
 			case 1:
-				HighestValueSubgraph2 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
-				LowestValueSubgraph2 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
+				r_HighestValueSubgraph2 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
+				r_LowestValueSubgraph2 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
 				break;
 
 			case 2:
-				HighestValueSubgraph3 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
-				LowestValueSubgraph3 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
+				r_HighestValueSubgraph3 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
+				r_LowestValueSubgraph3 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
 				break;
 
 			case 3:
-				HighestValueSubgraph4 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
-				LowestValueSubgraph4 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
+				r_HighestValueSubgraph4 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
+				r_LowestValueSubgraph4 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
 				break;
 
 			case 4:
-				HighestValueSubgraph5 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
-				LowestValueSubgraph5 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
+				r_HighestValueSubgraph5 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
+				r_LowestValueSubgraph5 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
 				break;
 
 			case 5:
-				HighestValueSubgraph6 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
-				LowestValueSubgraph6 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
+				r_HighestValueSubgraph6 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
+				r_LowestValueSubgraph6 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
 				break;
 
 			case 6:
-				HighestValueSubgraph7 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
-				LowestValueSubgraph7 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
+				r_HighestValueSubgraph7 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
+				r_LowestValueSubgraph7 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
 				break;
 
 			case 7:
-				HighestValueSubgraph8 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
-				LowestValueSubgraph8 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
+				r_HighestValueSubgraph8 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
+				r_LowestValueSubgraph8 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
 				break;
 
 			case 8:
-				HighestValueSubgraph9 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
-				LowestValueSubgraph9 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
+				r_HighestValueSubgraph9 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
+				r_LowestValueSubgraph9 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
 				break;
 
 			case 9:
-				HighestValueSubgraph10 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
-				LowestValueSubgraph10 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
+				r_HighestValueSubgraph10 = NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex];
+				r_LowestValueSubgraph10 = NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex];
 				break;
 			}
 		}
@@ -5934,7 +5941,7 @@ SCSFExport scsf_NumericInformationReference(SCStudyInterfaceRef sc)
 	{
 		for (int Index = 0; Index < NumericInformationGraphDrawTypeConfig.NUMBER_OF_THRESHOLDS; Index++)
 		{
-			NumericInformationGraphDrawTypeConfig.PercentCompareThresholds[Index] = static_cast<float>(sc.StringToDouble(Tokens[Index]));
+			NumericInformationGraphDrawTypeConfig.PercentCompareThresholds[Index] = static_cast<t_ChartArrayDataType>(sc.StringToDouble(Tokens[Index]));
 		}
 	}
 
@@ -5956,53 +5963,53 @@ SCSFExport scsf_NumericInformationReference(SCStudyInterfaceRef sc)
 		switch (SubgraphIndex)
 		{
 		case 0:
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph1;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph1;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph1);
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph1);
 			break;
 
 		case 1:
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph2;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph2;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph2);
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph2);
 			break;
 
 		case 2:
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph3;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph3;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph3);
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph3);
 			break;
 
 		case 3:
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph4;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph4;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph4);
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph4);
 			break;
 
 		case 4:
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph5;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph5;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph5);
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph5);
 			break;
 
 		case 5:
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph6;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph6;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph6);
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph6);
 			break;
 
 		case 6:
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph7;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph7;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph7);
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph7);
 			break;
 
 		case 7:
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph8;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph8;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph8);
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph8);
 			break;
 
 		case 8:
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph9;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph9;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph9);
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph9);
 			break;
 
 		case 9:
-			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph10;
-			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph10;
+			NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph10);
+			NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph10);
 			break;
 		}
 	}
@@ -6033,7 +6040,7 @@ SCSFExport scsf_NumericInformationReference(SCStudyInterfaceRef sc)
 	sc.GetStudyArrayUsingID(Input_SubgraphReference9.GetStudyID(), Input_SubgraphReference9.GetSubgraphIndex(), Study9Array);
 	sc.GetStudyArrayUsingID(Input_SubgraphReference10.GetStudyID(), Input_SubgraphReference10.GetSubgraphIndex(), Study10Array);
 
-	float DisplayMultiplier = 1.0f / static_cast<float>(pow(10.0f, Input_DisplayMultiplier.GetIndex())); // Allows for display at different significant digits.
+	t_ChartArrayDataType DisplayMultiplier = static_cast<t_ChartArrayDataType>(1.0 / pow(10.0, Input_DisplayMultiplier.GetIndex())); // Allows for display at different significant digits.
 
 	for (int BarIndex = ActualStartIndex; BarIndex < sc.ArraySize; BarIndex++)
 	{
@@ -6055,192 +6062,192 @@ SCSFExport scsf_NumericInformationReference(SCStudyInterfaceRef sc)
 			switch (SubgraphIndex)
 			{
 			case 0:
-				if (sc.FormattedEvaluate(Subgraph_SubgraphReference1[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0f, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
+				if (sc.FormattedEvaluateUsingDoubles(Subgraph_SubgraphReference1[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
 				{
 					continue;
 				}
 
-				if (Subgraph_SubgraphReference1[BarIndex] > HighestValueSubgraph1)
+				if (Subgraph_SubgraphReference1[BarIndex] > r_HighestValueSubgraph1)
 				{
-					HighestValueSubgraph1 = Subgraph_SubgraphReference1[BarIndex];
-					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph1;
+					r_HighestValueSubgraph1 = Subgraph_SubgraphReference1[BarIndex];
+					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph1);
 				}
 
-				if (Subgraph_SubgraphReference1[BarIndex] < LowestValueSubgraph1)
+				if (Subgraph_SubgraphReference1[BarIndex] < r_LowestValueSubgraph1)
 				{
-					LowestValueSubgraph1 = Subgraph_SubgraphReference1[BarIndex];
-					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph1;
+					r_LowestValueSubgraph1 = Subgraph_SubgraphReference1[BarIndex];
+					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph1);
 				}
 				break;
 
 			case 1:
-				if (sc.FormattedEvaluate(Subgraph_SubgraphReference2[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0f, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
+				if (sc.FormattedEvaluateUsingDoubles(Subgraph_SubgraphReference2[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
 				{
 					continue;
 				}
 
-				if (Subgraph_SubgraphReference2[BarIndex] > HighestValueSubgraph2)
+				if (Subgraph_SubgraphReference2[BarIndex] > r_HighestValueSubgraph2)
 				{
-					HighestValueSubgraph2 = Subgraph_SubgraphReference2[BarIndex];
-					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph2;
+					r_HighestValueSubgraph2 = Subgraph_SubgraphReference2[BarIndex];
+					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph2);
 				}
 
-				if (Subgraph_SubgraphReference2[BarIndex] < LowestValueSubgraph2)
+				if (Subgraph_SubgraphReference2[BarIndex] < r_LowestValueSubgraph2)
 				{
-					LowestValueSubgraph2 = Subgraph_SubgraphReference2[BarIndex];
-					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph2;
+					r_LowestValueSubgraph2 = Subgraph_SubgraphReference2[BarIndex];
+					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph2);
 				}
 				break;
 
 			case 2:
-				if (sc.FormattedEvaluate(Subgraph_SubgraphReference3[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0f, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
+				if (sc.FormattedEvaluateUsingDoubles(Subgraph_SubgraphReference3[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
 				{
 					continue;
 				}
 
-				if (Subgraph_SubgraphReference3[BarIndex] > HighestValueSubgraph3)
+				if (Subgraph_SubgraphReference3[BarIndex] > r_HighestValueSubgraph3)
 				{
-					HighestValueSubgraph3 = Subgraph_SubgraphReference3[BarIndex];
-					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph3;
+					r_HighestValueSubgraph3 = Subgraph_SubgraphReference3[BarIndex];
+					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph3);
 				}
 
-				if (Subgraph_SubgraphReference3[BarIndex] < LowestValueSubgraph3)
+				if (Subgraph_SubgraphReference3[BarIndex] < r_LowestValueSubgraph3)
 				{
-					LowestValueSubgraph3 = Subgraph_SubgraphReference3[BarIndex];
-					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph3;
+					r_LowestValueSubgraph3 = Subgraph_SubgraphReference3[BarIndex];
+					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph3);
 				}
 				break;
 
 			case 3:
-				if (sc.FormattedEvaluate(Subgraph_SubgraphReference4[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0f, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
+				if (sc.FormattedEvaluateUsingDoubles(Subgraph_SubgraphReference4[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
 				{
 					continue;
 				}
 
-				if (Subgraph_SubgraphReference4[BarIndex] > HighestValueSubgraph4)
+				if (Subgraph_SubgraphReference4[BarIndex] > r_HighestValueSubgraph4)
 				{
-					HighestValueSubgraph4 = Subgraph_SubgraphReference4[BarIndex];
-					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph4;
+					r_HighestValueSubgraph4 = Subgraph_SubgraphReference4[BarIndex];
+					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph4);
 				}
 
-				if (Subgraph_SubgraphReference4[BarIndex] < LowestValueSubgraph4)
+				if (Subgraph_SubgraphReference4[BarIndex] < r_LowestValueSubgraph4)
 				{
-					LowestValueSubgraph4 = Subgraph_SubgraphReference4[BarIndex];
-					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph4;
+					r_LowestValueSubgraph4 = Subgraph_SubgraphReference4[BarIndex];
+					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph4);
 				}
 				break;
 
 			case 4:
-				if (sc.FormattedEvaluate(Subgraph_SubgraphReference5[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0f, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
+				if (sc.FormattedEvaluateUsingDoubles(Subgraph_SubgraphReference5[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
 				{
 					continue;
 				}
 
-				if (Subgraph_SubgraphReference5[BarIndex] > HighestValueSubgraph5)
+				if (Subgraph_SubgraphReference5[BarIndex] > r_HighestValueSubgraph5)
 				{
-					HighestValueSubgraph5 = Subgraph_SubgraphReference5[BarIndex];
-					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph5;
+					r_HighestValueSubgraph5 = Subgraph_SubgraphReference5[BarIndex];
+					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph5);
 				}
 
-				if (Subgraph_SubgraphReference5[BarIndex] < LowestValueSubgraph5)
+				if (Subgraph_SubgraphReference5[BarIndex] < r_LowestValueSubgraph5)
 				{
-					LowestValueSubgraph5 = Subgraph_SubgraphReference5[BarIndex];
-					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph5;
+					r_LowestValueSubgraph5 = Subgraph_SubgraphReference5[BarIndex];
+					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph5);
 				}
 				break;
 
 			case 5:
-				if (sc.FormattedEvaluate(Subgraph_SubgraphReference6[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0f, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
+				if (sc.FormattedEvaluateUsingDoubles(Subgraph_SubgraphReference6[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
 				{
 					continue;
 				}
 
-				if (Subgraph_SubgraphReference6[BarIndex] > HighestValueSubgraph6)
+				if (Subgraph_SubgraphReference6[BarIndex] > r_HighestValueSubgraph6)
 				{
-					HighestValueSubgraph6 = Subgraph_SubgraphReference6[BarIndex];
-					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph6;
+					r_HighestValueSubgraph6 = Subgraph_SubgraphReference6[BarIndex];
+					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph6);
 				}
 
-				if (Subgraph_SubgraphReference6[BarIndex] < LowestValueSubgraph6)
+				if (Subgraph_SubgraphReference6[BarIndex] < r_LowestValueSubgraph6)
 				{
-					LowestValueSubgraph6 = Subgraph_SubgraphReference6[BarIndex];
-					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph6;
+					r_LowestValueSubgraph6 = Subgraph_SubgraphReference6[BarIndex];
+					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph6);
 				}
 				break;
 
 			case 6:
-				if (sc.FormattedEvaluate(Subgraph_SubgraphReference7[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0f, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
+				if (sc.FormattedEvaluateUsingDoubles(Subgraph_SubgraphReference7[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
 				{
 					continue;
 				}
 
-				if (Subgraph_SubgraphReference7[BarIndex] > HighestValueSubgraph7)
+				if (Subgraph_SubgraphReference7[BarIndex] > r_HighestValueSubgraph7)
 				{
-					HighestValueSubgraph7 = Subgraph_SubgraphReference7[BarIndex];
-					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph7;
+					r_HighestValueSubgraph7 = Subgraph_SubgraphReference7[BarIndex];
+					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph7);
 				}
 
-				if (Subgraph_SubgraphReference7[BarIndex] < LowestValueSubgraph7)
+				if (Subgraph_SubgraphReference7[BarIndex] < r_LowestValueSubgraph7)
 				{
-					LowestValueSubgraph7 = Subgraph_SubgraphReference7[BarIndex];
-					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph7;
+					r_LowestValueSubgraph7 = Subgraph_SubgraphReference7[BarIndex];
+					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph7);
 				}
 				break;
 
 			case 7:
-				if (sc.FormattedEvaluate(Subgraph_SubgraphReference8[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0f, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
+				if (sc.FormattedEvaluateUsingDoubles(Subgraph_SubgraphReference8[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
 				{
 					continue;
 				}
 
-				if (Subgraph_SubgraphReference8[BarIndex] > HighestValueSubgraph8)
+				if (Subgraph_SubgraphReference8[BarIndex] > r_HighestValueSubgraph8)
 				{
-					HighestValueSubgraph8 = Subgraph_SubgraphReference8[BarIndex];
-					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph8;
+					r_HighestValueSubgraph8 = Subgraph_SubgraphReference8[BarIndex];
+					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph8);
 				}
 
-				if (Subgraph_SubgraphReference8[BarIndex] < LowestValueSubgraph8)
+				if (Subgraph_SubgraphReference8[BarIndex] < r_LowestValueSubgraph8)
 				{
-					LowestValueSubgraph8 = Subgraph_SubgraphReference8[BarIndex];
-					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph8;
+					r_LowestValueSubgraph8 = Subgraph_SubgraphReference8[BarIndex];
+					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph8);
 				}
 				break;
 
 			case 8:
-				if (sc.FormattedEvaluate(Subgraph_SubgraphReference9[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0f, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
+				if (sc.FormattedEvaluateUsingDoubles(Subgraph_SubgraphReference9[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
 				{
 					continue;
 				}
 
-				if (Subgraph_SubgraphReference9[BarIndex] > HighestValueSubgraph9)
+				if (Subgraph_SubgraphReference9[BarIndex] > r_HighestValueSubgraph9)
 				{
-					HighestValueSubgraph9 = Subgraph_SubgraphReference9[BarIndex];
-					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph9;
+					r_HighestValueSubgraph9 = Subgraph_SubgraphReference9[BarIndex];
+					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph9);
 				}
 
-				if (Subgraph_SubgraphReference9[BarIndex] < LowestValueSubgraph9)
+				if (Subgraph_SubgraphReference9[BarIndex] < r_LowestValueSubgraph9)
 				{
-					LowestValueSubgraph9 = Subgraph_SubgraphReference9[BarIndex];
-					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph9;
+					r_LowestValueSubgraph9 = Subgraph_SubgraphReference9[BarIndex];
+					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph9);
 				}
 				break;
 
 			case 9:
-				if (sc.FormattedEvaluate(Subgraph_SubgraphReference10[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0f, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
+				if (sc.FormattedEvaluateUsingDoubles(Subgraph_SubgraphReference10[BarIndex], sc.GetValueFormat(), EQUAL_OPERATOR, 0.0, sc.GetValueFormat()) && !Input_AllowZerosForMinMax.GetBoolean())
 				{
 					continue;
 				}
 
-				if (Subgraph_SubgraphReference10[BarIndex] > HighestValueSubgraph10)
+				if (Subgraph_SubgraphReference10[BarIndex] > r_HighestValueSubgraph10)
 				{
-					HighestValueSubgraph10 = Subgraph_SubgraphReference10[BarIndex];
-					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = HighestValueSubgraph10;
+					r_HighestValueSubgraph10 = Subgraph_SubgraphReference10[BarIndex];
+					NumericInformationGraphDrawTypeConfig.HighestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_HighestValueSubgraph10);
 				}
 
-				if (Subgraph_SubgraphReference10[BarIndex] < LowestValueSubgraph10)
+				if (Subgraph_SubgraphReference10[BarIndex] < r_LowestValueSubgraph10)
 				{
-					LowestValueSubgraph10 = Subgraph_SubgraphReference10[BarIndex];
-					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = LowestValueSubgraph10;
+					r_LowestValueSubgraph10 = Subgraph_SubgraphReference10[BarIndex];
+					NumericInformationGraphDrawTypeConfig.LowestValue[SubgraphIndex] = static_cast<t_ChartArrayDataType>(r_LowestValueSubgraph10);
 				}
 				break;
 			}

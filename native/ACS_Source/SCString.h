@@ -2,6 +2,8 @@
 
 #include <algorithm>  // std::min
 
+#include "ACSILTypes.h"
+
 /****************************************************************************/
 // SCString
 
@@ -64,7 +66,7 @@ class SCString
 		SCString GetSubString(int SubstringLength, int StartIndex = 0) const;
 
 		void ParseLines(std::vector<SCString> &Lines);
-		void ParseLineItemsAsFloats(std::vector<float>& r_FloatValues) const;
+		void ParseLineItemsAsFloats(std::vector<t_ChartArrayDataType>& r_FloatValues) const;
 
 		int Tokenize(const char* Delim, std::vector<char*>& Tokens);
 
@@ -603,7 +605,7 @@ inline void SCString::ParseLines(std::vector<SCString>& Lines)
 }
 
 /*==========================================================================*/
-inline void SCString::ParseLineItemsAsFloats(std::vector<float>& r_FloatValues) const
+inline void SCString::ParseLineItemsAsFloats(std::vector<t_ChartArrayDataType>& r_FloatValues) const
 {
 	constexpr char Delimiter = ',';
 
@@ -624,7 +626,7 @@ inline void SCString::ParseLineItemsAsFloats(std::vector<float>& r_FloatValues) 
 
 		const SCString ValueString = GetSubString(Length, NextSearchOffset);
 
-		r_FloatValues.push_back(static_cast<float>(atof(ValueString)));
+		r_FloatValues.push_back(static_cast<t_ChartArrayDataType>(atof(ValueString)));
 
 		NextSearchOffset = FoundOffset + 1;
 	}
@@ -632,7 +634,7 @@ inline void SCString::ParseLineItemsAsFloats(std::vector<float>& r_FloatValues) 
 	// Get the final value after the last delimiter.
 	const SCString FinalValueString = GetSubString(-1, NextSearchOffset);
 
-	r_FloatValues.push_back(static_cast<float>(atof(FinalValueString)));
+	r_FloatValues.push_back(static_cast<t_ChartArrayDataType>(atof(FinalValueString)));
 }
 
 /*==========================================================================*/
